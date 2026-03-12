@@ -1,0 +1,70 @@
+import sbtassembly.AssemblyPlugin.autoImport._
+
+val Http4sVersion = "0.23.30"
+val MunitVersion = "1.1.1"
+val LogbackVersion = "1.5.18"
+val MunitCatsEffectVersion = "2.1.0"
+val DoobieVersion = "1.0.0-RC9"
+val Fs2Version = "3.12.0"
+val CirceVersion = "0.14.7"
+val JansiVersion = "2.4.2"
+val Argon2JvmVersion = "2.12"
+val JwtVersion = "11.0.2"
+val FlywayVersion = "11.10.5"
+val PostgresqlVersion = "42.7.7"
+
+inThisBuild(
+  List(
+    scalaVersion := "3.7.1",
+    semanticdbEnabled := true,
+    semanticdbVersion := scalafixSemanticdb.revision
+  )
+)
+
+lazy val root = (project in file("."))
+  .settings(
+    organization := "tpu",
+    name := "showcase-backend",
+    version := "0.1.1",
+    scalaVersion := "3.7.1",
+    libraryDependencies ++= Seq(
+      "org.http4s" %% "http4s-ember-server" % Http4sVersion,
+      "org.http4s" %% "http4s-ember-client" % Http4sVersion,
+      "org.http4s" %% "http4s-circe" % Http4sVersion,
+      "org.http4s" %% "http4s-dsl" % Http4sVersion,
+      "io.circe" %% "circe-core" % CirceVersion,
+      "io.circe" %% "circe-parser" % CirceVersion,
+      "io.circe" %% "circe-generic" % CirceVersion,
+      "co.fs2" %% "fs2-core" % Fs2Version,
+      "co.fs2" %% "fs2-io" % Fs2Version,
+      "org.tpolecat" %% "doobie-core" % DoobieVersion,
+      "org.tpolecat" %% "doobie-hikari" % DoobieVersion,
+      "org.tpolecat" %% "doobie-postgres" % DoobieVersion,
+      "org.tpolecat" %% "doobie-postgres-circe" % DoobieVersion,
+      "com.github.jwt-scala" %% "jwt-circe" % JwtVersion,
+      "de.mkammerer" % "argon2-jvm" % Argon2JvmVersion,
+      "org.scalameta" %% "munit" % MunitVersion % Test,
+      "org.typelevel" %% "munit-cats-effect" % MunitCatsEffectVersion % Test,
+      "ch.qos.logback" % "logback-classic" % LogbackVersion,
+      "org.fusesource.jansi" % "jansi" % JansiVersion,
+      "org.flywaydb" % "flyway-core" % FlywayVersion,
+      "org.flywaydb" % "flyway-database-postgresql" % FlywayVersion,
+      "org.postgresql" % "postgresql" % PostgresqlVersion
+    ),
+    testFrameworks += new TestFramework("munit.Framework"),
+    javaOptions += "-Dfile.encoding=UTF-8"
+  )
+
+scalacOptions ++= Seq("-Xmax-inlines", "128")
+
+assembly / assemblyMergeStrategy := {
+  case PathList("META-INF", "MANIFEST.MF")  => MergeStrategy.discard
+  case PathList("META-INF", "services", _*) => MergeStrategy.concat
+  case "reference.conf"                     => MergeStrategy.concat
+  case "application.conf"                   => MergeStrategy.concat
+  case _                                    => MergeStrategy.first
+}
+
+assembly / assemblyJarName := "project-tpu-ru.jar"
+
+Compile / run / fork := true

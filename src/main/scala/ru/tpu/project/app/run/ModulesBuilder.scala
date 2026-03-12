@@ -1,0 +1,53 @@
+package ru.tpu.project.app.prod
+
+import cats.effect.Async
+import doobie.util.transactor.Transactor
+import fs2.io.net.Network
+import org.http4s.client.Client
+import org.http4s.ember.client.EmberClientBuilder
+import ru.tpu.project._
+import ru.tpu.project.app.domain.Modules
+import ru.tpu.project.core.service._
+import ru.tpu.project.infra.client.tpu.TPUAPIConfig
+
+object ModulesBuilder:
+  def make[F[_]: Async: Network](
+      secrets: Secrets,
+      httpClient: Client[F],
+      repo: Transactor[F]
+  ) = {
+    for {
+      client <- EmberClientBuilder.default[F].build
+      xa = repo
+
+      tokensBuilder = infra.crypto.TokensBuilder
+        .impl[F](secrets.tokensBuilderKey)
+      given algebra.crypto.Hasher = infra.crypto.Sha256Hasher.impl
+
+      securityCookiesProvider = infra.http.SecurityCookiesProvider
+        .productionImpl(Some("/api/"), Some("/api/auth/"))
+
+      uniApiClient = infra.client.tpu.TPUAPIClient
+        .impl[F](secrets.apiConfig, httpClient)
+      userRepo = infra.repository.UserDoobie.impl(xa)
+      sessionRepo = infra.repository.SessionDoobie.impl(xa)
+
+      authServiseAlg = auth.AuthService.impl(
+        tokensBuilder,
+        uniApiClient,
+        userRepo,
+        sessionRepo
+      )
+
+      modules = Modules[F](
+        tokensBuilder,
+        authServiseAlg,
+        securityCookiesProvider
+      )
+    } yield modules
+  }
+
+  case class Secrets(
+      tokensBuilderKey: String,
+      apiConfig: TPUAPIConfig
+  )

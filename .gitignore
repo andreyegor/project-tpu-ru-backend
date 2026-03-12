@@ -1,0 +1,13 @@
+.metals/
+.vscode/
+.bloop/
+.bsp/
+
+*.log
+*.tmp
+*.swp
+*.jar
+target/
+dist/
+out/
+/project

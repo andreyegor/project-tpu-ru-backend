@@ -1,0 +1,119 @@
+package ru.tpu.project.core.service.auth
+
+import cats.data.EitherT
+import cats.effect.Clock
+import cats.effect.Sync
+import cats.syntax.all._
+import ru.tpu.project.algebra.client.UniversityApi
+import ru.tpu.project.algebra.crypto.Hasher
+import ru.tpu.project.algebra.crypto.TokensBuilder
+import ru.tpu.project.algebra.repository.SessionRepository
+import ru.tpu.project.algebra.repository.UserRepository
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.SecurityError.NotValid
+import ru.tpu.project.core.domain.session._
+import ru.tpu.project.core.domain.user.roles._
+import ru.tpu.project.core.domain.user.roles.student._
+import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+
+trait AuthService[F[_]]:
+  def login(
+      code: String,
+      codeVerifier: String
+  ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)]
+  def logout(refreshToken: SessionRefreshToken): EitherT[F, AppError, Unit]
+  def refresh(
+      refreshToken: SessionRefreshToken
+  ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)]
+
+object AuthService:
+  def impl[F[_]: Sync](
+      tokensBuilder: TokensBuilder[F],
+      uniApi: UniversityApi[F],
+      userRepo: UserRepository[F],
+      sessionRepo: SessionRepository[F]
+  )(using Hasher): AuthService[F] =
+    new AuthService[F] {
+      override def login(
+          code: String,
+          codeVerifier: String
+      ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)] = for {
+        oAuthSession <- uniApi
+          .oAuthLogin(code, codeVerifier)
+
+        userData <- uniApi.getUserData(oAuthSession)
+        studentData <- uniApi.getStudentData(oAuthSession)
+        // _ <- uniApi.logout(oAuthSession)   Я не понял как логаутиться, потом разберусь
+        user <- userRepo.find(userData.userId).leftMap(identity)
+        _ <- user match {
+          case Some(u) =>
+            userRepo.createOrUpdate(DtoUserUpdate.fromApiUserData(userData)) >>
+              (if !studentData.isEmpty then
+                 userRepo
+                   .createOrUpdateRole(
+                     Student.fromApiStudentData(u.userId, studentData.get)
+                   )
+                   .leftMap(identity)
+               else if u.capabilities.contains(
+                   UserCapability.CanReadStudentData
+                 ) && studentData.isEmpty
+               then userRepo.deleteRole[Student](u.userId).leftMap(identity)
+               else EitherT.pure(0))
+          case None =>
+            userRepo
+              .createOrUpdate(DtoUserUpdate.fromApiUserData(userData))
+              .leftMap(identity) >>
+              (if !studentData.isEmpty then
+                 userRepo
+                   .createOrUpdateRole(
+                     Student
+                       .fromApiStudentData(userData.userId, studentData.get)
+                   )
+                   .leftMap(identity)
+               else EitherT.pure(0))
+        }
+        accessToken <- EitherT.liftF(
+          tokensBuilder.buildAccessToken(userData.userId)
+        )
+        refreshToken = tokensBuilder.buildRefreshToken
+        now <- EitherT.liftF(Clock[F].realTimeInstant)
+        session = Session.create(userData.userId, refreshToken, now)
+
+        _ <- sessionRepo.create(session).leftMap(identity)
+      } yield (accessToken, refreshToken)
+
+      override def logout(
+          refreshToken: SessionRefreshToken
+      ): EitherT[F, AppError, Unit] = for {
+        maybeSession <- sessionRepo.findAndRevoke(
+          SessionRefreshTokenHash(refreshToken)
+        )
+        session <- EitherT.fromOption(
+          maybeSession,
+          NotValid(): AppError
+        )
+        now <- EitherT.liftF(Clock[F].realTimeInstant)
+        _ <- EitherT
+          .cond[F](session.isValid(now), (), NotValid(): AppError)
+      } yield ()
+
+      override def refresh(
+          refreshToken: SessionRefreshToken
+      ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)] = for {
+        maybeSession <- sessionRepo.findAndRevoke(
+          SessionRefreshTokenHash(refreshToken)
+        )
+        session <- EitherT.fromOption(
+          maybeSession,
+          NotValid(): AppError
+        )
+        now <- EitherT.liftF(Clock[F].realTimeInstant)
+        _ <- EitherT
+          .cond[F](session.isValid(now), (), NotValid(): AppError)
+        access <- EitherT.liftF(tokensBuilder.buildAccessToken(session.userId))
+        refresh = tokensBuilder.buildRefreshToken
+        newSession = Session.create(session.userId, refresh, now)
+        _ <- sessionRepo.create(newSession).leftMap(identity)
+      } yield (access, refresh)
+
+    }

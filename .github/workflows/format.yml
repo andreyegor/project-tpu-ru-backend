@@ -1,0 +1,27 @@
+name: format
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 23
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      - name: Check formatting
+        run: |
+          sbt scalafmtCheckAll
+          sbt scalafixAll --check
