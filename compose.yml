@@ -4,7 +4,7 @@ services:
     restart: always
     volumes:
       - pg-data:/var/lib/postgresql
-      - "./src/main/resources/db/migration:/docker-entrypoint-initdb.d"
+      # - "./src/main/resources/db/migration:/docker-entrypoint-initdb.d"
     environment:
       - "POSTGRES_USER=docker"
       - "POSTGRES_PASSWORD=docker"
@@ -29,15 +29,6 @@ services:
       ENGINE_pg1: postgres@dbgate-plugin-postgres
     volumes:
       - dbgate-data:/root/.dbgate
-  hoppscotch:
-    image: hoppscotch/hoppscotch:latest
-    container_name: hoppscotch
-    restart: unless-stopped
-    ports:
-      - "3001:3000"
-    volumes:
-      - hoppscotch-data:/app/data
 volumes:
   pg-data:
   dbgate-data:
-  hoppscotch-data:

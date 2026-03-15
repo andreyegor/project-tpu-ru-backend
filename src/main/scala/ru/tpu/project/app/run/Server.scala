@@ -12,6 +12,7 @@ import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 import ru.tpu.project._
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
+import scala.annotation.unused
 
 object ShowcasebackendServer:
   def run[F[_]: Async: Network]: F[Nothing] = {
@@ -34,6 +35,7 @@ object ShowcasebackendServer:
     } yield ()
   }.useForever
 
+  @unused
   private def envOrWarn[F[_]: Async](name: String, default: String)(using
       logger: Logger[F]
   ): F[String] =
@@ -55,24 +57,22 @@ object ShowcasebackendServer:
           )
         )
 
-  def loadSecrets[F[_]: Async](using
-      Logger[F]
-  ): F[(Repository.Secrets, ModulesBuilder.Secrets)] =
+  def loadSecrets[F[_]: Async]
+      : F[(Repository.Secrets, ModulesBuilder.Secrets)] =
     for {
       jdbc <- envOrFail("JDBC_DATABASE_URL")
       tokensKey <- envOrFail("TOKENS_SECRET_KEY")
-      apiDomain <- envOrWarn("TPU_API_DOMAIN", "https://api.tpu.ru").map(
+      apiDomain <- envOrFail("TPU_API_DOMAIN").map(
         Uri.unsafeFromString(_)
       )
-      oauthDomain <- envOrWarn("TPU_OAUTH_DOMAIN", "https://oauth.tpu.ru").map(
+      oauthDomain <- envOrFail("TPU_OAUTH_DOMAIN").map(
         Uri.unsafeFromString(_)
       )
-      oauthRedirectUri <- envOrWarn(
-        "TPU_OAUTH_REDIRECT_URI",
-        "https://showcase.example/callback"
+      oauthRedirectUri <- envOrFail(
+        "TPU_OAUTH_REDIRECT_URI"
       ).map(Uri.unsafeFromString(_))
       apiKey <- envOrFail("TPU_API_KEY")
-      oAuthClientID <- envOrWarn("TPU_OAUTH_CLIENT_ID", "my-app-214-52013392")
+      oAuthClientID <- envOrFail("TPU_OAUTH_CLIENT_ID")
       oAuthClientSecret <- envOrFail("TPU_OAUTH_CLIENT_SECRET")
       apiConfig = TPUAPIConfig(
         apiDomain,
