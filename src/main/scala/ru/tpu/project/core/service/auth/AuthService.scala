@@ -4,11 +4,11 @@ import cats.data.EitherT
 import cats.effect.Clock
 import cats.effect.Sync
 import cats.syntax.all._
-import ru.tpu.project.algebra.client.UniversityApi
-import ru.tpu.project.algebra.crypto.Hasher
-import ru.tpu.project.algebra.crypto.TokensBuilder
-import ru.tpu.project.algebra.repository.SessionRepository
-import ru.tpu.project.algebra.repository.UserRepository
+import ru.tpu.project.core.algebra.client.university.UniversityApi
+import ru.tpu.project.core.algebra.crypto.Hasher
+import ru.tpu.project.core.algebra.crypto.TokensBuilder
+import ru.tpu.project.core.algebra.repository.SessionRepository
+import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.SecurityError.NotValid
 import ru.tpu.project.core.domain.session._
@@ -18,25 +18,26 @@ import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 trait AuthService[F[_]]:
   def login(
-      code: String,
-      codeVerifier: String
+    code: String,
+    codeVerifier: String
   ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)]
   def logout(refreshToken: SessionRefreshToken): EitherT[F, AppError, Unit]
   def refresh(
-      refreshToken: SessionRefreshToken
+    refreshToken: SessionRefreshToken
   ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)]
 
 object AuthService:
   def impl[F[_]: Sync](
-      tokensBuilder: TokensBuilder[F],
-      uniApi: UniversityApi[F],
-      userRepo: UserRepository[F],
-      sessionRepo: SessionRepository[F]
-  )(using Hasher): AuthService[F] =
+    tokensBuilder: TokensBuilder[F],
+    uniApi: UniversityApi[F],
+    userRepo: UserRepository[F],
+    sessionRepo: SessionRepository[F]
+  )(using Hasher
+  ): AuthService[F] =
     new AuthService[F] {
       override def login(
-          code: String,
-          codeVerifier: String
+        code: String,
+        codeVerifier: String
       ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)] = for {
         oAuthSession <- uniApi
           .oAuthLogin(code, codeVerifier)
@@ -83,7 +84,7 @@ object AuthService:
       } yield (accessToken, refreshToken)
 
       override def logout(
-          refreshToken: SessionRefreshToken
+        refreshToken: SessionRefreshToken
       ): EitherT[F, AppError, Unit] = for {
         maybeSession <- sessionRepo.findAndRevoke(
           SessionRefreshTokenHash(refreshToken)
@@ -98,7 +99,7 @@ object AuthService:
       } yield ()
 
       override def refresh(
-          refreshToken: SessionRefreshToken
+        refreshToken: SessionRefreshToken
       ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)] = for {
         maybeSession <- sessionRepo.findAndRevoke(
           SessionRefreshTokenHash(refreshToken)

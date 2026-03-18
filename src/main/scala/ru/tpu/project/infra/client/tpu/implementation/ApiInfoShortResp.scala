@@ -7,9 +7,9 @@ private[tpu] case class ApiInfoShortResp(data: ApiInfoShortDataWrapper)
 private[tpu] case class ApiInfoShortDataWrapper(studies: List[ApiInfoShortData])
 
 private[tpu] case class ApiInfoShortData(
-    id: Int,
-    department: String,
-    department_id: Int
+  id: Int,
+  department: String,
+  department_id: Int
 ):
   lazy val school: Option[School] = department_id match {
     case 9171 => Some(School.BS)
@@ -23,5 +23,5 @@ private[tpu] case class ApiInfoShortData(
     case 8118 => Some(School.ISHFVP)
     case 8120 => Some(School.ISHKBMT)
     case 9222 => Some(School.SHON)
-    case _    => None
+    case _ => None
   }

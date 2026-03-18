@@ -4,9 +4,9 @@ import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 
 case class DtoUserUpdateMeta(
-    firstName: Option[LimitedString[1, 128]] = None,
-    lastName: Option[LimitedString[1, 128]] = None,
-    bio: Option[SafeString[0, 512]] = None,
-    skills: Option[SafeString[0, 256]] = None,
-    experience: Option[SafeString[0, 256]] = None
+  firstName: Option[LimitedString[1, 128]] = None,
+  lastName: Option[LimitedString[1, 128]] = None,
+  bio: Option[SafeString[0, 512]] = None,
+  skills: Option[SafeString[0, 256]] = None,
+  experience: Option[SafeString[0, 256]] = None
 )

@@ -9,12 +9,12 @@ trait ProjectRole {
 }
 
 case class OpenRole(
-    roleID: ProjectRoleId,
-    meta: ProjectRoleMeta
+  roleID: ProjectRoleId,
+  meta: ProjectRoleMeta
 ) extends ProjectRole
 
 case class AssignedRole(
-    roleID: ProjectRoleId,
-    userID: UserId,
-    meta: ProjectRoleMeta
+  roleID: ProjectRoleId,
+  userID: UserId,
+  meta: ProjectRoleMeta
 ) extends ProjectRole

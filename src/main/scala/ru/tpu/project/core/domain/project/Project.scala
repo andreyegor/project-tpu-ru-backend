@@ -6,13 +6,13 @@ import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.user.UserId
 
 final case class Project(
-    id: ProjectId,
-    ownerId: UserId,
-    projectPartnerId: ProjectPartnerId,
-    status: ProjectStatus,
-    checkpoints: Set[ProjectCheckpoint],
-    roles: Set[ProjectRole],
-    tags: Set[ProjectTag],
-    isCommercial: Boolean,
-    meta: ProjectMeta
+  id: ProjectId,
+  ownerId: UserId,
+  projectPartnerId: ProjectPartnerId,
+  status: ProjectStatus,
+  checkpoints: Set[ProjectCheckpoint],
+  roles: Set[ProjectRole],
+  tags: Set[ProjectTag],
+  isCommercial: Boolean,
+  meta: ProjectMeta
 )

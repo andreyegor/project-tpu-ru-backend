@@ -8,7 +8,7 @@ import scala.annotation.publicInBinary
 import scala.util.matching.Regex
 
 final case class Email @publicInBinary private (
-    value: LimitedString[3, 254]
+  value: LimitedString[3, 254]
 ) {
   override def toString: String = value.toString
 }
@@ -46,7 +46,7 @@ object Email {
 
   def unsafe(s: String): Email =
     from(s) match
-      case Right(v)  => v
+      case Right(v) => v
       case Left(err) => throw new IllegalArgumentException(err.toString)
 
   def trust(s: String): Email = {
@@ -59,7 +59,7 @@ object Email {
   inline given Decoder[Email] =
     Decoder[String].emap { s =>
       from(s) match {
-        case Right(v)  => Right(v)
+        case Right(v) => Right(v)
         case Left(err) => Left(err.toString)
       }
     }

@@ -1,4 +1,4 @@
-package ru.tpu.project.algebra.http
+package ru.tpu.project.core.algebra.http
 
 import org.http4s.Request
 import org.http4s.ResponseCookie

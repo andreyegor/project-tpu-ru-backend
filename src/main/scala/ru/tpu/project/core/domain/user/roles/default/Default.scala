@@ -4,12 +4,12 @@ import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles._
 
 case class Default(
-    userId: UserId
+  userId: UserId
 ) extends Role:
   val capabilities = Default.capabilities
 
 object Default extends Role:
-  val capabilities = Set(
+  val capabilities: Set[UserCapability] = Set(
     UserCapability.CanUpdateEmailByApi,
     UserCapability.CanUpdateFullNameByApi,
     UserCapability.CanUpdateProfileDescription

@@ -12,6 +12,7 @@ import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 import ru.tpu.project._
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
+
 import scala.annotation.unused
 
 object ShowcasebackendServer:
@@ -36,12 +37,15 @@ object ShowcasebackendServer:
   }.useForever
 
   @unused
-  private def envOrWarn[F[_]: Async](name: String, default: String)(using
-      logger: Logger[F]
+  private def envOrWarn[F[_]: Async](
+    name: String,
+    default: String
+  )(using
+    logger: Logger[F]
   ): F[String] =
     sys.env.get(name) match {
       case Some(value) => Async[F].pure(value)
-      case None        =>
+      case None =>
         logger
           .warn(s"ATTENTION you are using DEFAULT value for $name: $default")
           .as(default)
@@ -50,15 +54,14 @@ object ShowcasebackendServer:
   private def envOrFail[F[_]: Async](name: String): F[String] =
     sys.env.get(name) match
       case Some(value) => Async[F].pure(value)
-      case None        =>
+      case None =>
         Async[F].raiseError(
           new IllegalStateException(
             s"Environment variable '$name' must be defined"
           )
         )
 
-  def loadSecrets[F[_]: Async]
-      : F[(Repository.Secrets, ModulesBuilder.Secrets)] =
+  def loadSecrets[F[_]: Async]: F[(Repository.Secrets, ModulesBuilder.Secrets)] =
     for {
       jdbc <- envOrFail("JDBC_DATABASE_URL")
       tokensKey <- envOrFail("TOKENS_SECRET_KEY")
@@ -82,7 +85,8 @@ object ShowcasebackendServer:
         oAuthClientID,
         oAuthClientSecret
       )
-    } yield (
-      Repository.Secrets(jdbc),
-      ModulesBuilder.Secrets(tokensKey, apiConfig)
-    )
+    } yield
+      (
+        Repository.Secrets(jdbc),
+        ModulesBuilder.Secrets(tokensKey, apiConfig)
+      )

@@ -11,7 +11,7 @@ import org.flywaydb.core.api.output.MigrateResult
 
 object Repository:
   def postgresTransactor[F[_]: Async](
-      secrets: Secrets
+    secrets: Secrets
   ): Resource[F, HikariTransactor[F]] =
     for {
       ce <- ExecutionContexts.fixedThreadPool[F](32)
@@ -35,5 +35,5 @@ object Repository:
     } yield migrated
 
   case class Secrets(
-      jdbc: String
+    jdbc: String
   )

@@ -7,15 +7,15 @@ import cats.effect.Concurrent
 import org.http4s._
 import org.http4s.dsl.Http4sDsl
 import org.http4s.server.AuthMiddleware
-import ru.tpu.project.algebra.crypto.TokensBuilder
-import ru.tpu.project.algebra.http.SecurityCookiesProvider
+import ru.tpu.project.core.algebra.crypto.TokensBuilder
+import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
 import ru.tpu.project.core.domain.error.AccessError.AuthorizationFailed
 import ru.tpu.project.core.domain.user.UserId
 
 object AuthenticationMiddleware:
   def impl[F[_]: Concurrent](
-      tokensBuilder: TokensBuilder[F],
-      cookiesProvider: SecurityCookiesProvider
+    tokensBuilder: TokensBuilder[F],
+    cookiesProvider: SecurityCookiesProvider
   ) =
     val dsl = Http4sDsl[F]; import dsl.*
     val errMsg = ""

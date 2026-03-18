@@ -5,14 +5,14 @@ import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.user.UserId
 
 private[tpu] case class ApiUserResp(
-    user_id: UserId,
-    email: Email,
-    lichnost: Lichnost
+  user_id: UserId,
+  email: Email,
+  lichnost: Lichnost
 ):
   def toApiUserData: ApiUserData =
     ApiUserData(user_id, email, lichnost.imya, lichnost.familiya)
 
 private[tpu] case class Lichnost(
-    familiya: LimitedString[1, 128],
-    imya: LimitedString[1, 128]
+  familiya: LimitedString[1, 128],
+  imya: LimitedString[1, 128]
 )

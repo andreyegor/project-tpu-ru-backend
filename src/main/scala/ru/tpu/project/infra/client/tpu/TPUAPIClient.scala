@@ -8,12 +8,12 @@ import cats.syntax.all._
 import io.circe.Decoder
 import io.circe.generic.auto._
 import org.http4s._
-import org.http4s.circe.CirceEntityDecoder.circeEntityDecoder
 import org.http4s.circe._
+import org.http4s.circe.CirceEntityDecoder.circeEntityDecoder
 import org.http4s.client.Client
 import org.http4s.headers._
 import org.typelevel.ci.CIStringSyntax
-import ru.tpu.project.algebra.client.UniversityApi
+import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.uniapi._
@@ -26,12 +26,12 @@ import scala.concurrent.duration._
 
 object TPUAPIClient:
   def impl[F[_]: Async: Clock](
-      config: TPUAPIConfig,
-      httpClient: Client[F]
+    config: TPUAPIConfig,
+    httpClient: Client[F]
   ): UniversityApi[F] = new UniversityApi[F] {
     override def oAuthLogin(
-        code: String,
-        codeVerifier: String
+      code: String,
+      codeVerifier: String
     ): EitherT[F, ClientError, OAuthSession] =
       val uri = config.oauthDomain
         .withPath(Uri.Path.unsafeFromString("/access_token"))
@@ -61,7 +61,7 @@ object TPUAPIClient:
       autoRun[Unit](req)
 
     override def getUserData(
-        session: OAuthSession
+      session: OAuthSession
     ): EitherT[F, ClientError, ApiUserData] =
       val uri =
         config.apiDomain.withPath(Uri.Path.unsafeFromString("/v2/auth/user"))
@@ -72,7 +72,7 @@ object TPUAPIClient:
       autoRun[ApiUserResp](req).map(_.toApiUserData)
 
     override def getStudentData(
-        session: OAuthSession
+      session: OAuthSession
     ): EitherT[F, ClientError, Option[ApiStudentData]] =
       val infoStudyUri = config.apiDomain
         .withPath(Uri.Path.unsafeFromString("v2/student/info-study"))
@@ -96,14 +96,14 @@ object TPUAPIClient:
       // Или студент бывший
       for {
         studyOpt <- EitherT(autoRun[ApiInfoStudyResp](infoStudyReq).value.map {
-          case Right(some)                      => Right(Some(some))
+          case Right(some) => Right(Some(some))
           case Left(_: ClientError.InvalidJson) => Right(None)
-          case Left(other)                      => Left(other)
+          case Left(other) => Left(other)
         })
         shortOpt <- EitherT(autoRun[ApiInfoShortResp](infoShortReq).value.map {
-          case Right(some)                      => Right(Some(some))
+          case Right(some) => Right(Some(some))
           case Left(_: ClientError.InvalidJson) => Right(None)
-          case Left(other)                      => Left(other)
+          case Left(other) => Left(other)
         })
         now <- EitherT.liftF(Clock[F].realTimeInstant)
       } yield {
@@ -119,20 +119,21 @@ object TPUAPIClient:
           group = actual(0).group
           course <- actual(0).course
           school <- actual(1).school
-        } yield ApiStudentData(
-          course,
-          school,
-          LimitedString.unsafe[0, 63](group)
-        )
+        } yield
+          ApiStudentData(
+            course,
+            school,
+            LimitedString.unsafe[0, 63](group)
+          )
       }
 
     private def autoRun[D: Decoder](
-        req: Request[F]
+      req: Request[F]
     ): EitherT[F, ClientError, D] =
       EitherT(retryWithBackoff(executeRequest[D](req)))
 
     private def executeRequest[D: Decoder](
-        req: Request[F]
+      req: Request[F]
     ): F[Either[ClientError, D]] =
       httpClient
         .run(req)
@@ -161,9 +162,9 @@ object TPUAPIClient:
         }
 
     private def retryWithBackoff[A](
-        fa: F[Either[ClientError, A]],
-        delay: FiniteDuration = 100.millis,
-        maxRetries: Int = 3
+      fa: F[Either[ClientError, A]],
+      delay: FiniteDuration = 100.millis,
+      maxRetries: Int = 3
     ): F[Either[ClientError, A]] =
       def go(retriesLeft: Int): F[Either[ClientError, A]] =
         if retriesLeft <= 0 then fa
@@ -171,8 +172,8 @@ object TPUAPIClient:
           fa.flatMap {
             case result @ Right(_) => Sync[F].pure(result)
             case error @ Left(
-                  _: ClientError.Timeout | _: ClientError.UnexpectedStatus
-                ) =>
+                _: ClientError.Timeout | _: ClientError.UnexpectedStatus
+              ) =>
               if retriesLeft > 1 then
                 cats.effect.Temporal[F].sleep(delay) >> go(retriesLeft - 1)
               else Sync[F].pure(error)

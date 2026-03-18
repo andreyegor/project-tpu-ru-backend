@@ -1,4 +1,4 @@
-package ru.tpu.project.algebra.crypto
+package ru.tpu.project.core.algebra.crypto
 
 trait Hasher {
   def hash(value: String): String

@@ -1,12 +1,12 @@
 package ru.tpu.project.infra.crypto
 
-import ru.tpu.project.algebra.crypto.Hasher
+import ru.tpu.project.core.algebra.crypto.Hasher
 
 import java.security.MessageDigest
 import java.util.Base64
 
 object Sha256Hasher:
-  def impl = new Hasher {
+  def impl: Hasher = new Hasher {
     override def hash(value: String): String =
       val digest = MessageDigest.getInstance("SHA-256")
       val bytes = value.getBytes("UTF-8")

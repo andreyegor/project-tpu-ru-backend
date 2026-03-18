@@ -7,7 +7,7 @@ import cats.syntax.all._
 import pdi.jwt.Jwt
 import pdi.jwt.JwtAlgorithm
 import pdi.jwt.JwtClaim
-import ru.tpu.project.algebra.crypto.TokensBuilder
+import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.session.SessionRefreshToken
 import ru.tpu.project.core.domain.user.UserId
@@ -33,7 +33,7 @@ object TokensBuilder:
         } yield SessionAccessToken(Jwt.encode(claim, secretKey, algo))
 
       override def decodeAccessToken(
-          accessToken: SessionAccessToken
+        accessToken: SessionAccessToken
       ): OptionT[F, UserId] =
         for {
           claim <- OptionT.fromOption(

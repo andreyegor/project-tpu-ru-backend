@@ -1,6 +1,5 @@
 package ru.tpu.project.app.prod
 
-// import cats.syntax.all.*
 import cats.effect.Async
 import org.http4s.HttpRoutes
 import ru.tpu.project.app.domain.Modules

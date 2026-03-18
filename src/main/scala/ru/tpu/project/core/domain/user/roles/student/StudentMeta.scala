@@ -6,7 +6,7 @@ import io.circe.generic.semiauto._
 import ru.tpu.project.core.domain.common.strings._
 
 case class StudentMeta(
-    group: LimitedString[0, 63]
+  group: LimitedString[0, 63]
 )
 
 object StudentMeta:

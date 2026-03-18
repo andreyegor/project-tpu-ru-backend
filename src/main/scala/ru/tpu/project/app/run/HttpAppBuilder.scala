@@ -2,24 +2,26 @@ package ru.tpu.project.app.prod
 
 import cats.effect.Async
 import cats.syntax.all._
-import org.http4s.HttpApp
 import org.http4s._
+import org.http4s.HttpApp
 import org.http4s.headers.Origin
 import org.http4s.implicits._
 import org.http4s.server.Router
+import org.http4s.server.middleware.{Logger => Http4sLogger}
 import org.http4s.server.middleware.CORS
 import org.http4s.server.middleware.ErrorAction
 import org.http4s.server.middleware.RequestId
 import org.http4s.server.middleware.ResponseTiming
-import org.http4s.server.middleware.{Logger => Http4sLogger}
 import org.typelevel.log4cats.Logger
 import ru.tpu.project.app.domain.Modules
 
 import scala.concurrent.duration._
 
 object HttpAppBuilder:
-  def build[F[_]: Async](modules: Modules[F])(using
-      L: Logger[F]
+  def build[F[_]: Async](
+    modules: Modules[F]
+  )(using
+    L: Logger[F]
   ): F[HttpApp[F]] =
 
     val allowedOrigins = Set(
@@ -39,8 +41,10 @@ object HttpAppBuilder:
 
     withLogger.pure[F]
 
-  private def makeLoggedApp[F[_]: Async](baseApp: HttpApp[F])(using
-      L: Logger[F]
+  private def makeLoggedApp[F[_]: Async](
+    baseApp: HttpApp[F]
+  )(using
+    L: Logger[F]
   ): HttpApp[F] =
     // Переписать на что-то более понятное и подробное
     // val withReqId: HttpApp[F] = RequestId.httpApp(baseApp)

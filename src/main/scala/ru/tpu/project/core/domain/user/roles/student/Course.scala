@@ -19,7 +19,7 @@ object Course:
   private def fromStringUnsafe(name: String): Course =
     byName.get(name) match {
       case Some(school) => school
-      case None         => throw new IllegalArgumentException()
+      case None => throw new IllegalArgumentException()
     }
 
   private val byName: Map[String, Course] =
@@ -35,6 +35,6 @@ object Course:
   given Decoder[Course] = Decoder.decodeString.emap { str =>
     byName.get(str) match {
       case Some(value) => Right(value)
-      case None        => Left(s"Invalid status: $str")
+      case None => Left(s"Invalid status: $str")
     }
   }

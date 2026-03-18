@@ -1,4 +1,4 @@
-package ru.tpu.project.algebra.crypto
+package ru.tpu.project.core.algebra.crypto
 
 import cats.data.OptionT
 import ru.tpu.project.core.domain.session.SessionAccessToken

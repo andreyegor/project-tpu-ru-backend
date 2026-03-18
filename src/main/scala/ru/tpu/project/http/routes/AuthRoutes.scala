@@ -7,7 +7,7 @@ import io.circe.generic.auto._
 import org.http4s._
 import org.http4s.circe.CirceEntityEncoder._
 import org.http4s.dsl.Http4sDsl
-import ru.tpu.project.algebra.http.SecurityCookiesProvider
+import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.session.SessionAccessToken
@@ -18,14 +18,14 @@ import ru.tpu.project.core.service.auth.AuthService
 
 object AuthRoutes:
   def public[F[_]: Concurrent](
-      alg: AuthService[F],
-      cce: SecurityCookiesProvider
+    alg: AuthService[F],
+    cce: SecurityCookiesProvider
   ): HttpRoutes[F] =
     val dsl = new Http4sDsl[F] {}
     import dsl.*
 
     def createTokenResponse(
-        tokens: (SessionAccessToken, SessionRefreshToken)
+      tokens: (SessionAccessToken, SessionRefreshToken)
     ): F[Response[F]] =
       val accessCookie = cce.createAccessCookie(tokens._1)
       val refreshCookie = cce.createRefreshCookie(tokens._2)
@@ -59,11 +59,12 @@ object AuthRoutes:
                 AccessError.Forbidden(): AppError
               )
               _ <- alg.logout(token)
-            } yield Ok().map(
-              _.addCookie(cce.deleteAccesCookie).addCookie(
-                cce.deleteRefreshCookie
+            } yield
+              Ok().map(
+                _.addCookie(cce.deleteAccesCookie).addCookie(
+                  cce.deleteRefreshCookie
+                )
               )
-            )
           )
       }
 

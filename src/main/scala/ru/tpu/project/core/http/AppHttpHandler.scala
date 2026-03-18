@@ -14,13 +14,13 @@ import java.nio.charset.StandardCharsets
 object AppHttpHandler:
 
   def handleAppError[F[_]: Concurrent](
-      result: EitherT[F, AppError, F[Response[F]]]
+    result: EitherT[F, AppError, F[Response[F]]]
   ): F[Response[F]] =
     result.foldF(_.toResponse[F], identity)
 
   extension [F[_]: Concurrent](req: Request[F])
     def decodeAndHandle[A: Decoder](
-        handleValid: A => EitherT[F, AppError, F[Response[F]]]
+      handleValid: A => EitherT[F, AppError, F[Response[F]]]
     ): F[Response[F]] =
       decodeAndHandle[A](handleValid)(
         EitherT.leftT[F, F[Response[F]]](
@@ -29,9 +29,9 @@ object AppHttpHandler:
       )
 
     def decodeAndHandle[A: Decoder](
-        handleValid: A => EitherT[F, AppError, F[Response[F]]]
+      handleValid: A => EitherT[F, AppError, F[Response[F]]]
     )(
-        handleEmpty: => EitherT[F, AppError, F[Response[F]]]
+      handleEmpty: => EitherT[F, AppError, F[Response[F]]]
     ): F[Response[F]] =
       req.body.compile.toVector.flatMap { bodyBytes =>
         if (bodyBytes.isEmpty) then handleAppError(handleEmpty)
@@ -50,14 +50,14 @@ object AppHttpHandler:
 
   @deprecated("Да это более чисто, но с точки зрения вызова неудобно")
   def oldHandleAppError[F[_]: Concurrent](
-      result: EitherT[F, AppError, Response[F]]
+    result: EitherT[F, AppError, Response[F]]
   ): F[Response[F]] =
     result.foldF(_.toResponse[F], _.pure[F])
 
   extension [F[_]: Concurrent](req: Request[F])
     @deprecated("Да это более чисто, но с точки зрения вызова неудобно")
     def oldDecodeAndHandle[A: Decoder](
-        handleValid: A => EitherT[F, AppError, Response[F]]
+      handleValid: A => EitherT[F, AppError, Response[F]]
     ): F[Response[F]] =
       req.attemptAs[A].value.flatMap {
         case Left(df) =>

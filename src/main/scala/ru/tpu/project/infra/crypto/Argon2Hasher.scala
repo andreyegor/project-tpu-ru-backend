@@ -1,12 +1,12 @@
 package ru.tpu.project.infra.crypto
 
 import de.mkammerer.argon2.Argon2Factory
-import ru.tpu.project.algebra.crypto.Hasher
+import ru.tpu.project.core.algebra.crypto.Hasher
 
 import java.nio.charset.StandardCharsets
 
 object Argon2Hasher:
-  def impl = new Hasher {
+  def impl: Hasher = new Hasher {
     private val charset = StandardCharsets.UTF_8
 
     override def hash(value: String): String =

@@ -3,12 +3,12 @@ package ru.tpu.project.infra.http
 import org.http4s.Request
 import org.http4s.ResponseCookie
 import org.http4s.SameSite
-import ru.tpu.project.algebra.http.SecurityCookiesProvider
+import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.session.SessionRefreshToken
 
 object SecurityCookiesProvider:
-  def productionImpl(accessPath: Option[String], refreshPath: Option[String]) =
+  def productionImpl(accessPath: Option[String], refreshPath: Option[String]): ru.tpu.project.core.algebra.http.SecurityCookiesProvider =
     new SecurityCookiesProvider {
       def createAccessCookie(token: SessionAccessToken): ResponseCookie =
         createSecureCookie(
@@ -48,7 +48,7 @@ object SecurityCookiesProvider:
       )
     }
 
-  def developmentImpl = new SecurityCookiesProvider {
+  def developmentImpl: ru.tpu.project.core.algebra.http.SecurityCookiesProvider = new SecurityCookiesProvider {
     def createAccessCookie(token: SessionAccessToken): ResponseCookie =
       createDevelopmentCookie(
         accessCookieName,
@@ -91,10 +91,10 @@ object SecurityCookiesProvider:
   private val accessCookieName = "accessToken"
   private val refreshCookieName = "refreshToken"
   private def createSecureCookie(
-      name: String,
-      value: String,
-      path: Option[String],
-      maxAgeSeconds: Option[Long]
+    name: String,
+    value: String,
+    path: Option[String],
+    maxAgeSeconds: Option[Long]
   ): ResponseCookie =
     ResponseCookie(
       name = name,
@@ -106,10 +106,10 @@ object SecurityCookiesProvider:
       sameSite = Some(SameSite.None) // TODO to strict, temporary
     )
   private def createDevelopmentCookie(
-      name: String,
-      value: String,
-      path: Option[String],
-      maxAgeSeconds: Option[Long]
+    name: String,
+    value: String,
+    path: Option[String],
+    maxAgeSeconds: Option[Long]
   ): ResponseCookie =
     ResponseCookie(
       name = name,

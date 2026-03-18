@@ -2,7 +2,7 @@ package ru.tpu.project.core.domain.session
 
 import io.circe.Decoder
 import io.circe.Encoder
-import ru.tpu.project.algebra.crypto.Hasher
+import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.domain.session.SessionRefreshTokenHash
 
 opaque type SessionRefreshToken = String

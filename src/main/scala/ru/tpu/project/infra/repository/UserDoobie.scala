@@ -6,7 +6,7 @@ import cats.syntax.all._
 import doobie._
 import doobie.implicits._
 import doobie.postgres.implicits._
-import ru.tpu.project.algebra.repository.UserRepository
+import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
@@ -22,11 +22,11 @@ import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 object UserDoobie:
-  def impl[F[_]: Async](xa: Transactor[F]) =
+  def impl[F[_]: Async](xa: Transactor[F]): UserRepository[F] =
     val runDoobie = RunDoobie.impl[F](xa)
     new UserRepository[F] {
       override def createOrUpdate(
-          u: DtoUserUpdate
+        u: DtoUserUpdate
       ): EitherT[F, RepositoryError, Int] =
         runDoobie(sql"""
           INSERT INTO users (user_id, email, profile_picture, first_name, last_name, bio, skills, experience)
@@ -62,17 +62,17 @@ object UserDoobie:
             .option
             .flatMap {
               case Some(
-                    (
-                      userId,
-                      email,
-                      profilePic,
-                      firstName,
-                      lastName,
-                      bio,
-                      skills,
-                      experience
-                    )
-                  ) =>
+                  (
+                    userId,
+                    email,
+                    profilePic,
+                    firstName,
+                    lastName,
+                    bio,
+                    skills,
+                    experience
+                  )
+                ) =>
                 getUserCapabilities(UserId(userId)).map { capabilities =>
                   Some(
                     User(
@@ -95,7 +95,7 @@ object UserDoobie:
         )
 
       override def find(
-          u: Set[UserId]
+        u: Set[UserId]
       ): EitherT[F, RepositoryError, Set[User]] =
         if u.isEmpty then EitherT.rightT(Set.empty)
         else
@@ -113,15 +113,15 @@ object UserDoobie:
                 users
                   .traverse {
                     case (
-                          userId,
-                          email,
-                          profilePic,
-                          firstName,
-                          lastName,
-                          bio,
-                          skills,
-                          experience
-                        ) =>
+                        userId,
+                        email,
+                        profilePic,
+                        firstName,
+                        lastName,
+                        bio,
+                        skills,
+                        experience
+                      ) =>
                       getUserCapabilities(UserId(userId)).map { capabilities =>
                         User(
                           UserId(userId),
@@ -143,7 +143,7 @@ object UserDoobie:
           )
 
       override def createOrUpdateRole[R <: Role](
-          r: Role
+        r: Role
       ): EitherT[F, RepositoryError, Int] =
         r match {
           case default: Default =>
@@ -171,7 +171,7 @@ object UserDoobie:
         }
 
       override def deleteRole[R <: Role](
-          u: UserId
+        u: UserId
       ): EitherT[F, RepositoryError, Int] =
         runDoobie(sql"""
           DELETE FROM user_roles
@@ -179,7 +179,7 @@ object UserDoobie:
         """.update.run)
 
       override def getRole[R <: Role](
-          u: UserId
+        u: UserId
       ): EitherT[F, RepositoryError, R] =
         runDoobie(
           sql"""
@@ -221,11 +221,11 @@ object UserDoobie:
             }
         ).flatMap {
           case Some(role) => EitherT.rightT(role)
-          case None       => EitherT.leftT(RepositoryError.NotFound())
+          case None => EitherT.leftT(RepositoryError.NotFound())
         }
 
       private def getUserCapabilities(
-          userId: UserId
+        userId: UserId
       ): ConnectionIO[Set[UserCapability]] =
         sql"""
           SELECT role_name FROM user_roles_catalog
@@ -240,7 +240,7 @@ object UserDoobie:
               val roleCapabilities = roleName match {
                 case "Default" => Default.capabilities
                 case "Student" => Student.capabilities
-                case _         => Set.empty
+                case _ => Set.empty
               }
               acc ++ roleCapabilities
             }

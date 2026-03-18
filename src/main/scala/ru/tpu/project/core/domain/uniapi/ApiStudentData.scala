@@ -8,9 +8,9 @@ import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
 
 case class ApiStudentData(
-    course: Course,
-    school: School,
-    group: LimitedString[0, 63]
+  course: Course,
+  school: School,
+  group: LimitedString[0, 63]
 )
 
 object ApiStudentData:

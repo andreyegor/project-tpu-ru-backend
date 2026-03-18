@@ -7,7 +7,7 @@ import ru.tpu.project.core.domain.error.ValidationError
 import scala.annotation.publicInBinary
 
 final case class SafeString[Min <: Int, Max <: Int] @publicInBinary private (
-    limited: LimitedString[Min, Max]
+  limited: LimitedString[Min, Max]
 ) {
   def value: String = limited.toString
   override def toString: String = value
@@ -51,7 +51,7 @@ object SafeString:
   """.r
 
   private def check[Min <: Int, Max <: Int](
-      s: LimitedString[Min, Max]
+    s: LimitedString[Min, Max]
   ): Either[ValidationError, SafeString[Min, Max]] =
     profanityPattern.findFirstIn(s.value) match {
       case Some(word) =>
@@ -65,33 +65,31 @@ object SafeString:
     }
 
   inline def from[Min <: Int & Singleton, Max <: Int & Singleton](
-      s: String
+    s: String
   ): Either[ValidationError, SafeString[Min, Max]] =
     LimitedString
       .from[Min, Max](s)
       .flatMap(check)
 
   inline def unsafe[Min <: Int & Singleton, Max <: Int & Singleton](
-      s: String
+    s: String
   ): SafeString[Min, Max] =
     from[Min, Max](s) match
-      case Right(v)  => v
+      case Right(v) => v
       case Left(err) => throw new IllegalArgumentException(err)
 
-  inline def trust[Min <: Int & Singleton, Max <: Int & Singleton](
-      s: String
+  def trust[Min <: Int & Singleton, Max <: Int & Singleton](
+    s: String
   ): SafeString[Min, Max] =
     new SafeString[Min, Max](LimitedString.trust[Min, Max](s))
 
-  inline given [Min <: Int & Singleton, Max <: Int & Singleton]
-      : Encoder[SafeString[Min, Max]] =
+  inline given [Min <: Int & Singleton, Max <: Int & Singleton]: Encoder[SafeString[Min, Max]] =
     Encoder[String].contramap(_.value)
 
-  inline given [Min <: Int & Singleton, Max <: Int & Singleton]
-      : Decoder[SafeString[Min, Max]] =
+  inline given [Min <: Int & Singleton, Max <: Int & Singleton]: Decoder[SafeString[Min, Max]] =
     Decoder[String].emap { s =>
       from[Min, Max](s) match {
-        case Right(v)  => Right(v)
+        case Right(v) => Right(v)
         case Left(err) => Left(err.toString)
       }
     }

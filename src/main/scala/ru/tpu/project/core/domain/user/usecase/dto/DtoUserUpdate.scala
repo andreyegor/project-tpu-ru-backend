@@ -4,9 +4,9 @@ import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.user._
 
 case class DtoUserUpdate(
-    userID: UserId,
-    email: Option[Email] = None,
-    meta: Option[DtoUserUpdateMeta] = None
+  userID: UserId,
+  email: Option[Email] = None,
+  meta: Option[DtoUserUpdateMeta] = None
 )
 
 object DtoUserUpdate:

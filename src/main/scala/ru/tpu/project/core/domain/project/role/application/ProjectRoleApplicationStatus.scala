@@ -15,7 +15,7 @@ object ProjectRoleApplicationStatus:
   private def fromStringUnsafe(name: String): ProjectRoleApplicationStatus =
     byName.get(name) match {
       case Some(status) => status
-      case None         => throw new IllegalArgumentException("Invalid role")
+      case None => throw new IllegalArgumentException("Invalid role")
     }
 
   private val byName: Map[String, ProjectRoleApplicationStatus] =
@@ -31,7 +31,7 @@ object ProjectRoleApplicationStatus:
     str =>
       byName.get(str) match {
         case Some(value) => Right(value)
-        case None        => Left(s"Invalid status: $str")
+        case None => Left(s"Invalid status: $str")
       }
   }
 
@@ -39,7 +39,7 @@ object ProjectRoleApplicationStatus:
     QueryParamDecoder[String].emap { str =>
       byName.get(str) match {
         case Some(value) => Right(value)
-        case None        =>
+        case None =>
           Left(
             ParseFailure(
               "Invalid Status",
