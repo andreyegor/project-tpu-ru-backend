@@ -10,13 +10,14 @@ import org.http4s.server.AuthMiddleware
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
 import ru.tpu.project.core.domain.error.AccessError.AuthorizationFailed
+import ru.tpu.project.core.domain.user
 import ru.tpu.project.core.domain.user.UserId
 
 object AuthenticationMiddleware:
   def impl[F[_]: Concurrent](
     tokensBuilder: TokensBuilder[F],
     cookiesProvider: SecurityCookiesProvider
-  ) =
+  ): Kleisli[[_] =>> OptionT[F, _], ContextRequest[F, UserId], Response[F]] => Kleisli[[_] =>> OptionT[F, _], Request[F], Response[F]] =
     val dsl = Http4sDsl[F]; import dsl.*
     val errMsg = ""
 
