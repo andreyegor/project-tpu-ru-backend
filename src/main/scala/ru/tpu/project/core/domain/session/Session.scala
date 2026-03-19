@@ -16,7 +16,7 @@ case class Session(
   isRevoked: Boolean
 ):
   def isValid(now: Instant): Boolean =
-    isRevoked && expiresAt.compareTo(now) > 0
+    !isRevoked && expiresAt.compareTo(now) > 0
 
 object Session:
   def create(
