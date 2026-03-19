@@ -134,17 +134,17 @@ object UserDoobie:
               .flatMap { users =>
                 users
                   .traverse {
-                     case (
-                         userId,
-                         email,
-                         profilePic,
-                         firstName,
-                         lastName,
-                         bio,
-                         skills,
-                         experience
-                       ) =>
-                       getUserCapabilities(UserId(userId)).map { capabilities =>
+                    case (
+                        userId,
+                        email,
+                        profilePic,
+                        firstName,
+                        lastName,
+                        bio,
+                        skills,
+                        experience
+                      ) =>
+                      getUserCapabilities(UserId(userId)).map { capabilities =>
                         User(
                           UserId(userId),
                           Email.trust(email),

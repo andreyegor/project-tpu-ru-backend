@@ -2,8 +2,8 @@ package ru.tpu.project.core.algebra.repository
 import cats.data.EitherT
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.user._
-import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.Role
+import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.usecase.dto._
 
 trait UserRepository[F[_]] {
