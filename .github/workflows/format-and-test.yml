@@ -1,0 +1,54 @@
+name: test
+
+on:
+  push:
+    branches: ['**']
+
+concurrency:
+  group: docker-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+      - name: Format code
+        run: sbt "scalafixAll; scalafmtAll"
+      - name: Commit changes
+        uses: stefanzweifel/git-auto-commit-action@v6
+        with:
+          commit_message: "ci: auto-format code"
+          branch: ${{ github.head_ref || github.ref_name }}
+          skip_fetch: false
+          skip_checkout: false
+          skip_dirty_check: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  test:
+    needs: format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+      - name: Run tests
+        run: sbt test
