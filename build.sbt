@@ -16,8 +16,7 @@ val PostgresqlVersion = "42.7.7"
 inThisBuild(
   List(
     scalaVersion := "3.7.1",
-    semanticdbEnabled := true,
-    semanticdbVersion := scalafixSemanticdb.revision
+    semanticdbEnabled := true
   )
 )
 

@@ -6,6 +6,7 @@ import cats.syntax.all._
 import doobie._
 import doobie.implicits._
 import doobie.postgres.implicits._
+import doobie.util.meta.Meta
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
@@ -22,6 +23,27 @@ import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 object UserDoobie:
+  private given Meta[UserCapability] =
+    Meta[String].imap(UserCapability.valueOf)(_.toString)
+  private given Meta[List[UserCapability]] =
+    Meta[Array[String]]
+      .imap(_.toList.map(UserCapability.valueOf))(
+        _.map(_.toString).toArray
+      )
+
+  private[repository] def combineCapabilities(
+    roleNames: List[String],
+    excluded: Set[UserCapability]
+  ): Set[UserCapability] =
+    roleNames.foldLeft(Set.empty[UserCapability]) { case (acc, roleName) =>
+      val roleCapabilities = roleName match {
+        case "Default" => Default.capabilities
+        case "Student" => Student.capabilities
+        case _ => Set.empty
+      }
+      acc ++ roleCapabilities
+    } -- excluded
+
   def impl[F[_]: Async](xa: Transactor[F]): UserRepository[F] =
     val runDoobie = RunDoobie.impl[F](xa)
     new UserRepository[F] {
@@ -29,7 +51,7 @@ object UserDoobie:
         u: DtoUserUpdate
       ): EitherT[F, RepositoryError, Int] =
         runDoobie(sql"""
-          INSERT INTO users (user_id, email, profile_picture, first_name, last_name, bio, skills, experience)
+          INSERT INTO users (user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities)
           VALUES (
             ${u.userID.value},
             ${u.email.map(_.value.toString)},
@@ -38,7 +60,8 @@ object UserDoobie:
             ${u.meta.flatMap(_.lastName).map(_.value)},
             ${u.meta.flatMap(_.bio).map(_.value).getOrElse("")},
             ${u.meta.flatMap(_.skills).map(_.value).getOrElse("")},
-            ${u.meta.flatMap(_.experience).map(_.value).getOrElse("")}
+            ${u.meta.flatMap(_.experience).map(_.value).getOrElse("")},
+            ARRAY[]::text[]
           )
           ON CONFLICT (user_id) DO UPDATE SET
             email = COALESCE(EXCLUDED.email, users.email),
@@ -46,7 +69,8 @@ object UserDoobie:
             last_name = COALESCE(EXCLUDED.last_name, users.last_name),
             bio = COALESCE(EXCLUDED.bio, users.bio),
             skills = COALESCE(EXCLUDED.skills, users.skills),
-            experience = COALESCE(EXCLUDED.experience, users.experience)
+            experience = COALESCE(EXCLUDED.experience, users.experience),
+            excluded_capabilities = users.excluded_capabilities
         """.update.run)
 
       override def find(u: UserId): EitherT[F, RepositoryError, Option[User]] =
@@ -101,10 +125,10 @@ object UserDoobie:
         else
           runDoobie(
             sql"""
-              SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience
-              FROM users
-              WHERE user_id IN (${u.map(_.value).toList})
-            """
+            SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience
+            FROM users
+            WHERE user_id IN (${u.map(_.value).toList})
+          """
               .query[
                 (Int, String, String, String, String, String, String, String)
               ]
@@ -112,17 +136,17 @@ object UserDoobie:
               .flatMap { users =>
                 users
                   .traverse {
-                    case (
-                        userId,
-                        email,
-                        profilePic,
-                        firstName,
-                        lastName,
-                        bio,
-                        skills,
-                        experience
-                      ) =>
-                      getUserCapabilities(UserId(userId)).map { capabilities =>
+                     case (
+                         userId,
+                         email,
+                         profilePic,
+                         firstName,
+                         lastName,
+                         bio,
+                         skills,
+                         experience
+                       ) =>
+                       getUserCapabilities(UserId(userId)).map { capabilities =>
                         User(
                           UserId(userId),
                           Email.trust(email),
@@ -224,25 +248,39 @@ object UserDoobie:
           case None => EitherT.leftT(RepositoryError.NotFound())
         }
 
+      override def updateExcludedCapabilities(
+        userId: UserId,
+        excluded: Set[UserCapability]
+      ): EitherT[F, RepositoryError, Int] =
+        runDoobie(sql"""
+          UPDATE users
+          SET excluded_capabilities = ${excluded.toList}
+          WHERE user_id = ${userId.value}
+        """.update.run)
+
       private def getUserCapabilities(
         userId: UserId
       ): ConnectionIO[Set[UserCapability]] =
+        for
+          roles <- sql"""
+            SELECT role_name FROM user_roles_catalog
+            WHERE role_id IN (
+              SELECT role_id FROM user_roles WHERE user_id = ${userId.value}
+            )
+          """.query[String].to[List]
+          excluded <- getExcludedCapabilities(userId)
+        yield combineCapabilities(roles, excluded)
+
+      private def getExcludedCapabilities(
+        userId: UserId
+      ): ConnectionIO[Set[UserCapability]] =
         sql"""
-          SELECT role_name FROM user_roles_catalog
-          WHERE role_id IN (
-            SELECT role_id FROM user_roles WHERE user_id = ${userId.value}
-          )
+          SELECT excluded_capabilities
+          FROM users
+          WHERE user_id = ${userId.value}
         """
-          .query[String]
-          .to[List]
-          .map { roles =>
-            roles.foldLeft(Set.empty[UserCapability]) { case (acc, roleName) =>
-              val roleCapabilities = roleName match {
-                case "Default" => Default.capabilities
-                case "Student" => Student.capabilities
-                case _ => Set.empty
-              }
-              acc ++ roleCapabilities
-            }
-          }
+          .query[List[UserCapability]]
+          .option
+          .map(_.map(_.toSet).getOrElse(Set.empty))
+
     }

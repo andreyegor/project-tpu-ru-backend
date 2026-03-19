@@ -10,6 +10,10 @@
 target/
 dist/
 out/
-/project
+project/target/
+project/project/
+project/.bloop/
+project/.bsp/
+project/.metals/
 
 .envrc
