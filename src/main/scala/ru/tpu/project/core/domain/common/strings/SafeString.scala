@@ -14,8 +14,8 @@ final case class SafeString[Min <: Int, Max <: Int] @publicInBinary private (
 }
 
 object SafeString:
-  // https://gist.github.com/imDaniX/8449f40655fcc1b92ae8d756cbca1264
-  private val profanityPattern = """(?iux)\b(?:
+  // https://gist.github.com/imDaniX/8449f406
+  private val profanityPatternStr = """(?i)(?:
     (?:(?:у|[нз]а|(?:хитро|не)?вз?[ыьъ]|с[ьъ]|(?:и|ра)[зс]ъ?|(?:о[тб]|п[оа]д)[ьъ]?|(?:.\B)+?[оаеи-])-?)?(?:
       [её](?:б(?!о[рй]|рач)|п[уа](?:ц|тс))|
       и[пб][ае][тцд][ьъ]
@@ -46,7 +46,8 @@ object SafeString:
     елд[ауые].*?|
     ля[тд]ь|
     (?:[нз]а|по)х
-    )\b""".r
+    )"""
+  private val profanityPattern = profanityPatternStr.stripMargin.replaceAll("\\s+", "").r
 
   private def check[Min <: Int, Max <: Int](
     s: LimitedString[Min, Max]
