@@ -23,8 +23,6 @@ import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 object UserDoobie:
-  private given Meta[UserCapability] =
-    Meta[String].imap(UserCapability.valueOf)(_.toString)
   private given Meta[List[UserCapability]] =
     Meta[Array[String]]
       .imap(_.toList.map(UserCapability.valueOf))(
