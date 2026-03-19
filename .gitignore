@@ -10,6 +10,5 @@
 target/
 dist/
 out/
-/project
 
 .envrc
