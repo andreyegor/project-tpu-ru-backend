@@ -1,5 +1,10 @@
 package ru.tpu.project.app.prod
 
+import scala.annotation.unused
+
+import ru.tpu.project._
+import ru.tpu.project.infra.client.tpu.TPUAPIConfig
+
 import cats.effect.Async
 import cats.effect.Resource
 import cats.syntax.all._
@@ -10,10 +15,6 @@ import org.http4s.ember.client.EmberClientBuilder
 import org.http4s.ember.server.EmberServerBuilder
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
-import ru.tpu.project._
-import ru.tpu.project.infra.client.tpu.TPUAPIConfig
-
-import scala.annotation.unused
 
 object ShowcasebackendServer:
   def run[F[_]: Async: Network]: F[Nothing] = {
@@ -65,6 +66,7 @@ object ShowcasebackendServer:
     for {
       jdbc <- envOrFail("JDBC_DATABASE_URL")
       tokensKey <- envOrFail("TOKENS_SECRET_KEY")
+      tokensEncryptionKey <- envOrFail("TOKENS_ENCRYPTION_KEY")
       apiDomain <- envOrFail("TPU_API_DOMAIN").map(
         Uri.unsafeFromString(_)
       )
@@ -88,5 +90,5 @@ object ShowcasebackendServer:
     } yield
       (
         Repository.Secrets(jdbc),
-        ModulesBuilder.Secrets(tokensKey, apiConfig)
+        ModulesBuilder.Secrets(tokensKey, tokensEncryptionKey, apiConfig)
       )

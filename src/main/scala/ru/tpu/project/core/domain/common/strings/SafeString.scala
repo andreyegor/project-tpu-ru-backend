@@ -1,10 +1,11 @@
 package ru.tpu.project.core.domain.common.strings
 
-import io.circe.Decoder
-import io.circe.Encoder
+import scala.annotation.publicInBinary
+
 import ru.tpu.project.core.domain.error.ValidationError
 
-import scala.annotation.publicInBinary
+import io.circe.Decoder
+import io.circe.Encoder
 
 final case class SafeString[Min <: Int, Max <: Int] @publicInBinary private (
   limited: LimitedString[Min, Max]

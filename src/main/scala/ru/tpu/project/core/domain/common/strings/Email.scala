@@ -1,11 +1,12 @@
 package ru.tpu.project.core.domain.common.strings
 
-import io.circe.Decoder
-import io.circe.Encoder
-import ru.tpu.project.core.domain.error.ValidationError
-
 import scala.annotation.publicInBinary
 import scala.util.matching.Regex
+
+import ru.tpu.project.core.domain.error.ValidationError
+
+import io.circe.Decoder
+import io.circe.Encoder
 
 final case class Email @publicInBinary private (
   value: LimitedString[3, 254]

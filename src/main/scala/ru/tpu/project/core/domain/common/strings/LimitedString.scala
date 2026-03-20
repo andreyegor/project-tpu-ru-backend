@@ -1,12 +1,13 @@
 package ru.tpu.project.core.domain.common.strings
 
-import io.circe.Decoder
-import io.circe.Encoder
-import ru.tpu.project.core.domain.error.ValidationError
-
 import scala.annotation.publicInBinary
 import scala.compiletime.constValue
 import scala.compiletime.error
+
+import ru.tpu.project.core.domain.error.ValidationError
+
+import io.circe.Decoder
+import io.circe.Encoder
 
 final case class LimitedString[Min <: Int, Max <: Int] private (
   val value: String

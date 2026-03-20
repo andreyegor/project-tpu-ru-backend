@@ -6,7 +6,8 @@ CREATE TABLE users(
     last_name varchar(255) NOT NULL,
     bio varchar(511) NOT NULL,
     skills varchar(255) NOT NULL,
-    experience varchar(255) NOT NULL
+    experience varchar(255) NOT NULL,
+    excluded_capabilities TEXT[] NOT NULL DEFAULT '{}'::text[];
 );
 CREATE TABLE user_student_courses_catalog(
     course_id SERIAL PRIMARY KEY,

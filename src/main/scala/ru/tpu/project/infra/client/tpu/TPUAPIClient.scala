@@ -1,5 +1,22 @@
 package ru.tpu.project.infra.client.tpu
 
+import scala.concurrent.duration._
+
+import java.net.SocketTimeoutException
+import java.util.concurrent.TimeoutException
+
+import ru.tpu.project.core.algebra.client.university.UniversityApi
+import ru.tpu.project.core.algebra.crypto.TokenEncryptor
+import ru.tpu.project.core.domain.common.strings.LimitedString
+import ru.tpu.project.core.domain.error.ClientError
+import ru.tpu.project.core.domain.uniapi._
+import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
+import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
+import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
+import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
+import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.infra.client.tpu.implementation._
+
 import cats.data.EitherT
 import cats.effect.Async
 import cats.effect.Clock
@@ -8,31 +25,22 @@ import cats.syntax.all._
 import io.circe.Decoder
 import io.circe.generic.auto._
 import org.http4s._
-import org.http4s.circe._
 import org.http4s.circe.CirceEntityDecoder.circeEntityDecoder
+import org.http4s.circe._
 import org.http4s.client.Client
 import org.http4s.headers._
 import org.typelevel.ci.CIStringSyntax
-import ru.tpu.project.core.algebra.client.university.UniversityApi
-import ru.tpu.project.core.domain.common.strings.LimitedString
-import ru.tpu.project.core.domain.error.ClientError
-import ru.tpu.project.core.domain.uniapi._
-import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.infra.client.tpu.implementation._
-
-import java.net.SocketTimeoutException
-import java.util.concurrent.TimeoutException
-import scala.concurrent.duration._
 
 object TPUAPIClient:
   def impl[F[_]: Async: Clock](
     config: TPUAPIConfig,
-    httpClient: Client[F]
+    httpClient: Client[F],
+    tokenEncryptor: TokenEncryptor
   ): UniversityApi[F] = new UniversityApi[F] {
-    override def oAuthLogin(
+    override def login(
       code: String,
       codeVerifier: String
-    ): EitherT[F, ClientError, OAuthSession] =
+    ): EitherT[F, ClientError, OauthShortTermSession] =
       val uri = config.oauthDomain
         .withPath(Uri.Path.unsafeFromString("/access_token"))
         .withQueryParams(
@@ -46,40 +54,71 @@ object TPUAPIClient:
           )
         )
       val req = Request[F](Method.GET, uri)
-
-      autoRun[OAuthSessionResp](req).map(_.toOAuthSession)
-
-    @deprecated("Я не опнял как логаутиться, потом разберусь")
-    override def logout(session: OAuthSession): EitherT[F, ClientError, Unit] =
-      val uri =
-        config.oauthDomain.withPath(Uri.Path.unsafeFromString("/logout"))
-      val req = Request[F](Method.GET, uri).withHeaders(
-        Authorization(
-          Credentials.Token(AuthScheme.Bearer, session.refreshToken)
+      for {
+        tokens <- autoRun[OAuthSessionResp](req).map(_.toOAuthTokens)
+        now <- EitherT.liftF(Clock[F].realTimeInstant)
+      } yield
+        OauthShortTermSession.create(
+          tokens._1,
+          tokens._2,
+          now
         )
+
+    override def refresh(
+      session: OauthLongTermSession
+    ): EitherT[F, ClientError, OauthShortTermSession] =
+      val decryptedToken = tokenEncryptor.decrypt(session.encryptedToken)
+      val uri = config.oauthDomain
+        .withPath(Uri.Path.unsafeFromString("/access_token"))
+        .withQueryParams(
+          Map(
+            "client_id" -> config.oAuthClientID,
+            "client_secret" -> config.oAuthClientSecret,
+            "grant_type" -> "refresh_token",
+            "refresh_token" -> decryptedToken.value
+          )
+        )
+      val req = Request[F](Method.GET, uri)
+
+      for {
+        tokens <- autoRun[OAuthSessionResp](req).map(_.toOAuthTokens)
+        now <- EitherT.liftF(Clock[F].realTimeInstant)
+      } yield
+        OauthShortTermSession.create(
+          tokens._1,
+          tokens._2,
+          now
+        )
+
+    override def logout(session: OauthShortTermSession): EitherT[F, ClientError, Unit] =
+      val uri = config.apiDomain
+        .withPath(Uri.Path.unsafeFromString("/v2/auth/logout"))
+      val req = Request[F](Method.POST, uri).withHeaders(
+        Header.Raw(ci"apiKey", config.apiKey),
+        Authorization(Credentials.Token(AuthScheme.Bearer, session.accessToken.value))
       )
-      autoRun[Unit](req)
+      autoRun[Unit](req).map(_ => ())
 
     override def getUserData(
-      session: OAuthSession
+      session: OauthShortTermSession
     ): EitherT[F, ClientError, ApiUserData] =
       val uri =
         config.apiDomain.withPath(Uri.Path.unsafeFromString("/v2/auth/user"))
       val req = Request[F](Method.GET, uri).withHeaders(
         Header.Raw(ci"apiKey", config.apiKey),
-        Authorization(Credentials.Token(AuthScheme.Bearer, session.accessToken))
+        Authorization(Credentials.Token(AuthScheme.Bearer, session.accessToken.value))
       )
       autoRun[ApiUserResp](req).map(_.toApiUserData)
 
     override def getStudentData(
-      session: OAuthSession
+      session: OauthShortTermSession
     ): EitherT[F, ClientError, Option[ApiStudentData]] =
       val infoStudyUri = config.apiDomain
         .withPath(Uri.Path.unsafeFromString("v2/student/info-study"))
       val infoStudyReq = Request[F](Method.GET, infoStudyUri).withHeaders(
         Header.Raw(ci"apiKey", config.apiKey),
         Authorization(
-          Credentials.Token(AuthScheme.Bearer, session.accessToken)
+          Credentials.Token(AuthScheme.Bearer, session.accessToken.value)
         )
       )
       val infoShortUri = config.apiDomain
@@ -87,7 +126,7 @@ object TPUAPIClient:
       val infoShortReq = Request[F](Method.GET, infoShortUri).withHeaders(
         Header.Raw(ci"apiKey", config.apiKey),
         Authorization(
-          Credentials.Token(AuthScheme.Bearer, session.accessToken)
+          Credentials.Token(AuthScheme.Bearer, session.accessToken.value)
         )
       )
 

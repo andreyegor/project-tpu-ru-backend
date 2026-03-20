@@ -1,11 +1,12 @@
 package ru.tpu.project.core.service.auth
 
-import cats.data.EitherT
-import cats.effect.IO
-import munit.CatsEffectSuite
+import java.time.Instant
+
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
+import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
+import ru.tpu.project.core.algebra.repository.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.SessionRepository
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
@@ -18,7 +19,11 @@ import ru.tpu.project.core.domain.session.SessionRefreshToken
 import ru.tpu.project.core.domain.session.SessionRefreshTokenHash
 import ru.tpu.project.core.domain.uniapi.ApiStudentData
 import ru.tpu.project.core.domain.uniapi.ApiUserData
-import ru.tpu.project.core.domain.uniapi.OAuthSession
+import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
+import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
+import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
+import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
+import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
@@ -26,7 +31,9 @@ import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
-import java.time.Instant
+import cats.data.EitherT
+import cats.effect.IO
+import munit.CatsEffectSuite
 
 class AuthServiceSpec extends CatsEffectSuite:
   given Hasher = new Hasher {
@@ -43,14 +50,35 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def buildRefreshToken: SessionRefreshToken =
       SessionRefreshToken("mock-refresh-token")
 
-  def mockOAuthSuccess: UniversityApi[IO] = new UniversityApi[IO]:
-    override def oAuthLogin(code: String, codeVerifier: String): EitherT[IO, ClientError, OAuthSession] =
-      EitherT.pure(OAuthSession("access-token-123", "refresh-token-456"))
+  def mockTokenEncryptor: TokenEncryptor = new TokenEncryptor:
+    override def encrypt(token: OAuthRefreshToken): EncryptedOAuthRefreshToken =
+      EncryptedOAuthRefreshToken("encrypted-mock-" + token.value)
+    override def decrypt(encrypted: EncryptedOAuthRefreshToken): OAuthRefreshToken =
+      OAuthRefreshToken(encrypted.value.replaceFirst("encrypted-mock-", ""))
 
-    override def logout(session: OAuthSession): EitherT[IO, ClientError, Unit] =
+  def mockOAuthSuccess: UniversityApi[IO] = new UniversityApi[IO]:
+    override def login(code: String, codeVerifier: String): EitherT[IO, ClientError, OauthShortTermSession] =
+      val now = Instant.now()
+      EitherT.pure(OauthShortTermSession(
+        OAuthAccessToken("access-token-123"),
+        OAuthRefreshToken("refresh-token-456"),
+        now,
+        now.plusSeconds(3600)
+      ))
+
+    override def refresh(session: OauthLongTermSession): EitherT[IO, ClientError, OauthShortTermSession] =
+      val now = Instant.now()
+      EitherT.pure(OauthShortTermSession(
+        OAuthAccessToken("new-access-token"),
+        OAuthRefreshToken("new-refresh-token"),
+        now,
+        now.plusSeconds(3600)
+      ))
+
+    override def logout(session: OauthShortTermSession): EitherT[IO, ClientError, Unit] =
       EitherT.pure(())
 
-    override def getUserData(session: OAuthSession): EitherT[IO, ClientError, ApiUserData] =
+    override def getUserData(session: OauthShortTermSession): EitherT[IO, ClientError, ApiUserData] =
       EitherT.pure(ApiUserData(
         userId = UserId(1),
         email = Email.unsafe("user@tpu.ru"),
@@ -58,7 +86,7 @@ class AuthServiceSpec extends CatsEffectSuite:
         lastName = LimitedString.unsafe[1, 128]("Иванов")
       ))
 
-    override def getStudentData(session: OAuthSession): EitherT[IO, ClientError, Option[ApiStudentData]] =
+    override def getStudentData(session: OauthShortTermSession): EitherT[IO, ClientError, Option[ApiStudentData]] =
       EitherT.pure(Some(ApiStudentData(
         course = Course.First,
         school = School.ISHE,
@@ -66,13 +94,15 @@ class AuthServiceSpec extends CatsEffectSuite:
       )))
 
   def mockOAuthFailure: UniversityApi[IO] = new UniversityApi[IO]:
-    override def oAuthLogin(code: String, codeVerifier: String): EitherT[IO, ClientError, OAuthSession] =
+    override def login(code: String, codeVerifier: String): EitherT[IO, ClientError, OauthShortTermSession] =
       EitherT.leftT(ClientError.AuthFailed())
-    override def logout(session: OAuthSession): EitherT[IO, ClientError, Unit] =
+    override def refresh(session: OauthLongTermSession): EitherT[IO, ClientError, OauthShortTermSession] =
+      EitherT.leftT(ClientError.AuthFailed())
+    override def logout(session: OauthShortTermSession): EitherT[IO, ClientError, Unit] =
       EitherT.pure(())
-    override def getUserData(session: OAuthSession): EitherT[IO, ClientError, ApiUserData] =
+    override def getUserData(session: OauthShortTermSession): EitherT[IO, ClientError, ApiUserData] =
       EitherT.leftT(ClientError.AuthFailed())
-    override def getStudentData(session: OAuthSession): EitherT[IO, ClientError, Option[ApiStudentData]] =
+    override def getStudentData(session: OauthShortTermSession): EitherT[IO, ClientError, Option[ApiStudentData]] =
       EitherT.leftT(ClientError.AuthFailed())
 
   def mockUserRepositorySuccess: UserRepository[IO] = new UserRepository[IO]:
@@ -101,9 +131,6 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def create(session: Session): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
-    override def revokeAll(userId: UserId): EitherT[IO, RepositoryError, Int] =
-      EitherT.pure(1)
-
     override def findAndRevoke(hash: SessionRefreshTokenHash): EitherT[IO, RepositoryError, Option[Session]] =
       val now = Instant.now()
       val session = Session(
@@ -116,12 +143,21 @@ class AuthServiceSpec extends CatsEffectSuite:
       )
       EitherT.pure(Some(session))
 
+  def mockOauthSessionRepositorySuccess: OauthSessionRepository[IO] = new OauthSessionRepository[IO]:
+    override def create(session: OauthLongTermSession): EitherT[IO, RepositoryError, Int] =
+      EitherT.pure(1)
+
+    override def findLastActiveAndRevoke(hash: SessionRefreshTokenHash): EitherT[IO, RepositoryError, Option[OauthLongTermSession]] =
+      EitherT.pure(None)
+
   test("login should succeed with valid credentials") {
     val authService = AuthService.impl(
       mockTokensBuilder,
       mockOAuthSuccess,
       mockUserRepositorySuccess,
-      mockSessionRepositorySuccess
+      mockSessionRepositorySuccess,
+      mockOauthSessionRepositorySuccess,
+      mockTokenEncryptor
     )
 
     val result = authService.login("auth-code-123", "code-verifier-456").value.unsafeRunSync()
@@ -139,7 +175,9 @@ class AuthServiceSpec extends CatsEffectSuite:
       mockTokensBuilder,
       mockOAuthFailure,
       mockUserRepositorySuccess,
-      mockSessionRepositorySuccess
+      mockSessionRepositorySuccess,
+      mockOauthSessionRepositorySuccess,
+      mockTokenEncryptor
     )
 
     val result = authService.login("invalid-code", "invalid-verifier").value.unsafeRunSync()
@@ -152,7 +190,9 @@ class AuthServiceSpec extends CatsEffectSuite:
       mockTokensBuilder,
       mockOAuthSuccess,
       mockUserRepositorySuccess,
-      mockSessionRepositorySuccess
+      mockSessionRepositorySuccess,
+      mockOauthSessionRepositorySuccess,
+      mockTokenEncryptor
     )
 
     val refreshToken = SessionRefreshToken("mock-refresh-token")
@@ -165,8 +205,6 @@ class AuthServiceSpec extends CatsEffectSuite:
     val mockSessionRepo = new SessionRepository[IO]:
       override def create(session: Session): EitherT[IO, RepositoryError, Int] =
         EitherT.pure(1)
-      override def revokeAll(userId: UserId): EitherT[IO, RepositoryError, Int] =
-        EitherT.pure(0)
       override def findAndRevoke(hash: SessionRefreshTokenHash): EitherT[IO, RepositoryError, Option[Session]] =
         EitherT.pure(None) // Сессия не найдена
 
@@ -174,7 +212,9 @@ class AuthServiceSpec extends CatsEffectSuite:
       mockTokensBuilder,
       mockOAuthSuccess,
       mockUserRepositorySuccess,
-      mockSessionRepo
+      mockSessionRepo,
+      mockOauthSessionRepositorySuccess,
+      mockTokenEncryptor
     )
 
     val refreshToken = SessionRefreshToken("invalid-token")
@@ -188,7 +228,9 @@ class AuthServiceSpec extends CatsEffectSuite:
       mockTokensBuilder,
       mockOAuthSuccess,
       mockUserRepositorySuccess,
-      mockSessionRepositorySuccess
+      mockSessionRepositorySuccess,
+      mockOauthSessionRepositorySuccess,
+      mockTokenEncryptor
     )
 
     val refreshToken = SessionRefreshToken("mock-refresh-token")
@@ -206,8 +248,6 @@ class AuthServiceSpec extends CatsEffectSuite:
     val mockSessionRepo = new SessionRepository[IO]:
       override def create(session: Session): EitherT[IO, RepositoryError, Int] =
         EitherT.pure(1)
-      override def revokeAll(userId: UserId): EitherT[IO, RepositoryError, Int] =
-        EitherT.pure(0)
       override def findAndRevoke(hash: SessionRefreshTokenHash): EitherT[IO, RepositoryError, Option[Session]] =
         val now = Instant.now()
         val expiredSession = Session(
@@ -224,7 +264,9 @@ class AuthServiceSpec extends CatsEffectSuite:
       mockTokensBuilder,
       mockOAuthSuccess,
       mockUserRepositorySuccess,
-      mockSessionRepo
+      mockSessionRepo,
+      mockOauthSessionRepositorySuccess,
+      mockTokenEncryptor
     )
 
     val refreshToken = SessionRefreshToken("expired-token")

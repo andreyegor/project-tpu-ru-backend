@@ -1,11 +1,12 @@
 package ru.tpu.project.infra.http
 
-import org.http4s.Request
-import org.http4s.ResponseCookie
-import org.http4s.SameSite
 import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.session.SessionRefreshToken
+
+import org.http4s.Request
+import org.http4s.ResponseCookie
+import org.http4s.SameSite
 
 object SecurityCookiesProvider:
   def productionImpl(accessPath: Option[String], refreshPath: Option[String]): ru.tpu.project.core.algebra.http.SecurityCookiesProvider =

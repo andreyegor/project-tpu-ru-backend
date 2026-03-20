@@ -1,11 +1,11 @@
 package ru.tpu.project.infra.client.tpu.implementation
 
-import ru.tpu.project.core.domain.user.roles.student.Course
-
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.Month
 import java.time.ZoneOffset
+
+import ru.tpu.project.core.domain.user.roles.student.Course
 
 private[tpu] case class ApiInfoStudyResp(data: ApiInfoStudyDataWrapper)
 

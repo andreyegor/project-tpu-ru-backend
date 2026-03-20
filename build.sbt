@@ -70,6 +70,7 @@ Compile / run / fork := true
 Compile / run / envVars := Map(
   "JDBC_DATABASE_URL" -> sys.env.getOrElse("JDBC_DATABASE_URL", ""),
   "TOKENS_SECRET_KEY" -> sys.env.getOrElse("TOKENS_SECRET_KEY", ""),
+  "TOKENS_ENCRYPTION_KEY" -> sys.env.getOrElse("TOKENS_ENCRYPTION_KEY", ""),
   "TPU_API_KEY" -> sys.env.getOrElse("TPU_API_KEY", ""),
   "TPU_OAUTH_CLIENT_ID" -> sys.env.getOrElse("TPU_OAUTH_CLIENT_ID", ""),
   "TPU_OAUTH_CLIENT_SECRET" -> sys.env.getOrElse("TPU_OAUTH_CLIENT_SECRET", ""),

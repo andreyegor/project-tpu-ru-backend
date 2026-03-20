@@ -1,11 +1,12 @@
 package ru.tpu.project.core.domain.user.roles.student
 
-import io.circe.Decoder
-import io.circe.Encoder
-import io.circe.generic.semiauto._
 import ru.tpu.project.core.domain.uniapi.ApiStudentData
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles._
+
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto._
 
 case class Student(
   userId: UserId,

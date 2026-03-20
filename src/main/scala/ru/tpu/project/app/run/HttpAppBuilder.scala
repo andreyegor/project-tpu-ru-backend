@@ -1,21 +1,22 @@
 package ru.tpu.project.app.prod
 
+import scala.concurrent.duration._
+
+import ru.tpu.project.app.domain.Modules
+
 import cats.effect.Async
 import cats.syntax.all._
-import org.http4s._
 import org.http4s.HttpApp
+import org.http4s._
 import org.http4s.headers.Origin
 import org.http4s.implicits._
 import org.http4s.server.Router
-import org.http4s.server.middleware.{Logger => Http4sLogger}
 import org.http4s.server.middleware.CORS
 import org.http4s.server.middleware.ErrorAction
 import org.http4s.server.middleware.RequestId
 import org.http4s.server.middleware.ResponseTiming
+import org.http4s.server.middleware.{Logger => Http4sLogger}
 import org.typelevel.log4cats.Logger
-import ru.tpu.project.app.domain.Modules
-
-import scala.concurrent.duration._
 
 object HttpAppBuilder:
   def build[F[_]: Async](

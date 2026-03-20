@@ -1,13 +1,20 @@
 package ru.tpu.project.infra.client.tpu
 
+import java.time.Instant
+
+import ru.tpu.project.core.algebra.crypto.TokenEncryptor
+import ru.tpu.project.core.domain.error.ClientError
+import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
+import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
+import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
+import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
+
 import cats.effect.IO
 import cats.effect.kernel.Resource
 import munit.CatsEffectSuite
 import org.http4s._
 import org.http4s.client.Client
 import org.http4s.implicits._
-import ru.tpu.project.core.domain.error.ClientError
-import ru.tpu.project.core.domain.uniapi.OAuthSession
 
 class TpuApiClientSpec extends CatsEffectSuite:
   def mockConfig: TPUAPIConfig = TPUAPIConfig(
@@ -18,6 +25,13 @@ class TpuApiClientSpec extends CatsEffectSuite:
     apiDomain = uri"https://api.tpu.test",
     oauthDomain = uri"https://oauth.tpu.test"
   )
+
+  def mockTokenEncryptor: TokenEncryptor = new TokenEncryptor {
+    override def encrypt(token: OAuthRefreshToken): EncryptedOAuthRefreshToken =
+      EncryptedOAuthRefreshToken(token.value)
+    override def decrypt(encryptedToken: EncryptedOAuthRefreshToken): OAuthRefreshToken =
+      OAuthRefreshToken(encryptedToken.value)
+  }
 
   def mockOAuthLoginSuccess: Client[IO] = Client { _ =>
     val response = Response[IO](status = Status.Ok)
@@ -74,14 +88,15 @@ class TpuApiClientSpec extends CatsEffectSuite:
   test("oAuthLogin should return valid OAuthSession on success") {
     val config = mockConfig
     val client = mockOAuthLoginSuccess
-    val apiClient = TPUAPIClient.impl(config, client)
+    val encryptor = mockTokenEncryptor
+    val apiClient = TPUAPIClient.impl(config, client, encryptor)
 
-    val result = apiClient.oAuthLogin("auth-code", "verifier").value.unsafeRunSync()
+    val result = apiClient.login("auth-code", "verifier").value.unsafeRunSync()
 
     result match
-      case Right(OAuthSession(accessToken, refreshToken)) =>
-        assertEquals(accessToken, "access-123")
-        assertEquals(refreshToken, "refresh-456")
+      case Right(session) =>
+        assertEquals(session.accessToken.value, "access-123")
+        assertEquals(session.refreshToken.value, "refresh-456")
       case Left(error) =>
         fail(s"Expected Right but got Left: $error")
   }
@@ -89,9 +104,10 @@ class TpuApiClientSpec extends CatsEffectSuite:
   test("oAuthLogin should return AuthFailed on 401 Unauthorized") {
     val config = mockConfig
     val client = mockOAuthLoginFailure
-    val apiClient = TPUAPIClient.impl(config, client)
+    val encryptor = mockTokenEncryptor
+    val apiClient = TPUAPIClient.impl(config, client, encryptor)
 
-    val result = apiClient.oAuthLogin("bad-code", "bad-verifier").value.unsafeRunSync()
+    val result = apiClient.login("bad-code", "bad-verifier").value.unsafeRunSync()
 
     result match
       case Left(_: ClientError.AuthFailed) => () // Expected
@@ -101,9 +117,16 @@ class TpuApiClientSpec extends CatsEffectSuite:
   test("getUserData should return ApiUserData on success") {
     val config = mockConfig
     val client = mockGetUserDataSuccess
-    val apiClient = TPUAPIClient.impl(config, client)
+    val encryptor = mockTokenEncryptor
+    val apiClient = TPUAPIClient.impl(config, client, encryptor)
 
-    val session = OAuthSession("access-123", "refresh-456")
+    val now = Instant.now()
+    val session = OauthShortTermSession(
+      OAuthAccessToken("access-123"),
+      OAuthRefreshToken("refresh-456"),
+      now,
+      now.plusSeconds(3600)
+    )
     val result = apiClient.getUserData(session).value.unsafeRunSync()
 
     result match
@@ -117,9 +140,16 @@ class TpuApiClientSpec extends CatsEffectSuite:
   test("getUserData should return AuthFailed on 401 Unauthorized") {
     val config = mockConfig
     val client = mockForbidden
-    val apiClient = TPUAPIClient.impl(config, client)
+    val encryptor = mockTokenEncryptor
+    val apiClient = TPUAPIClient.impl(config, client, encryptor)
 
-    val session = OAuthSession("invalid-token", "refresh-456")
+    val now = Instant.now()
+    val session = OauthShortTermSession(
+      OAuthAccessToken("invalid-token"),
+      OAuthRefreshToken("refresh-456"),
+      now,
+      now.plusSeconds(3600)
+    )
     val result = apiClient.getUserData(session).value.unsafeRunSync()
 
     result match
@@ -130,9 +160,16 @@ class TpuApiClientSpec extends CatsEffectSuite:
   test("getStudentData should return empty Option when invalid response") {
     val config = mockConfig
     val client = mockInvalidJsonResponse
-    val apiClient = TPUAPIClient.impl(config, client)
+    val encryptor = mockTokenEncryptor
+    val apiClient = TPUAPIClient.impl(config, client, encryptor)
 
-    val session = OAuthSession("access-123", "refresh-456")
+    val now = Instant.now()
+    val session = OauthShortTermSession(
+      OAuthAccessToken("access-123"),
+      OAuthRefreshToken("refresh-456"),
+      now,
+      now.plusSeconds(3600)
+    )
     val result = apiClient.getStudentData(session).value.unsafeRunSync()
 
     result match
@@ -145,9 +182,10 @@ class TpuApiClientSpec extends CatsEffectSuite:
   test("oAuthLogin should return BadRequest error on 400") {
     val config = mockConfig
     val client = mockBadRequest
-    val apiClient = TPUAPIClient.impl(config, client)
+    val encryptor = mockTokenEncryptor
+    val apiClient = TPUAPIClient.impl(config, client, encryptor)
 
-    val result = apiClient.oAuthLogin("code", "verifier").value.unsafeRunSync()
+    val result = apiClient.login("code", "verifier").value.unsafeRunSync()
 
     result match
       case Left(_: ClientError.BadRequest) => () // Expected
@@ -157,9 +195,16 @@ class TpuApiClientSpec extends CatsEffectSuite:
   test("getUserData should return error on unexpected status") {
     val config = mockConfig
     val client = mockUnexpectedStatus
-    val apiClient = TPUAPIClient.impl(config, client)
+    val encryptor = mockTokenEncryptor
+    val apiClient = TPUAPIClient.impl(config, client, encryptor)
 
-    val session = OAuthSession("access-123", "refresh-456")
+    val now = Instant.now()
+    val session = OauthShortTermSession(
+      OAuthAccessToken("access-123"),
+      OAuthRefreshToken("refresh-456"),
+      now,
+      now.plusSeconds(3600)
+    )
     val result = apiClient.getUserData(session).value.unsafeRunSync()
 
     result match

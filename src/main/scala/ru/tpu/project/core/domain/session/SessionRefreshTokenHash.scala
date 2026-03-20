@@ -1,9 +1,10 @@
 package ru.tpu.project.core.domain.session
 
-import doobie.util.Get
-import doobie.util.Put
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.domain.session.SessionRefreshToken
+
+import doobie.util.Get
+import doobie.util.Put
 
 opaque type SessionRefreshTokenHash = String
 object SessionRefreshTokenHash:
