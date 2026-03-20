@@ -1,7 +1,5 @@
 package ru.tpu.project.core.domain.project.role.application
 
-import java.util.UUID
-
 import doobie.postgres.implicits._
 import doobie.util.Get
 import doobie.util.Put
@@ -9,6 +7,8 @@ import io.circe.Decoder
 import io.circe.Encoder
 import org.http4s.ParseFailure
 import org.http4s.QueryParamDecoder
+
+import java.util.UUID
 
 opaque type ProjectRoleApplicationId = UUID
 

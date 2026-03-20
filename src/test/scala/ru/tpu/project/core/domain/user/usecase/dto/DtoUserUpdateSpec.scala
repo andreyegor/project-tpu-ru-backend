@@ -1,11 +1,10 @@
 package ru.tpu.project.core.domain.user.usecase.dto
 
+import munit.FunSuite
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.user.UserId
-
-import munit.FunSuite
 
 class DtoUserUpdateSpec extends FunSuite:
   test("fromApiUserData maps fields to DTO") {

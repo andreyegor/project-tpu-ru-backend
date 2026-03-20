@@ -1,11 +1,11 @@
 package ru.tpu.project.core.domain.uniapi.oauth
 
+import ru.tpu.project.core.algebra.crypto.TokenEncryptor
+import ru.tpu.project.core.domain.user.UserId
+
 import java.time.Duration
 import java.time.Instant
 import java.time.temporal.TemporalAmount
-
-import ru.tpu.project.core.algebra.crypto.TokenEncryptor
-import ru.tpu.project.core.domain.user.UserId
 
 case class OauthLongTermSession(
   sessionId: OAuthSessionId,

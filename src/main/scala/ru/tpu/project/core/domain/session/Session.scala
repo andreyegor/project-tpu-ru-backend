@@ -1,11 +1,11 @@
 package ru.tpu.project.core.domain.session
 
+import ru.tpu.project.core.algebra.crypto.Hasher
+import ru.tpu.project.core.domain.user.UserId
+
 import java.time.Duration
 import java.time.Instant
 import java.time.temporal.TemporalAmount
-
-import ru.tpu.project.core.algebra.crypto.Hasher
-import ru.tpu.project.core.domain.user.UserId
 
 case class Session(
   sessionId: SessionId,

@@ -1,10 +1,5 @@
 package ru.tpu.project.app.prod
 
-import scala.annotation.unused
-
-import ru.tpu.project._
-import ru.tpu.project.infra.client.tpu.TPUAPIConfig
-
 import cats.effect.Async
 import cats.effect.Resource
 import cats.syntax.all._
@@ -15,6 +10,10 @@ import org.http4s.ember.client.EmberClientBuilder
 import org.http4s.ember.server.EmberServerBuilder
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
+import ru.tpu.project._
+import ru.tpu.project.infra.client.tpu.TPUAPIConfig
+
+import scala.annotation.unused
 
 object ShowcasebackendServer:
   def run[F[_]: Async: Network]: F[Nothing] = {

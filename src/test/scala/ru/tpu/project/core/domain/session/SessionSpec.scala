@@ -1,11 +1,10 @@
 package ru.tpu.project.core.domain.session
 
-import java.time.Instant
-
+import munit.FunSuite
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.domain.user.UserId
 
-import munit.FunSuite
+import java.time.Instant
 
 class SessionSpec extends FunSuite:
   given Hasher = new Hasher {

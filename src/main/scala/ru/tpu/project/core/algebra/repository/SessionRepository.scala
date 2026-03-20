@@ -1,9 +1,8 @@
 package ru.tpu.project.core.algebra.repository
 
+import cats.data.EitherT
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.session._
-
-import cats.data.EitherT
 
 trait SessionRepository[F[_]]:
   def create(session: Session): EitherT[F, RepositoryError, Int]

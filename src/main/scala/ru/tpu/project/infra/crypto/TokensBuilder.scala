@@ -1,14 +1,5 @@
 package ru.tpu.project.infra.crypto
 
-import java.security.SecureRandom
-import java.time.{Clock => JavaClock}
-import java.util.Base64
-
-import ru.tpu.project.core.algebra.crypto.TokensBuilder
-import ru.tpu.project.core.domain.session.SessionAccessToken
-import ru.tpu.project.core.domain.session.SessionRefreshToken
-import ru.tpu.project.core.domain.user.UserId
-
 import cats.data.OptionT
 import cats.effect.Clock
 import cats.effect.Sync
@@ -16,6 +7,14 @@ import cats.syntax.all._
 import pdi.jwt.Jwt
 import pdi.jwt.JwtAlgorithm
 import pdi.jwt.JwtClaim
+import ru.tpu.project.core.algebra.crypto.TokensBuilder
+import ru.tpu.project.core.domain.session.SessionAccessToken
+import ru.tpu.project.core.domain.session.SessionRefreshToken
+import ru.tpu.project.core.domain.user.UserId
+
+import java.security.SecureRandom
+import java.time.{Clock => JavaClock}
+import java.util.Base64
 
 object TokensBuilder:
   def impl[F[_]: Sync: Clock](yourSecretKey: String): TokensBuilder[F] =

@@ -1,11 +1,10 @@
 package ru.tpu.project.core.algebra.client.university
 
+import cats.data.EitherT
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.uniapi._
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
-
-import cats.data.EitherT
 
 trait UniversityApi[F[_]]:
   def login(

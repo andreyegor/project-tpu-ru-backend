@@ -1,5 +1,12 @@
 package ru.tpu.project.http.routes
 
+import cats.data.EitherT
+import cats.effect.Concurrent
+import cats.syntax.all._
+import io.circe.generic.auto._
+import org.http4s._
+import org.http4s.circe.CirceEntityEncoder._
+import org.http4s.dsl.Http4sDsl
 import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
@@ -8,14 +15,6 @@ import ru.tpu.project.core.domain.session.SessionRefreshToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.http.AppHttpHandler._
 import ru.tpu.project.core.service.auth.AuthService
-
-import cats.data.EitherT
-import cats.effect.Concurrent
-import cats.syntax.all._
-import io.circe.generic.auto._
-import org.http4s._
-import org.http4s.circe.CirceEntityEncoder._
-import org.http4s.dsl.Http4sDsl
 
 object AuthRoutes:
   def public[F[_]: Concurrent](

@@ -1,10 +1,10 @@
 package ru.tpu.project.core.domain.session
 
-import java.util.UUID
-
 import doobie.postgres.implicits._
 import doobie.util.Get
 import doobie.util.Put
+
+import java.util.UUID
 
 opaque type SessionId = UUID
 

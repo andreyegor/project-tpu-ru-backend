@@ -1,10 +1,9 @@
 package ru.tpu.project.core.domain.user
 
-import ru.tpu.project.core.domain.common.strings._
-
 import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.generic.semiauto._
+import ru.tpu.project.core.domain.common.strings._
 
 case class UserMeta(
   firstName: LimitedString[1, 255],

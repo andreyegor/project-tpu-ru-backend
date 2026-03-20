@@ -1,16 +1,15 @@
 package ru.tpu.project.core.http
 
-import java.nio.charset.StandardCharsets
-
-import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.error.ValidationError
-
 import cats.data.EitherT
 import cats.effect.Concurrent
 import cats.syntax.all._
 import io.circe.Decoder
 import org.http4s._
 import org.http4s.circe.CirceEntityDecoder._
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.ValidationError
+
+import java.nio.charset.StandardCharsets
 
 object AppHttpHandler:
 

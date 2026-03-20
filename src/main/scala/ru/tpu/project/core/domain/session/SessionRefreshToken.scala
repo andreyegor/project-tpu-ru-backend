@@ -1,10 +1,9 @@
 package ru.tpu.project.core.domain.session
 
-import ru.tpu.project.core.algebra.crypto.Hasher
-import ru.tpu.project.core.domain.session.SessionRefreshTokenHash
-
 import io.circe.Decoder
 import io.circe.Encoder
+import ru.tpu.project.core.algebra.crypto.Hasher
+import ru.tpu.project.core.domain.session.SessionRefreshTokenHash
 
 opaque type SessionRefreshToken = String
 object SessionRefreshToken:

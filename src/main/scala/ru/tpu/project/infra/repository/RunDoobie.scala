@@ -1,13 +1,12 @@
 package ru.tpu.project.infra.repository
 
-import ru.tpu.project.core.domain.error.RepositoryError
-
 import cats.MonadThrow
 import cats.data.EitherT
 import cats.effect.kernel.Async
 import cats.syntax.all._
 import doobie._
 import doobie.implicits._
+import ru.tpu.project.core.domain.error.RepositoryError
 
 private[repository] trait RunTransaction[F[_], DTO[_]]:
   def apply[T](tx: DTO[T]): EitherT[F, RepositoryError, T]
