@@ -1,7 +1,9 @@
 package ru.tpu.project.infra.job
 
-import java.time.Instant
-
+import cats.data.EitherT
+import cats.effect.Async
+import cats.effect.Clock
+import cats.syntax.all._
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.algebra.repository.OauthSessionRepository
@@ -12,10 +14,7 @@ import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
-import cats.data.EitherT
-import cats.effect.Async
-import cats.effect.Clock
-import cats.syntax.all._
+import java.time.Instant
 
 object UpdateUserDataJob:
   def run[F[_]: Async: Clock](

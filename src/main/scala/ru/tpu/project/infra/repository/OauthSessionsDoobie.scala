@@ -1,18 +1,17 @@
 package ru.tpu.project.infra.repository
 
-import java.time.Instant
-
+import cats.data.EitherT
+import cats.effect.Async
+import doobie._
+import doobie.implicits._
+import doobie.postgres.implicits._
 import ru.tpu.project.core.algebra.repository.OauthSessionRepository
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.session.SessionRefreshTokenHash
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.user.UserId
 
-import cats.data.EitherT
-import cats.effect.Async
-import doobie._
-import doobie.implicits._
-import doobie.postgres.implicits._
+import java.time.Instant
 
 object OauthSessionsDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): OauthSessionRepository[F] =
