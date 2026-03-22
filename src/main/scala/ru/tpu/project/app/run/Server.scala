@@ -1,19 +1,23 @@
 package ru.tpu.project.app.prod
 
+import scala.annotation.unused
+import scala.concurrent.duration._
+
+import ru.tpu.project._
+import ru.tpu.project.infra.client.tpu.TPUAPIConfig
+import ru.tpu.project.infra.job.UpdateUserDataJob
+
 import cats.effect.Async
 import cats.effect.Resource
 import cats.syntax.all._
 import com.comcast.ip4s._
+import fs2.Stream
 import fs2.io.net.Network
 import org.http4s.Uri
 import org.http4s.ember.client.EmberClientBuilder
 import org.http4s.ember.server.EmberServerBuilder
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
-import ru.tpu.project._
-import ru.tpu.project.infra.client.tpu.TPUAPIConfig
-
-import scala.annotation.unused
 
 object ShowcasebackendServer:
   def run[F[_]: Async: Network]: F[Nothing] = {
@@ -27,6 +31,25 @@ object ShowcasebackendServer:
       repo <- Repository.postgresTransactor[F](repoSecrets)
       modules <- ModulesBuilder.make[F](modulesSecrets, httpClient, repo)
       httpApp <- Resource.eval(HttpAppBuilder.build[F](modules))
+      _ <- Resource.make(
+        Async[F].start(
+          Stream
+            .awakeEvery[F](1.hour)
+            .evalMap { _ =>
+              UpdateUserDataJob.run(
+                modules.oauthSessionRepo,
+                modules.userRepo,
+                modules.sessionRepo,
+                modules.uniApiClient,
+                modules.tokenEncryptor
+              ).recoverWith { case e =>
+                Logger[F].error(e)("Error running UpdateUserDataJob")
+              }
+            }
+            .compile
+            .drain
+        )
+      )(_ => Async[F].unit)
       _ <- EmberServerBuilder
         .default[F]
         .withHost(ipv4"0.0.0.0")

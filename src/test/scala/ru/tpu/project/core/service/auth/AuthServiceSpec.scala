@@ -1,8 +1,7 @@
 package ru.tpu.project.core.service.auth
 
-import cats.data.EitherT
-import cats.effect.IO
-import munit.CatsEffectSuite
+import java.time.Instant
+
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
@@ -22,8 +21,8 @@ import ru.tpu.project.core.domain.uniapi.ApiStudentData
 import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
-import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
+import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
@@ -32,7 +31,9 @@ import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
-import java.time.Instant
+import cats.data.EitherT
+import cats.effect.IO
+import munit.CatsEffectSuite
 
 class AuthServiceSpec extends CatsEffectSuite:
   given Hasher = new Hasher {
@@ -126,6 +127,9 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
+    override def findAllUserIds: EitherT[IO, RepositoryError, List[UserId]] =
+      EitherT.pure(List())
+
   def mockSessionRepositorySuccess: SessionRepository[IO] = new SessionRepository[IO]:
     override def create(session: Session): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
@@ -142,11 +146,20 @@ class AuthServiceSpec extends CatsEffectSuite:
       )
       EitherT.pure(Some(session))
 
+    override def revokeAll(userId: UserId): EitherT[IO, RepositoryError, Int] =
+      EitherT.pure(0)
+
   def mockOauthSessionRepositorySuccess: OauthSessionRepository[IO] = new OauthSessionRepository[IO]:
     override def create(session: OauthLongTermSession): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
     override def findLastActiveAndRevoke(hash: SessionRefreshTokenHash): EitherT[IO, RepositoryError, Option[OauthLongTermSession]] =
+      EitherT.pure(None)
+
+    override def findNewestOlderThanAndRevoke(days: Long, now: java.time.Instant): EitherT[IO, RepositoryError, List[(UserId, OauthLongTermSession)]] =
+      EitherT.pure(List())
+
+    override def findLastByUserId(userId: UserId): EitherT[IO, RepositoryError, Option[OauthLongTermSession]] =
       EitherT.pure(None)
 
   test("login should succeed with valid credentials") {
@@ -206,6 +219,8 @@ class AuthServiceSpec extends CatsEffectSuite:
         EitherT.pure(1)
       override def findAndRevoke(hash: SessionRefreshTokenHash): EitherT[IO, RepositoryError, Option[Session]] =
         EitherT.pure(None) // Сессия не найдена
+      override def revokeAll(userId: UserId): EitherT[IO, RepositoryError, Int] =
+        EitherT.pure(0)
 
     val authService = AuthService.impl(
       mockTokensBuilder,
@@ -258,6 +273,8 @@ class AuthServiceSpec extends CatsEffectSuite:
           isRevoked = false
         )
         EitherT.pure(Some(expiredSession))
+      override def revokeAll(userId: UserId): EitherT[IO, RepositoryError, Int] =
+        EitherT.pure(0)
 
     val authService = AuthService.impl(
       mockTokensBuilder,

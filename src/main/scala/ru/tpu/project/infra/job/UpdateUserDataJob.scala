@@ -1,0 +1,83 @@
+package ru.tpu.project.infra.job
+
+import java.time.Instant
+
+import ru.tpu.project.core.algebra.client.university.UniversityApi
+import ru.tpu.project.core.algebra.crypto.TokenEncryptor
+import ru.tpu.project.core.algebra.repository.OauthSessionRepository
+import ru.tpu.project.core.algebra.repository.SessionRepository
+import ru.tpu.project.core.algebra.repository.UserRepository
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
+import ru.tpu.project.core.domain.user.roles.student.Student
+import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+
+import cats.data.EitherT
+import cats.effect.Async
+import cats.effect.Clock
+import cats.syntax.all._
+
+object UpdateUserDataJob:
+  def run[F[_]: Async: Clock](
+    oauthSessionRepo: OauthSessionRepository[F],
+    userRepo: UserRepository[F],
+    sessionRepo: SessionRepository[F],
+    uniApiClient: UniversityApi[F],
+    tokenEncryptor: TokenEncryptor
+  ): F[Unit] =
+    for {
+      now <- Clock[F].realTimeInstant
+      _ <- runJob[F](oauthSessionRepo, userRepo, sessionRepo, uniApiClient, tokenEncryptor, now)
+    } yield ()
+
+  private def runJob[F[_]: Async](
+    oauthSessionRepo: OauthSessionRepository[F],
+    userRepo: UserRepository[F],
+    sessionRepo: SessionRepository[F],
+    uniApiClient: UniversityApi[F],
+    tokenEncryptor: TokenEncryptor,
+    now: Instant
+  ): F[Unit] =
+    for {
+      sessions <- oauthSessionRepo.findNewestOlderThanAndRevoke(5, now).value.map(_.getOrElse(List.empty))
+      _ <- sessions.traverse { case (userId, session) =>
+        processUserSession[F](
+          userId,
+          session,
+          userRepo,
+          sessionRepo,
+          uniApiClient,
+          oauthSessionRepo,
+          tokenEncryptor
+        )
+      }
+    } yield ()
+
+  private def processUserSession[F[_]: Async](
+    userId: ru.tpu.project.core.domain.user.UserId,
+    session: OauthLongTermSession,
+    userRepo: UserRepository[F],
+    sessionRepo: SessionRepository[F],
+    uniApiClient: UniversityApi[F],
+    oauthSessionRepo: OauthSessionRepository[F],
+    tokenEncryptor: TokenEncryptor
+  ): F[Unit] =
+    val update = for {
+      shortTermSession <- uniApiClient.refresh(session).leftWiden[AppError]
+
+      apiUserData <- uniApiClient.getUserData(shortTermSession).leftWiden[AppError]
+      apiStudentData <- uniApiClient.getStudentData(shortTermSession).leftWiden[AppError]
+
+      _ <- userRepo.createOrUpdate(
+        DtoUserUpdate.fromApiUserData(apiUserData)
+      ).leftWiden[AppError]
+      _ <- apiStudentData.fold(userRepo.deleteRole[Student](apiUserData.userId).leftWiden[AppError])(a => userRepo.createOrUpdateRole[Student](Student.fromApiStudentData(apiUserData.userId, a)).leftWiden[AppError])
+
+      newLongTermSession = OauthLongTermSession.fromShortTerm(shortTermSession, userId)(tokenEncryptor)
+      _ <- oauthSessionRepo.create(newLongTermSession).leftWiden[AppError]
+    } yield ()
+
+    update.value.attempt.flatMap {
+      case Right(_) => Async[F].unit
+      case Left(_) => sessionRepo.revokeAll(userId).value.void
+    }

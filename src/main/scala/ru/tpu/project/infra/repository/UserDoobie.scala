@@ -1,12 +1,5 @@
 package ru.tpu.project.infra.repository
 
-import cats.data.EitherT
-import cats.effect.Async
-import cats.syntax.all._
-import doobie._
-import doobie.implicits._
-import doobie.postgres.implicits._
-import doobie.util.meta.Meta
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
@@ -21,6 +14,14 @@ import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+
+import cats.data.EitherT
+import cats.effect.Async
+import cats.syntax.all._
+import doobie._
+import doobie.implicits._
+import doobie.postgres.implicits._
+import doobie.util.meta.Meta
 
 object UserDoobie:
   private given Meta[List[UserCapability]] =
@@ -280,5 +281,17 @@ object UserDoobie:
           .query[List[UserCapability]]
           .option
           .map(_.map(_.toSet).getOrElse(Set.empty))
+
+      override def findAllUserIds: EitherT[F, RepositoryError, List[UserId]] =
+        runDoobie(
+          sql"""
+            SELECT user_id
+            FROM users
+            ORDER BY user_id
+          """
+            .query[Int]
+            .to[List]
+            .map(_.map(UserId(_)))
+        )
 
     }

@@ -1,9 +1,5 @@
 package ru.tpu.project.core.service.auth
 
-import cats.data.EitherT
-import cats.effect.Clock
-import cats.effect.Sync
-import cats.syntax.all._
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
@@ -18,6 +14,11 @@ import ru.tpu.project.core.domain.uniapi.oauth._
 import ru.tpu.project.core.domain.user.roles._
 import ru.tpu.project.core.domain.user.roles.student._
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+
+import cats.data.EitherT
+import cats.effect.Clock
+import cats.effect.Sync
+import cats.syntax.all._
 
 trait AuthService[F[_]]:
   def login(

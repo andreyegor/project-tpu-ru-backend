@@ -1,16 +1,17 @@
 package ru.tpu.project.app.prod
 
+import ru.tpu.project._
+import ru.tpu.project.app.domain.Modules
+import ru.tpu.project.core._
+import ru.tpu.project.core.service._
+import ru.tpu.project.infra.client.tpu.TPUAPIConfig
+
 import cats.effect.Async
 import cats.effect.kernel.Resource
 import doobie.util.transactor.Transactor
 import fs2.io.net.Network
 import org.http4s.client.Client
 import org.http4s.ember.client.EmberClientBuilder
-import ru.tpu.project._
-import ru.tpu.project.app.domain.Modules
-import ru.tpu.project.core._
-import ru.tpu.project.core.service._
-import ru.tpu.project.infra.client.tpu.TPUAPIConfig
 
 object ModulesBuilder:
   def make[F[_]: Async: Network](
@@ -50,7 +51,12 @@ object ModulesBuilder:
       modules = Modules[F](
         tokensBuilder,
         authServiseAlg,
-        securityCookiesProvider
+        securityCookiesProvider,
+        oauthSessionRepo,
+        userRepo,
+        sessionRepo,
+        uniApiClient,
+        tokenEncryptor
       )
     } yield modules
   }

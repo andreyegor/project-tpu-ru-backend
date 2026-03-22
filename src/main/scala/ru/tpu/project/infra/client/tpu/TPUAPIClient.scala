@@ -1,5 +1,22 @@
 package ru.tpu.project.infra.client.tpu
 
+import scala.concurrent.duration._
+
+import java.net.SocketTimeoutException
+import java.util.concurrent.TimeoutException
+
+import ru.tpu.project.core.algebra.client.university.UniversityApi
+import ru.tpu.project.core.algebra.crypto.TokenEncryptor
+import ru.tpu.project.core.domain.common.strings.LimitedString
+import ru.tpu.project.core.domain.error.ClientError
+import ru.tpu.project.core.domain.uniapi._
+import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
+import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
+import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
+import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
+import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.infra.client.tpu.implementation._
+
 import cats.data.EitherT
 import cats.effect.Async
 import cats.effect.Clock
@@ -8,26 +25,11 @@ import cats.syntax.all._
 import io.circe.Decoder
 import io.circe.generic.auto._
 import org.http4s._
-import org.http4s.circe._
 import org.http4s.circe.CirceEntityDecoder.circeEntityDecoder
+import org.http4s.circe._
 import org.http4s.client.Client
 import org.http4s.headers._
 import org.typelevel.ci.CIStringSyntax
-import ru.tpu.project.core.algebra.client.university.UniversityApi
-import ru.tpu.project.core.algebra.crypto.TokenEncryptor
-import ru.tpu.project.core.domain.common.strings.LimitedString
-import ru.tpu.project.core.domain.error.ClientError
-import ru.tpu.project.core.domain.uniapi._
-import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
-import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
-import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
-import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
-import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.infra.client.tpu.implementation._
-
-import java.net.SocketTimeoutException
-import java.util.concurrent.TimeoutException
-import scala.concurrent.duration._
 
 object TPUAPIClient:
   def impl[F[_]: Async: Clock](
@@ -66,17 +68,15 @@ object TPUAPIClient:
       session: OauthLongTermSession
     ): EitherT[F, ClientError, OauthShortTermSession] =
       val decryptedToken = tokenEncryptor.decrypt(session.encryptedToken)
-      val uri = config.oauthDomain
-        .withPath(Uri.Path.unsafeFromString("/access_token"))
+      val uri = config.apiDomain
+        .withPath(Uri.Path.unsafeFromString("/v2/auth/token"))
         .withQueryParams(
           Map(
-            "client_id" -> config.oAuthClientID,
-            "client_secret" -> config.oAuthClientSecret,
-            "grant_type" -> "refresh_token",
+            "apiKey" -> config.apiKey,
             "refresh_token" -> decryptedToken.value
           )
         )
-      val req = Request[F](Method.GET, uri)
+      val req = Request[F](Method.PUT, uri)
 
       for {
         tokens <- autoRun[OAuthSessionResp](req).map(_.toOAuthTokens)
