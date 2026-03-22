@@ -6,6 +6,7 @@ import cats.effect.kernel.Async
 import cats.syntax.all._
 import doobie._
 import doobie.implicits._
+
 import ru.tpu.project.core.domain.error.RepositoryError
 
 private[repository] trait RunTransaction[F[_], DTO[_]]:

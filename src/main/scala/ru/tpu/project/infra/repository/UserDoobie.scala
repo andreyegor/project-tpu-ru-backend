@@ -7,6 +7,7 @@ import doobie._
 import doobie.implicits._
 import doobie.postgres.implicits._
 import doobie.util.meta.Meta
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString

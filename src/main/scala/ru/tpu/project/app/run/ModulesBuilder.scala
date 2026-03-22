@@ -6,6 +6,7 @@ import doobie.util.transactor.Transactor
 import fs2.io.net.Network
 import org.http4s.client.Client
 import org.http4s.ember.client.EmberClientBuilder
+
 import ru.tpu.project._
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.core._

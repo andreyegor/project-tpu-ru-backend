@@ -2,6 +2,7 @@ package ru.tpu.project.app.prod
 
 import cats.effect.Async
 import org.http4s.HttpRoutes
+
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.http.routes._
 

@@ -1,12 +1,13 @@
 package ru.tpu.project.core.algebra.repository
 
 import cats.data.EitherT
+
+import java.time.Instant
+
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.session._
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.user.UserId
-
-import java.time.Instant
 
 trait OauthSessionRepository[F[_]]:
   def create(session: OauthLongTermSession): EitherT[F, RepositoryError, Int]

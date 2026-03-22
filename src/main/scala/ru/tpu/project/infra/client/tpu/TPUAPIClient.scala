@@ -8,26 +8,27 @@ import cats.syntax.all._
 import io.circe.Decoder
 import io.circe.generic.auto._
 import org.http4s._
-import org.http4s.circe._
 import org.http4s.circe.CirceEntityDecoder.circeEntityDecoder
+import org.http4s.circe._
 import org.http4s.client.Client
 import org.http4s.headers._
 import org.typelevel.ci.CIStringSyntax
+import scala.concurrent.duration._
+
+import java.net.SocketTimeoutException
+import java.util.concurrent.TimeoutException
+
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.uniapi._
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
-import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
+import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.infra.client.tpu.implementation._
-
-import java.net.SocketTimeoutException
-import java.util.concurrent.TimeoutException
-import scala.concurrent.duration._
 
 object TPUAPIClient:
   def impl[F[_]: Async: Clock](

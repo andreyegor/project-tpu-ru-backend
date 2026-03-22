@@ -6,14 +6,15 @@ import munit.CatsEffectSuite
 import org.http4s._
 import org.http4s.client.Client
 import org.http4s.implicits._
+
+import java.time.Instant
+
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
-
-import java.time.Instant
 
 class TpuApiClientSpec extends CatsEffectSuite:
   def mockConfig: TPUAPIConfig = TPUAPIConfig(

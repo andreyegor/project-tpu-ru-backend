@@ -11,12 +11,12 @@ import org.http4s.ember.client.EmberClientBuilder
 import org.http4s.ember.server.EmberServerBuilder
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
+import scala.annotation.unused
+import scala.concurrent.duration._
+
 import ru.tpu.project._
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
 import ru.tpu.project.infra.job.UpdateUserDataJob
-
-import scala.annotation.unused
-import scala.concurrent.duration._
 
 object ShowcasebackendServer:
   def run[F[_]: Async: Network]: F[Nothing] = {

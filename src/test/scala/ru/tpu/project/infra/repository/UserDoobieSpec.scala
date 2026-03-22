@@ -1,6 +1,7 @@
 package ru.tpu.project.infra.repository
 
 import munit.FunSuite
+
 import ru.tpu.project.core.domain.user.roles.UserCapability
 
 class UserDoobieSpec extends FunSuite {
