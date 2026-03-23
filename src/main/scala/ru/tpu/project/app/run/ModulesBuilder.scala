@@ -6,20 +6,21 @@ import doobie.util.transactor.Transactor
 import fs2.io.net.Network
 import org.http4s.client.Client
 import org.http4s.ember.client.EmberClientBuilder
+import org.typelevel.log4cats.Logger
 
 import ru.tpu.project._
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.core._
 import ru.tpu.project.core.service._
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
-import org.typelevel.log4cats.Logger
 
 object ModulesBuilder:
   def make[F[_]: Async: Network](
     secrets: Secrets,
     httpClient: Client[F],
     repo: Transactor[F]
-  )(using Logger[F]): Resource[F, Modules[F]] = {
+  )(using Logger[F]
+  ): Resource[F, Modules[F]] = {
     for {
       client <- EmberClientBuilder.default[F].build
       xa = repo
