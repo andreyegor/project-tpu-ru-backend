@@ -35,7 +35,7 @@ object TPUAPIClient:
     config: TPUAPIConfig,
     httpClient: Client[F],
     tokenEncryptor: TokenEncryptor
-  ): UniversityApi[F] = new UniversityApi[F] {
+  )(using logger: org.typelevel.log4cats.Logger[F]): UniversityApi[F] = new UniversityApi[F] {
     override def login(
       code: String,
       codeVerifier: String
@@ -54,7 +54,7 @@ object TPUAPIClient:
         )
       val req = Request[F](Method.GET, uri)
       for {
-        tokens <- autoRun[OAuthSessionResp](req).map(_.toOAuthTokens)
+        tokens <- autoRun[OAuthSessionLoginResp](req).map(_.toOAuthTokens)
         now <- EitherT.liftF(Clock[F].realTimeInstant)
       } yield
         OauthShortTermSession.create(
@@ -101,11 +101,12 @@ object TPUAPIClient:
     ): EitherT[F, ClientError, ApiUserData] =
       val uri =
         config.apiDomain.withPath(Uri.Path.unsafeFromString("/v2/auth/user"))
+      val tokenValue = session.accessToken.value
       val req = Request[F](Method.GET, uri).withHeaders(
         Header.Raw(ci"apiKey", config.apiKey),
-        Authorization(Credentials.Token(AuthScheme.Bearer, session.accessToken.value))
+        Authorization(Credentials.Token(AuthScheme.Bearer, tokenValue))
       )
-      autoRun[ApiUserResp](req).map(_.toApiUserData)
+        autoRun[ApiUserResp](req).map(_.toApiUserData)
 
     override def getStudentData(
       session: OauthShortTermSession
@@ -179,22 +180,33 @@ object TPUAPIClient:
               resp.as[D].map(Right(_))
 
             case Status.Unauthorized | Status.Forbidden =>
-              Sync[F].pure(Left(ClientError.AuthFailed()))
+              val error = ClientError.AuthFailed()
+              logger.error(error)(s"Auth failed for request ${req.method} ${req.uri}, status=${resp.status}") >>
+                Sync[F].pure(Left(error))
 
             case Status.BadRequest =>
-              Sync[F].pure(Left(ClientError.BadRequest()))
+              val error = ClientError.BadRequest()
+              logger.error(error)(s"Bad request for ${req.method} ${req.uri}, status=${resp.status}") >>
+                Sync[F].pure(Left(error))
 
             case other =>
-              Sync[F].pure(Left(ClientError.UnexpectedStatus()))
+              val error = ClientError.UnexpectedStatus()
+              logger.error(error)(s"Unexpected status for ${req.method} ${req.uri}, status=${other}") >>
+                Sync[F].pure(Left(error))
           }
         }
         .handleErrorWith {
           case _: TimeoutException | _: SocketTimeoutException =>
-            Sync[F].pure(Left(ClientError.Timeout()))
+            val error = ClientError.Timeout()
+            logger.error(error)(s"Timeout for ${req.method} ${req.uri}") >>
+              Sync[F].pure(Left(error))
           case _: org.http4s.MalformedMessageBodyFailure =>
-            Sync[F].pure(Left(ClientError.InvalidJson()))
+            val error = ClientError.InvalidJson()
+            logger.error(error)(s"Invalid JSON response for ${req.method} ${req.uri}") >>
+              Sync[F].pure(Left(error))
           case e =>
-            Sync[F].raiseError(e)
+            logger.error(e)(s"Error executing request ${req.method} ${req.uri}") >>
+              Sync[F].raiseError(e)
         }
 
     private def retryWithBackoff[A](

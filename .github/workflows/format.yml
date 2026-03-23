@@ -1,8 +1,8 @@
-name: format-and-test
+name: format
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
 
 concurrency:
   group: docker-cd-${{ github.ref }}

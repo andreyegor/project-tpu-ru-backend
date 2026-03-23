@@ -1,0 +1,25 @@
+name: test
+
+on:
+  push:
+    branches: ['**']
+
+concurrency:
+  group: docker-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+      - name: Run tests
+        run: sbt test

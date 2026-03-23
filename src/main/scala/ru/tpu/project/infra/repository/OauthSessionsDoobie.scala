@@ -5,14 +5,13 @@ import cats.effect.Async
 import doobie._
 import doobie.implicits._
 import doobie.postgres.implicits._
-
-import java.time.Instant
-
 import ru.tpu.project.core.algebra.repository.OauthSessionRepository
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.session.SessionRefreshTokenHash
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.user.UserId
+
+import java.time.Instant
 
 object OauthSessionsDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): OauthSessionRepository[F] =
@@ -64,7 +63,7 @@ object OauthSessionsDoobie:
               AND issued_at <= ${now.minusSeconds(days * 24 * 60 * 60)}
               ORDER BY user_id, issued_at DESC
             """
-              .query[(Int, OauthLongTermSession)]
+              .query[OauthLongTermSession]
               .to[List]
             _ <- sql"""
               UPDATE oauth_sessions
@@ -80,7 +79,7 @@ object OauthSessionsDoobie:
             """
               .update
               .run
-          } yield sessions.map { case (uid, session) => (UserId(uid), session) }
+          } yield sessions.map { session => (session.userId, session) }
         )
 
       override def findLastByUserId(userId: UserId): EitherT[F, RepositoryError, Option[OauthLongTermSession]] =

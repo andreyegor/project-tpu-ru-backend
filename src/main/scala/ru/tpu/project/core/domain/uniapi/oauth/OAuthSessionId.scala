@@ -1,14 +1,19 @@
 package ru.tpu.project.core.domain.uniapi.oauth
 
+import doobie.postgres.implicits._
 import doobie.util.Get
 import doobie.util.Put
 
-opaque type OAuthSessionId = String
-object OAuthSessionId:
-  def apply(id: String): OAuthSessionId = id
-  def random: OAuthSessionId = java.util.UUID.randomUUID().toString
-  extension (id: OAuthSessionId)
-    def value: String = id
+import java.util.UUID
 
-  given Get[OAuthSessionId] = Get[String].map(OAuthSessionId(_))
-  given Put[OAuthSessionId] = Put[String].contramap(_.value)
+opaque type OAuthSessionId = UUID
+object OAuthSessionId:
+  def apply(id: UUID): OAuthSessionId = id
+  def random: OAuthSessionId = java.util.UUID.randomUUID()
+  extension (id: OAuthSessionId)
+    def value: UUID = id
+
+  given Get[OAuthSessionId] =
+    Get[UUID].map(OAuthSessionId(_))
+  given Put[OAuthSessionId] =
+    Put[UUID].contramap(_.value)

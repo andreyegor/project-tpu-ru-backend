@@ -5,7 +5,7 @@ CREATE TABLE oauth_sessions(
     issued_at TIMESTAMP NOT NULL,
     expires_at TIMESTAMP NOT NULL,
     is_revoked BOOLEAN NOT NULL DEFAULT FALSE
-)
+);
 SELECT cron.schedule(
     'cleanup_oauth_sessions',
     '0 3 * * *',

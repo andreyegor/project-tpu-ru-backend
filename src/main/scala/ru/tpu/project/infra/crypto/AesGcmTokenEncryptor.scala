@@ -1,19 +1,18 @@
 package ru.tpu.project.infra.crypto
 
-import java.nio.ByteBuffer
-import java.nio.charset.StandardCharsets
-import java.security.SecureRandom
-import java.util.Base64
-
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
-
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
+
+import java.nio.ByteBuffer
+import java.nio.charset.StandardCharsets
+import java.security.SecureRandom
+import java.util.Base64
 
 object AesGcmTokenEncryptor:
   private val ALGORITHM = "AES"
@@ -24,8 +23,17 @@ object AesGcmTokenEncryptor:
 
   def impl(secretKey: String): TokenEncryptor = new TokenEncryptor {
     private val key: SecretKey = {
-      val decodedKey = Base64.getDecoder.decode(secretKey)
-      new SecretKeySpec(decodedKey, 0, decodedKey.length, ALGORITHM)
+      try {
+        val decodedKey = Base64.getDecoder.decode(secretKey)
+        new SecretKeySpec(decodedKey, 0, decodedKey.length, ALGORITHM)
+      } catch {
+        case e: IllegalArgumentException =>
+          throw new IllegalArgumentException(
+            s"Invalid TOKENS_ENCRYPTION_KEY: must be a valid Base64-encoded string. " +
+              s"Generate a new key using: AesGcmTokenEncryptor.generate()",
+            e
+          )
+      }
     }
 
     override def encrypt(token: OAuthRefreshToken): EncryptedOAuthRefreshToken = {

@@ -4,6 +4,7 @@ import cats.data.EitherT
 import cats.effect.Async
 import cats.effect.Clock
 import cats.syntax.all._
+import org.typelevel.log4cats.Logger
 
 import java.time.Instant
 
@@ -24,6 +25,7 @@ object UpdateUserDataJob:
     sessionRepo: SessionRepository[F],
     uniApiClient: UniversityApi[F],
     tokenEncryptor: TokenEncryptor
+  )(using logger: Logger[F]
   ): F[Unit] =
     for {
       now <- Clock[F].realTimeInstant
@@ -37,6 +39,7 @@ object UpdateUserDataJob:
     uniApiClient: UniversityApi[F],
     tokenEncryptor: TokenEncryptor,
     now: Instant
+  )(using logger: Logger[F]
   ): F[Unit] =
     for {
       sessions <- oauthSessionRepo.findNewestOlderThanAndRevoke(5, now).value.map(_.getOrElse(List.empty))
@@ -61,6 +64,7 @@ object UpdateUserDataJob:
     uniApiClient: UniversityApi[F],
     oauthSessionRepo: OauthSessionRepository[F],
     tokenEncryptor: TokenEncryptor
+  )(using logger: Logger[F]
   ): F[Unit] =
     val update = for {
       shortTermSession <- uniApiClient.refresh(session).leftWiden[AppError]
@@ -77,7 +81,10 @@ object UpdateUserDataJob:
       _ <- oauthSessionRepo.create(newLongTermSession).leftWiden[AppError]
     } yield ()
 
-    update.value.attempt.flatMap {
-      case Right(_) => Async[F].unit
-      case Left(_) => sessionRepo.revokeAll(userId).value.void
+    update.value.flatMap {
+      case Right(_) =>
+        logger.info(s"Successfully updated user data for user $userId")
+      case Left(error) =>
+        logger.error(error)(s"Error updating user data for user $userId, revoking all sessions") >>
+          sessionRepo.revokeAll(userId).value.void
     }
