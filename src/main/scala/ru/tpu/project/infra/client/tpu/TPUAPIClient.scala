@@ -35,7 +35,8 @@ object TPUAPIClient:
     config: TPUAPIConfig,
     httpClient: Client[F],
     tokenEncryptor: TokenEncryptor
-  )(using logger: org.typelevel.log4cats.Logger[F]): UniversityApi[F] = new UniversityApi[F] {
+  )(using logger: org.typelevel.log4cats.Logger[F]
+  ): UniversityApi[F] = new UniversityApi[F] {
     override def login(
       code: String,
       codeVerifier: String
@@ -106,7 +107,7 @@ object TPUAPIClient:
         Header.Raw(ci"apiKey", config.apiKey),
         Authorization(Credentials.Token(AuthScheme.Bearer, tokenValue))
       )
-        autoRun[ApiUserResp](req).map(_.toApiUserData)
+      autoRun[ApiUserResp](req).map(_.toApiUserData)
 
     override def getStudentData(
       session: OauthShortTermSession

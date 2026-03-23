@@ -3,23 +3,29 @@ package ru.tpu.project.core.job
 import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
-import org.typelevel.log4cats.slf4j.Slf4jLogger
 import org.typelevel.log4cats.Logger
+import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 import java.time.Instant
+
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
-import ru.tpu.project.core.algebra.repository.{OauthSessionRepository, SessionRepository, UserRepository}
-import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.user.roles._
-import ru.tpu.project.core.domain.user.roles.UserCapability
-import ru.tpu.project.core.domain.uniapi.oauth.{OauthLongTermSession, OauthShortTermSession, EncryptedOAuthRefreshToken}
-import ru.tpu.project.core.domain.uniapi.{ApiUserData, ApiStudentData}
-import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.algebra.repository.OauthSessionRepository
+import ru.tpu.project.core.algebra.repository.SessionRepository
+import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings._
-import ru.tpu.project.core.domain.user.roles.student._
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.uniapi.ApiStudentData
+import ru.tpu.project.core.domain.uniapi.ApiUserData
+import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
+import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
+import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
+import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.roles._
+import ru.tpu.project.core.domain.user.roles.student._
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 given logger: Logger[IO] = Slf4jLogger.getLogger[IO]
@@ -68,8 +74,8 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
       override def refresh(session: OauthLongTermSession) = EitherT.rightT(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now))
       override def logout(session: OauthShortTermSession) = EitherT.rightT(())
-      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(userId, Email.trust("u@t.ru"), LimitedString.trust[1,128]("A"), LimitedString.trust[1,128]("B")))
-      override def getStudentData(session: OauthShortTermSession) = EitherT.rightT(Some(ApiStudentData(Course.First, School.ISHE, LimitedString.trust[0,63]("G1"))))
+      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(userId, Email.trust("u@t.ru"), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B")))
+      override def getStudentData(session: OauthShortTermSession) = EitherT.rightT(Some(ApiStudentData(Course.First, School.ISHE, LimitedString.trust[0, 63]("G1"))))
     }
 
     val tokenEncryptor = new TokenEncryptor {
@@ -121,7 +127,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
       override def refresh(session: OauthLongTermSession) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
       override def logout(session: OauthShortTermSession) = EitherT.rightT(())
-      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(userId, Email.trust("u@t.ru"), LimitedString.trust[1,128]("A"), LimitedString.trust[1,128]("B")))
+      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(userId, Email.trust("u@t.ru"), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B")))
       override def getStudentData(session: OauthShortTermSession) = EitherT.rightT(None)
     }
 
@@ -221,7 +227,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
       override def refresh(session: OauthLongTermSession) = EitherT.rightT(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now))
       override def logout(session: OauthShortTermSession) = EitherT.rightT(())
-      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(userId, Email.trust("u@t.ru"), LimitedString.trust[1,128]("A"), LimitedString.trust[1,128]("B")))
+      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(userId, Email.trust("u@t.ru"), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B")))
       override def getStudentData(session: OauthShortTermSession) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.BadRequest("getStudentData failed"))
     }
 
@@ -273,7 +279,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
       override def refresh(session: OauthLongTermSession) = EitherT.rightT(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now))
       override def logout(session: OauthShortTermSession) = EitherT.rightT(())
-      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(userId, Email.trust("u@t.ru"), LimitedString.trust[1,128]("A"), LimitedString.trust[1,128]("B")))
+      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(userId, Email.trust("u@t.ru"), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B")))
       override def getStudentData(session: OauthShortTermSession) = EitherT.rightT(None)
     }
 
@@ -321,7 +327,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
       override def refresh(session: OauthLongTermSession) = EitherT.rightT(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now))
       override def logout(session: OauthShortTermSession) = EitherT.rightT(())
-      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(UserId(1), Email.trust("u@t.ru"), LimitedString.trust[1,128]("A"), LimitedString.trust[1,128]("B")))
+      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(UserId(1), Email.trust("u@t.ru"), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B")))
       override def getStudentData(session: OauthShortTermSession) = EitherT.rightT(None)
     }
 

@@ -9,4 +9,3 @@ private[tpu] case class OAuthSessionLoginResp(
 ):
   def toOAuthTokens: (OAuthAccessToken, OAuthRefreshToken) =
     (OAuthAccessToken(access_token), OAuthRefreshToken(refresh_token))
-
