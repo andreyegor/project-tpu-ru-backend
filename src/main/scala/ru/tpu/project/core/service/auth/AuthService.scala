@@ -4,14 +4,18 @@ import cats.data.EitherT
 import cats.effect.Clock
 import cats.effect.Sync
 import cats.syntax.all._
+
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
+import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
+import ru.tpu.project.core.algebra.repository.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.SessionRepository
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.SecurityError.NotValid
 import ru.tpu.project.core.domain.session._
+import ru.tpu.project.core.domain.uniapi.oauth._
 import ru.tpu.project.core.domain.user.roles._
 import ru.tpu.project.core.domain.user.roles.student._
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
@@ -31,7 +35,9 @@ object AuthService:
     tokensBuilder: TokensBuilder[F],
     uniApi: UniversityApi[F],
     userRepo: UserRepository[F],
-    sessionRepo: SessionRepository[F]
+    sessionRepo: SessionRepository[F],
+    oauthSessionRepo: OauthSessionRepository[F],
+    tokenEncryptor: TokenEncryptor
   )(using Hasher
   ): AuthService[F] =
     new AuthService[F] {
@@ -39,12 +45,12 @@ object AuthService:
         code: String,
         codeVerifier: String
       ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)] = for {
-        oAuthSession <- uniApi
-          .oAuthLogin(code, codeVerifier)
+        shortTermSession <- uniApi
+          .login(code, codeVerifier)
+        now <- EitherT.liftF(Clock[F].realTimeInstant)
 
-        userData <- uniApi.getUserData(oAuthSession)
-        studentData <- uniApi.getStudentData(oAuthSession)
-        // _ <- uniApi.logout(oAuthSession)   Я не понял как логаутиться, потом разберусь
+        userData <- uniApi.getUserData(shortTermSession)
+        studentData <- uniApi.getStudentData(shortTermSession)
         user <- userRepo.find(userData.userId).leftMap(identity)
         _ <- user match {
           case Some(u) =>
@@ -81,6 +87,10 @@ object AuthService:
         session = Session.create(userData.userId, refreshToken, now)
 
         _ <- sessionRepo.create(session).leftMap(identity)
+
+        // Save OAuth session with encrypted token
+        longTermSession = OauthLongTermSession.fromShortTerm(shortTermSession, userData.userId)(tokenEncryptor)
+        _ <- oauthSessionRepo.create(longTermSession).leftMap(identity)
       } yield (accessToken, refreshToken)
 
       override def logout(

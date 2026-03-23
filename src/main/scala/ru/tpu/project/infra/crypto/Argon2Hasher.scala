@@ -1,9 +1,10 @@
 package ru.tpu.project.infra.crypto
 
 import de.mkammerer.argon2.Argon2Factory
-import ru.tpu.project.core.algebra.crypto.Hasher
 
 import java.nio.charset.StandardCharsets
+
+import ru.tpu.project.core.algebra.crypto.Hasher
 
 object Argon2Hasher:
   def impl: Hasher = new Hasher {

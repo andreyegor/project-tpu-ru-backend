@@ -1,8 +1,0 @@
-#!/bin/sh
-set -e
-
-echo "Formatting..."
-
-sbt "scalafmtAll; scalafixAll"
-
-git add -u

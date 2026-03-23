@@ -1,6 +1,7 @@
 package ru.tpu.project.core.domain.user.usecase.dto
 
 import munit.FunSuite
+
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.uniapi.ApiUserData

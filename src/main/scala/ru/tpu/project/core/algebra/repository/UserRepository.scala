@@ -1,5 +1,6 @@
 package ru.tpu.project.core.algebra.repository
 import cats.data.EitherT
+
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.user._
 import ru.tpu.project.core.domain.user.roles.Role
@@ -17,4 +18,5 @@ trait UserRepository[F[_]] {
     userId: UserId,
     excluded: Set[UserCapability]
   ): EitherT[F, RepositoryError, Int]
+  def findAllUserIds: EitherT[F, RepositoryError, List[UserId]]
 }

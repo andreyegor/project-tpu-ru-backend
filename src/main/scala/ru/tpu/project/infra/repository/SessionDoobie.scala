@@ -5,6 +5,7 @@ import cats.effect.Async
 import doobie._
 import doobie.implicits._
 import doobie.postgres.implicits._
+
 import ru.tpu.project.core.algebra.repository.SessionRepository
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.session.Session
@@ -27,13 +28,6 @@ object SessionDoobie:
             )
             """.update.run)
 
-      override def revokeAll(userId: UserId): EitherT[F, RepositoryError, Int] =
-        runDoobie(sql"""
-          UPDATE sessions
-          SET revoked = true
-          WHERE uid = ${userId.value}
-        """.update.run)
-
       override def findAndRevoke(hash: SessionRefreshTokenHash): EitherT[F, RepositoryError, Option[Session]] =
         runDoobie(
           sql"""
@@ -44,5 +38,14 @@ object SessionDoobie:
           """
             .query[Session]
             .option
+        )
+
+      override def revokeAll(userId: UserId): EitherT[F, RepositoryError, Int] =
+        runDoobie(
+          sql"""
+            UPDATE sessions
+            SET is_revoked = true
+            WHERE user_id = ${userId.value} AND is_revoked = false
+          """.update.run
         )
     }

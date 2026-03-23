@@ -6,7 +6,6 @@ CREATE TABLE sessions (
   expires_at TIMESTAMP NOT NULL,
   is_revoked BOOLEAN NOT NULL DEFAULT FALSE
 );
--- Недоступен в render.com, раскомментировать на проде
 SELECT cron.schedule(
     'cleanup_sessions',
     '0 3 * * *',

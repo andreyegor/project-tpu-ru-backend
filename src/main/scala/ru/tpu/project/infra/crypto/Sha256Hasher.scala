@@ -1,9 +1,9 @@
 package ru.tpu.project.infra.crypto
 
-import ru.tpu.project.core.algebra.crypto.Hasher
-
 import java.security.MessageDigest
 import java.util.Base64
+
+import ru.tpu.project.core.algebra.crypto.Hasher
 
 object Sha256Hasher:
   def impl: Hasher = new Hasher {

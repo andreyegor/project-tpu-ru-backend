@@ -1,18 +1,24 @@
 package ru.tpu.project.core.algebra.client.university
 
 import cats.data.EitherT
+
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.uniapi._
+import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
+import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 
 trait UniversityApi[F[_]]:
-  def oAuthLogin(
+  def login(
     code: String,
     codeVerifier: String
-  ): EitherT[F, ClientError, OAuthSession]
-  def logout(session: OAuthSession): EitherT[F, ClientError, Unit]
+  ): EitherT[F, ClientError, OauthShortTermSession]
+  def refresh(
+    session: OauthLongTermSession
+  ): EitherT[F, ClientError, OauthShortTermSession]
+  def logout(session: OauthShortTermSession): EitherT[F, ClientError, Unit]
   def getUserData(
-    session: OAuthSession
+    session: OauthShortTermSession
   ): EitherT[F, ClientError, ApiUserData]
   def getStudentData(
-    session: OAuthSession
+    session: OauthShortTermSession
   ): EitherT[F, ClientError, Option[ApiStudentData]]

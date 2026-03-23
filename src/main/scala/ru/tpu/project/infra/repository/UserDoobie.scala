@@ -7,6 +7,7 @@ import doobie._
 import doobie.implicits._
 import doobie.postgres.implicits._
 import doobie.util.meta.Meta
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
@@ -280,5 +281,17 @@ object UserDoobie:
           .query[List[UserCapability]]
           .option
           .map(_.map(_.toSet).getOrElse(Set.empty))
+
+      override def findAllUserIds: EitherT[F, RepositoryError, List[UserId]] =
+        runDoobie(
+          sql"""
+            SELECT user_id
+            FROM users
+            ORDER BY user_id
+          """
+            .query[Int]
+            .to[List]
+            .map(_.map(UserId(_)))
+        )
 
     }

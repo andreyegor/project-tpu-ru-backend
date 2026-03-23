@@ -6,18 +6,20 @@ import doobie.util.transactor.Transactor
 import fs2.io.net.Network
 import org.http4s.client.Client
 import org.http4s.ember.client.EmberClientBuilder
+
 import ru.tpu.project._
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.core._
 import ru.tpu.project.core.service._
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
+import org.typelevel.log4cats.Logger
 
 object ModulesBuilder:
   def make[F[_]: Async: Network](
     secrets: Secrets,
     httpClient: Client[F],
     repo: Transactor[F]
-  ): Resource[F, Modules[F]] = {
+  )(using Logger[F]): Resource[F, Modules[F]] = {
     for {
       client <- EmberClientBuilder.default[F].build
       xa = repo
@@ -26,30 +28,42 @@ object ModulesBuilder:
         .impl[F](secrets.tokensBuilderKey)
       given algebra.crypto.Hasher = infra.crypto.Sha256Hasher.impl
 
+      tokenEncryptor = infra.crypto.AesGcmTokenEncryptor
+        .impl(secrets.tokensEncryptionKey)
+
       securityCookiesProvider = infra.http.SecurityCookiesProvider
         .productionImpl(Some("/api/"), Some("/api/auth/"))
 
       uniApiClient = infra.client.tpu.TPUAPIClient
-        .impl[F](secrets.apiConfig, httpClient)
+        .impl[F](secrets.apiConfig, httpClient, tokenEncryptor)
       userRepo = infra.repository.UserDoobie.impl(xa)
       sessionRepo = infra.repository.SessionDoobie.impl(xa)
+      oauthSessionRepo = infra.repository.OauthSessionsDoobie.impl(xa)
 
       authServiseAlg = auth.AuthService.impl(
         tokensBuilder,
         uniApiClient,
         userRepo,
-        sessionRepo
+        sessionRepo,
+        oauthSessionRepo,
+        tokenEncryptor
       )
 
       modules = Modules[F](
         tokensBuilder,
         authServiseAlg,
-        securityCookiesProvider
+        securityCookiesProvider,
+        oauthSessionRepo,
+        userRepo,
+        sessionRepo,
+        uniApiClient,
+        tokenEncryptor
       )
     } yield modules
   }
 
   case class Secrets(
     tokensBuilderKey: String,
+    tokensEncryptionKey: String,
     apiConfig: TPUAPIConfig
   )

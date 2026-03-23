@@ -1,8 +1,8 @@
-name: test
+name: format
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
 
 concurrency:
   group: docker-cd-${{ github.ref }}
@@ -25,7 +25,7 @@ jobs:
       - name: Setup sbt
         uses: sbt/setup-sbt@v1
       - name: Format code
-        run: sbt "scalafixAll; scalafmtAll"
+        run: sbt "scalafmtAll; scalafixAll"
       - name: Commit changes
         uses: stefanzweifel/git-auto-commit-action@v6
         with:

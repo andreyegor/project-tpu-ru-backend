@@ -6,6 +6,7 @@ import cats.syntax.all._
 import io.circe.Decoder
 import org.http4s.Request
 import org.http4s.circe.CirceEntityDecoder._
+
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.ValidationError
 
