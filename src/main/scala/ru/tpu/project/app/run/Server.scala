@@ -16,7 +16,7 @@ import scala.concurrent.duration._
 
 import ru.tpu.project._
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
-import ru.tpu.project.infra.job.UpdateUserDataJob
+import ru.tpu.project.core.job.UpdateUserDataJob
 
 object ShowcasebackendServer:
   def run[F[_]: Async: Network]: F[Nothing] = {

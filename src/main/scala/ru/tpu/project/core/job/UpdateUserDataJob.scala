@@ -1,4 +1,4 @@
-package ru.tpu.project.infra.job
+package ru.tpu.project.core.job
 
 import cats.data.EitherT
 import cats.effect.Async
