@@ -36,5 +36,5 @@ jobs:
           else
             git add .
             git commit -m "ci: auto-format code"
-            git push origin HEAD:${{ github.head_ref }} --force
+            git push origin HEAD:${{ github.head_ref }}
           fi
