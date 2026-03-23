@@ -1,8 +1,7 @@
 name: format
 
 on:
-  push:
-    branches: [main]
+  pull_request:
 
 concurrency:
   group: docker-cd-${{ github.ref }}
