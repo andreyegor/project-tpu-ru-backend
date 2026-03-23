@@ -33,7 +33,7 @@ object ShowcasebackendServer:
       _ <- Resource.make(
         Async[F].start(
           Stream
-            .awakeEvery[F](1.minute)
+            .awakeEvery[F](1.hour)
             .evalMap { _ =>
               UpdateUserDataJob.run(
                 modules.oauthSessionRepo,
