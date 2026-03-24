@@ -294,4 +294,29 @@ object UserDoobie:
             .map(_.map(UserId(_)))
         )
 
+      override def getStudent(userId: UserId): EitherT[F, RepositoryError, Option[Student]] =
+        runDoobie(
+          sql"""
+      SELECT c.course_name, s.school_name, st.study_group
+      FROM students st
+      JOIN user_student_courses_catalog c ON st.course_id = c.course_id
+      JOIN user_student_schools_catalog s ON st.school_id = s.school_id
+      WHERE st.user_id = ${userId.value}
+         """
+      .query[(String, String, String)]
+        .option
+        .map {
+          case Some((courseName, schoolName, group)) =>
+            Some(
+              //TODO маппер?
+              Student(
+                userId,
+                Course.values.find(_.name == courseName).get,
+                School.values.find(_.name == schoolName).get,
+                StudentMeta(LimitedString.trust[0, 63](group))
+              )
+            )
+          case None => None
+        }
+      )
     }
