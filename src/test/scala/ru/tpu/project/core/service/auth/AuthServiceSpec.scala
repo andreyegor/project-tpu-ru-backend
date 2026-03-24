@@ -5,7 +5,6 @@ import cats.effect.IO
 import munit.CatsEffectSuite
 
 import java.time.Instant
-
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
@@ -31,8 +30,7 @@ import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
-import ru.tpu.project.core.domain.user.roles.student.Course
-import ru.tpu.project.core.domain.user.roles.student.School
+import ru.tpu.project.core.domain.user.roles.student.{Course, School, Student}
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 class AuthServiceSpec extends CatsEffectSuite:
@@ -129,6 +127,8 @@ class AuthServiceSpec extends CatsEffectSuite:
 
     override def findAllUserIds: EitherT[IO, RepositoryError, List[UserId]] =
       EitherT.pure(List())
+
+    override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.pure(None)
 
   def mockSessionRepositorySuccess: SessionRepository[IO] = new SessionRepository[IO]:
     override def create(session: Session): EitherT[IO, RepositoryError, Int] =
