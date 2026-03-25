@@ -3,9 +3,6 @@ package ru.tpu.project.core.service.auth
 import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
-
-import java.time.Instant
-
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
@@ -25,8 +22,8 @@ import ru.tpu.project.core.domain.uniapi.ApiStudentData
 import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
-import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
+import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
@@ -34,6 +31,8 @@ import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+
+import java.time.Instant
 
 class AuthServiceSpec extends CatsEffectSuite:
   given Hasher = new Hasher {
@@ -82,6 +81,7 @@ class AuthServiceSpec extends CatsEffectSuite:
       EitherT.pure(ApiUserData(
         userId = UserId(1),
         email = Email.unsafe("user@tpu.ru"),
+        profilePicture = Some(LimitedString.trust[0, 2047]("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS9h4zxHYUJbMaRIyU_mZrwfEeBaGHuV-Cyw&s")),
         firstName = LimitedString.unsafe[1, 128]("Иван"),
         lastName = LimitedString.unsafe[1, 128]("Иванов")
       ))

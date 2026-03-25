@@ -7,7 +7,6 @@ import doobie._
 import doobie.implicits._
 import doobie.postgres.implicits._
 import doobie.util.meta.Meta
-
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
@@ -101,7 +100,7 @@ object UserDoobie:
                     User(
                       UserId(userId),
                       Email.trust(email),
-                      LimitedString.trust[0, 2047](profilePic),
+                      Option(profilePic).map(LimitedString.trust[0, 2047]),
                       capabilities,
                       UserMeta(
                         LimitedString.trust[1, 255](firstName),
@@ -149,7 +148,7 @@ object UserDoobie:
                         User(
                           UserId(userId),
                           Email.trust(email),
-                          LimitedString.trust[0, 2047](profilePic),
+                          Option(profilePic).map(LimitedString.trust[0, 2047]),
                           capabilities,
                           UserMeta(
                             LimitedString.trust[1, 255](firstName),
