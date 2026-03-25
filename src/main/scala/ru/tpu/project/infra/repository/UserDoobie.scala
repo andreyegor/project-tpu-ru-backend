@@ -2,20 +2,18 @@ package ru.tpu.project.infra.repository
 
 import cats.data.EitherT
 import cats.effect.Async
-import cats.syntax.all._
-import doobie._
-import doobie.implicits._
-import doobie.postgres.implicits._
+import cats.syntax.all.*
+import doobie.*
+import doobie.implicits.*
+import doobie.postgres.implicits.*
 import doobie.util.meta.Meta
-
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.user._
-import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.*
+import ru.tpu.project.core.domain.user.roles.{Role, RoleName, UserCapability}
 import ru.tpu.project.core.domain.user.roles.default.Default
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
@@ -80,7 +78,7 @@ object UserDoobie:
             WHERE user_id = ${u.value}
           """
             .query[
-              (Int, String, String, String, String, String, String, String)
+              (Int, String, Option[String], String, String, String, String, String)
             ]
             .option
             .flatMap {
@@ -101,7 +99,7 @@ object UserDoobie:
                     User(
                       UserId(userId),
                       Email.trust(email),
-                      LimitedString.trust[0, 2047](profilePic),
+                      profilePic.map(pic => LimitedString.trust[0, 2047](pic)),
                       capabilities,
                       UserMeta(
                         LimitedString.trust[1, 255](firstName),
@@ -129,7 +127,7 @@ object UserDoobie:
             WHERE user_id IN (${u.map(_.value).toList})
           """
               .query[
-                (Int, String, String, String, String, String, String, String)
+                (Int, String, Option[String], String, String, String, String, String)
               ]
               .to[List]
               .flatMap { users =>
@@ -149,7 +147,7 @@ object UserDoobie:
                         User(
                           UserId(userId),
                           Email.trust(email),
-                          LimitedString.trust[0, 2047](profilePic),
+                          profilePic.map(pic => LimitedString.trust[0, 2047](pic)),
                           capabilities,
                           UserMeta(
                             LimitedString.trust[1, 255](firstName),
@@ -318,5 +316,16 @@ object UserDoobie:
             )
           case None => None
         }
+      )
+
+      override def getUserRoles(userId: UserId): EitherT[F, RepositoryError, Set[RoleName]] = runDoobie(
+        sql"""
+      SELECT c.role_name 
+      FROM user_roles_catalog c
+      JOIN user_roles ur ON c.role_id = ur.role_id
+      WHERE ur.user_id = ${userId.value}
+           """
+          .query[RoleName]
+          .to[Set]
       )
     }

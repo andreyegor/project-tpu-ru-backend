@@ -2,8 +2,7 @@ package ru.tpu.project.core.algebra.repository
 import cats.data.EitherT
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.user.*
-import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.roles.{Role, RoleName, UserCapability}
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.usecase.dto.*
 
@@ -20,4 +19,5 @@ trait UserRepository[F[_]] {
   ): EitherT[F, RepositoryError, Int]
   def findAllUserIds: EitherT[F, RepositoryError, List[UserId]]
   def getStudent(u: UserId): EitherT[F, RepositoryError, Option[Student]]
+  def getUserRoles(userId: UserId): EitherT[F, RepositoryError, Set[RoleName]]
 }
