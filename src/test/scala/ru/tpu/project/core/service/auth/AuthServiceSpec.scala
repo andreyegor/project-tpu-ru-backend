@@ -29,7 +29,7 @@ import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.roles.{RoleName, UserCapability}
 import ru.tpu.project.core.domain.user.roles.student.{Course, School, Student}
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
