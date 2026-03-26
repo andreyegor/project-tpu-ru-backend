@@ -9,7 +9,7 @@ private[tpu] case class ApiUserResp(
   email: Email,
   lichnost: Lichnost
 ):
-  def toApiUserData(profilePic:Option[LimitedString[0,2047]]): ApiUserData =
+  def toApiUserData(profilePic: Option[LimitedString[0, 2047]]): ApiUserData =
     ApiUserData(user_id, email, profilePic, lichnost.imya, lichnost.familiya)
 
 private[tpu] case class Lichnost(
