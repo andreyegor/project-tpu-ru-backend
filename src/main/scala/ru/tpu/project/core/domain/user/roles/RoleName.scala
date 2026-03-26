@@ -4,7 +4,7 @@ import doobie.util.meta.Meta
 import io.circe.Decoder
 import io.circe.Encoder
 
-enum RoleName(val role:Role):
+enum RoleName(val role: Role):
   case Default extends RoleName(default.Default)
   case Student extends RoleName(student.Student)
   // Наставник, Модератор, Админ, какие там мы ещё обсуждали
