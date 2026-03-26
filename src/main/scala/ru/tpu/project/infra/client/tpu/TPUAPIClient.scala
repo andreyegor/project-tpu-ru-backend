@@ -15,6 +15,7 @@ import org.http4s.headers._
 import org.typelevel.ci.CIStringSyntax
 import scala.concurrent.duration._
 
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.util.concurrent.TimeoutException
 
@@ -100,14 +101,19 @@ object TPUAPIClient:
     override def getUserData(
       session: OauthShortTermSession
     ): EitherT[F, ClientError, ApiUserData] =
-      val uri =
+      val userDataUri =
         config.apiDomain.withPath(Uri.Path.unsafeFromString("/v2/auth/user"))
       val tokenValue = session.accessToken.value
-      val req = Request[F](Method.GET, uri).withHeaders(
+      val userDataReq = Request[F](Method.GET, userDataUri).withHeaders(
         Header.Raw(ci"apiKey", config.apiKey),
         Authorization(Credentials.Token(AuthScheme.Bearer, tokenValue))
       )
-      autoRun[ApiUserResp](req).map(_.toApiUserData)
+      for {
+        apiUserResp <- autoRun[ApiUserResp](userDataReq)
+        userPicUri = config.apiDomain.withPath(Uri.Path.unsafeFromString(s"/v2/lichnost/foto/${apiUserResp.user_id.value}"))
+        userPicReq = Request[F](Method.GET, userPicUri).withHeaders(Header.Raw(ci"apiKey", config.apiKey))
+        apiProfilePic <- autoRun[ApiProfilePic](userPicReq)
+      } yield (apiUserResp.toApiUserData(apiProfilePic.url))
 
     override def getStudentData(
       session: OauthShortTermSession
@@ -197,9 +203,9 @@ object TPUAPIClient:
           }
         }
         .handleErrorWith {
-          case _: TimeoutException | _: SocketTimeoutException =>
+          case _: TimeoutException | _: SocketTimeoutException | _: SocketException =>
             val error = ClientError.Timeout()
-            logger.error(error)(s"Timeout for ${req.method} ${req.uri}") >>
+            logger.error(error)(s"Timeout/Connection error for ${req.method} ${req.uri}") >>
               Sync[F].pure(Left(error))
           case _: org.http4s.MalformedMessageBodyFailure =>
             val error = ClientError.InvalidJson()

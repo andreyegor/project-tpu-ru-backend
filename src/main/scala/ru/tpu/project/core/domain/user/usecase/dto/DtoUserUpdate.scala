@@ -1,11 +1,13 @@
 package ru.tpu.project.core.domain.user.usecase.dto
 import ru.tpu.project.core.domain.common.strings.Email
+import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.user._
 
 case class DtoUserUpdate(
   userID: UserId,
   email: Option[Email] = None,
+  profilePicture: Option[Option[LimitedString[0, 2047]]] = None,
   meta: Option[DtoUserUpdateMeta] = None
 )
 
@@ -14,6 +16,7 @@ object DtoUserUpdate:
     DtoUserUpdate(
       apiUserData.userId,
       Some(apiUserData.email),
+      Some(apiUserData.profilePicture),
       Some(
         DtoUserUpdateMeta(
           Some(apiUserData.firstName),

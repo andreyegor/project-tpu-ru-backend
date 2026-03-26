@@ -84,6 +84,7 @@ class AuthServiceSpec extends CatsEffectSuite:
       EitherT.pure(ApiUserData(
         userId = UserId(1),
         email = Email.unsafe("user@tpu.ru"),
+        profilePicture = Some(LimitedString.trust[0, 2047]("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS9h4zxHYUJbMaRIyU_mZrwfEeBaGHuV-Cyw&s")),
         firstName = LimitedString.unsafe[1, 128]("Иван"),
         lastName = LimitedString.unsafe[1, 128]("Иванов")
       ))

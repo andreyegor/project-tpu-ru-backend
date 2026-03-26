@@ -12,6 +12,7 @@ class DtoUserUpdateSpec extends FunSuite:
     val apiUserData = ApiUserData(
       UserId(42),
       Email.trust("user@example.com"),
+      Some(LimitedString.trust[0, 2047]("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS9h4zxHYUJbMaRIyU_mZrwfEeBaGHuV-Cyw&s")),
       LimitedString.trust[1, 128]("Alice"),
       LimitedString.trust[1, 128]("Smith")
     )

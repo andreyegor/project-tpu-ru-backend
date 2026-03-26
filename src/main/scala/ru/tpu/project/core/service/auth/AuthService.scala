@@ -88,7 +88,6 @@ object AuthService:
 
         _ <- sessionRepo.create(session).leftMap(identity)
 
-        // Save OAuth session with encrypted token
         longTermSession = OauthLongTermSession.fromShortTerm(shortTermSession, userData.userId)(tokenEncryptor)
         _ <- oauthSessionRepo.create(longTermSession).leftMap(identity)
       } yield (accessToken, refreshToken)
