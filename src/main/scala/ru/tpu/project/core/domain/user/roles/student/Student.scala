@@ -33,5 +33,5 @@ object Student extends Role:
         apiStudentData.group
       )
     )
-given Encoder[Student] = deriveEncoder[Student]
-given Decoder[Student] = deriveDecoder[Student]
+  given Encoder[Student] = deriveEncoder[Student]
+  given Decoder[Student] = deriveDecoder[Student]

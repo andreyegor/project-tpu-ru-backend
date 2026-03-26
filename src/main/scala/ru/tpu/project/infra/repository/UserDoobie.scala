@@ -15,6 +15,7 @@ import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.user._
 import ru.tpu.project.core.domain.user.roles.Role
+import ru.tpu.project.core.domain.user.roles.RoleName
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.default.Default
 import ru.tpu.project.core.domain.user.roles.student.Course
@@ -80,7 +81,7 @@ object UserDoobie:
             WHERE user_id = ${u.value}
           """
             .query[
-              (Int, String, String, String, String, String, String, String)
+              (Int, String, Option[String], String, String, String, String, String)
             ]
             .option
             .flatMap {
@@ -101,7 +102,7 @@ object UserDoobie:
                     User(
                       UserId(userId),
                       Email.trust(email),
-                      Option(profilePic).map(LimitedString.trust[0, 2047]),
+                      profilePic.map(pic => LimitedString.trust[0, 2047](pic)),
                       capabilities,
                       UserMeta(
                         LimitedString.trust[1, 255](firstName),
@@ -129,7 +130,7 @@ object UserDoobie:
             WHERE user_id IN (${u.map(_.value).toList})
           """
               .query[
-                (Int, String, String, String, String, String, String, String)
+                (Int, String, Option[String], String, String, String, String, String)
               ]
               .to[List]
               .flatMap { users =>
@@ -149,7 +150,7 @@ object UserDoobie:
                         User(
                           UserId(userId),
                           Email.trust(email),
-                          Option(profilePic).map(LimitedString.trust[0, 2047]),
+                          profilePic.map(pic => LimitedString.trust[0, 2047](pic)),
                           capabilities,
                           UserMeta(
                             LimitedString.trust[1, 255](firstName),
@@ -294,4 +295,40 @@ object UserDoobie:
             .map(_.map(UserId(_)))
         )
 
+      override def getStudent(userId: UserId): EitherT[F, RepositoryError, Option[Student]] =
+        runDoobie(
+          sql"""
+      SELECT c.course_name, s.school_name, st.study_group
+      FROM students st
+      JOIN user_student_courses_catalog c ON st.course_id = c.course_id
+      JOIN user_student_schools_catalog s ON st.school_id = s.school_id
+      WHERE st.user_id = ${userId.value}
+         """
+            .query[(String, String, String)]
+            .option
+            .map {
+              case Some((courseName, schoolName, group)) =>
+                Some(
+                  // TODO маппер?
+                  Student(
+                    userId,
+                    Course.values.find(_.name == courseName).get,
+                    School.values.find(_.name == schoolName).get,
+                    StudentMeta(LimitedString.trust[0, 63](group))
+                  )
+                )
+              case None => None
+            }
+        )
+
+      override def getUserRoles(userId: UserId): EitherT[F, RepositoryError, Set[RoleName]] = runDoobie(
+        sql"""
+      SELECT c.role_name 
+      FROM user_roles_catalog c
+      JOIN user_roles ur ON c.role_id = ur.role_id
+      WHERE ur.user_id = ${userId.value}
+           """
+          .query[RoleName]
+          .to[Set]
+      )
     }
