@@ -27,7 +27,7 @@ object UserService:
           )
 
           roles <- userRepo.getUserRoles(userId).leftWiden[AppError]
-          totalCapabilities = roles.flatMap(_.capabilities)
+          totalCapabilities = roles.flatMap(_.role.capabilities)
 
           // Чтоб лишний раз не дёргать репозиторий
           studentOpt <- if (roles.contains(RoleName.Student))
