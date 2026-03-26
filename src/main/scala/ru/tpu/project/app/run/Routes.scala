@@ -1,9 +1,11 @@
 package ru.tpu.project.app.prod
 
 import cats.effect.Async
+import cats.syntax.all.toSemigroupKOps
 import org.http4s.HttpRoutes
 
 import ru.tpu.project.app.domain.Modules
+import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes._
 
 object Routes:
@@ -11,18 +13,12 @@ object Routes:
     val public = AuthRoutes.public(
       modules.authServise,
       modules.securityCookiesProvider
-    )
-    //   <+> UserRoutes.public(modules.userServise) <+>
-    //   ProjectRoutes.public(modules.projectServise)
+    ) <+> UserRoutes.public(modules.userService)
 
-    // val authed = UserRoutes.authed(modules.userServise) <+>
-    //   AuthRoutes.authed <+>
-    //   ProjectRoutes.authed(modules.projectServise) <+>
-    //   ApplicationRoutes.authed(modules.applicationServise) <+>
-    //   CatRoutes.authed(modules.catService)
+    val authed = UserRoutes.authed(modules.userService) <+>
+      AuthRoutes.authed
 
-    // val AuthMidImpl = AuthenticationMiddleware
-    //   .impl[F](modules.tokensBuilder, modules.securityCookiesProvider)
+    val AuthMidImpl = AuthenticationMiddleware
+      .impl[F](modules.tokensBuilder, modules.securityCookiesProvider)
 
-    // public <+> AuthMidImpl(authed)
-    public
+    public <+> AuthMidImpl(authed)

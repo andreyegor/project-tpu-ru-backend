@@ -50,9 +50,12 @@ object ModulesBuilder:
         tokenEncryptor
       )
 
+      userServiceAlg = service.user.UserService.impl(userRepo)
+
       modules = Modules[F](
         tokensBuilder,
         authServiseAlg,
+        userServiceAlg,
         securityCookiesProvider,
         oauthSessionRepo,
         userRepo,

@@ -4,7 +4,9 @@ import cats.data.EitherT
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.user._
 import ru.tpu.project.core.domain.user.roles.Role
+import ru.tpu.project.core.domain.user.roles.RoleName
 import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.usecase.dto._
 
 trait UserRepository[F[_]] {
@@ -19,4 +21,6 @@ trait UserRepository[F[_]] {
     excluded: Set[UserCapability]
   ): EitherT[F, RepositoryError, Int]
   def findAllUserIds: EitherT[F, RepositoryError, List[UserId]]
+  def getStudent(u: UserId): EitherT[F, RepositoryError, Option[Student]]
+  def getUserRoles(userId: UserId): EitherT[F, RepositoryError, Set[RoleName]]
 }
