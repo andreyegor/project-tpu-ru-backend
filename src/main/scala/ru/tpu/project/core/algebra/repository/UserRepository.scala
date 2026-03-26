@@ -1,10 +1,13 @@
 package ru.tpu.project.core.algebra.repository
 import cats.data.EitherT
+
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.user.*
-import ru.tpu.project.core.domain.user.roles.{Role, RoleName, UserCapability}
+import ru.tpu.project.core.domain.user._
+import ru.tpu.project.core.domain.user.roles.Role
+import ru.tpu.project.core.domain.user.roles.RoleName
+import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.student.Student
-import ru.tpu.project.core.domain.user.usecase.dto.*
+import ru.tpu.project.core.domain.user.usecase.dto._
 
 trait UserRepository[F[_]] {
   def createOrUpdate(u: DtoUserUpdate): EitherT[F, RepositoryError, Int]

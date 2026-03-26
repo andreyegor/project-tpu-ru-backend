@@ -28,7 +28,7 @@ class UserServiceSpec extends CatsEffectSuite:
   val mockUser: User = User(
     userId = mockUserId,
     email = Email.unsafe("student@tpu.ru"),
-    profilePicture = Option(LimitedString.unsafe[0, 2047]("https://example.com/pic11.jpg")), //Если profilePicture должен выглядеть так
+    profilePicture = Option(LimitedString.unsafe[0, 2047]("https://example.com/pic11.jpg")), // Если profilePicture должен выглядеть так
     capabilities = Set.empty, // TODO добавить capabilities для тестов?
     meta = UserMeta(
       firstName = LimitedString.unsafe[1, 255]("Иван"),

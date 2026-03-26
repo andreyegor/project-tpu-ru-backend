@@ -2,18 +2,21 @@ package ru.tpu.project.infra.repository
 
 import cats.data.EitherT
 import cats.effect.Async
-import cats.syntax.all.*
-import doobie.*
-import doobie.implicits.*
-import doobie.postgres.implicits.*
+import cats.syntax.all._
+import doobie._
+import doobie.implicits._
+import doobie.postgres.implicits._
 import doobie.util.meta.Meta
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.user.*
-import ru.tpu.project.core.domain.user.roles.{Role, RoleName, UserCapability}
+import ru.tpu.project.core.domain.user._
+import ru.tpu.project.core.domain.user.roles.Role
+import ru.tpu.project.core.domain.user.roles.RoleName
+import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.default.Default
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
@@ -301,22 +304,22 @@ object UserDoobie:
       JOIN user_student_schools_catalog s ON st.school_id = s.school_id
       WHERE st.user_id = ${userId.value}
          """
-      .query[(String, String, String)]
-        .option
-        .map {
-          case Some((courseName, schoolName, group)) =>
-            Some(
-              //TODO маппер?
-              Student(
-                userId,
-                Course.values.find(_.name == courseName).get,
-                School.values.find(_.name == schoolName).get,
-                StudentMeta(LimitedString.trust[0, 63](group))
-              )
-            )
-          case None => None
-        }
-      )
+            .query[(String, String, String)]
+            .option
+            .map {
+              case Some((courseName, schoolName, group)) =>
+                Some(
+                  // TODO маппер?
+                  Student(
+                    userId,
+                    Course.values.find(_.name == courseName).get,
+                    School.values.find(_.name == schoolName).get,
+                    StudentMeta(LimitedString.trust[0, 63](group))
+                  )
+                )
+              case None => None
+            }
+        )
 
       override def getUserRoles(userId: UserId): EitherT[F, RepositoryError, Set[RoleName]] = runDoobie(
         sql"""

@@ -23,7 +23,7 @@ object UserRoutes:
 
     }
 
-  def public[F[_] : Concurrent](userService: UserService[F]): HttpRoutes[F] =
+  def public[F[_]: Concurrent](userService: UserService[F]): HttpRoutes[F] =
     val dsl = new Http4sDsl[F] {}
     import dsl.*
 
@@ -33,4 +33,4 @@ object UserRoutes:
         handleAppError(
           userService.getUserProfile(UserId(targetId)).map(userResp => Ok(userResp))
         )
-      }
+    }

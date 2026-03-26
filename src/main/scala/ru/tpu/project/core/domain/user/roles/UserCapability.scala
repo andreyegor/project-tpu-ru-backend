@@ -14,4 +14,3 @@ enum UserCapability:
 
 object UserCapability:
   given Encoder[UserCapability] = Encoder.encodeString.contramap[UserCapability](_.toString)
-

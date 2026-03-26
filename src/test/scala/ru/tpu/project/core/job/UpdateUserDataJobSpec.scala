@@ -265,7 +265,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) =
         EitherT.rightT(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now))))
       override def findLastByUserId(userId: UserId) = EitherT.rightT(None)
-      
+
     }
 
     val fakeUserRepo = new UserRepository[IO] {

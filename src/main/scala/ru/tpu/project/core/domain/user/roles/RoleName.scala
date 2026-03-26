@@ -1,7 +1,8 @@
 package ru.tpu.project.core.domain.user.roles
 
 import doobie.util.meta.Meta
-import io.circe.{Decoder, Encoder}
+import io.circe.Decoder
+import io.circe.Encoder
 
 enum RoleName:
   case Default
@@ -10,14 +11,14 @@ enum RoleName:
 
   def capabilities: Set[UserCapability] = this match
     case RoleName.Default => Set(
-      UserCapability.CanUpdateEmailByApi,
-      UserCapability.CanUpdateFullNameByApi,
-      UserCapability.CanUpdateProfileDescription
-    )
+        UserCapability.CanUpdateEmailByApi,
+        UserCapability.CanUpdateFullNameByApi,
+        UserCapability.CanUpdateProfileDescription
+      )
     case RoleName.Student => Set(
-      UserCapability.CanReadStudentData,
-      UserCapability.CanApplyOnProjectRoles
-    )
+        UserCapability.CanReadStudentData,
+        UserCapability.CanApplyOnProjectRoles
+      )
 
 object RoleName:
 

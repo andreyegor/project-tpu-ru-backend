@@ -15,10 +15,8 @@ object Routes:
       modules.securityCookiesProvider
     ) <+> UserRoutes.public(modules.userService)
 
-
     val authed = UserRoutes.authed(modules.userService) <+>
       AuthRoutes.authed
-
 
     val AuthMidImpl = AuthenticationMiddleware
       .impl[F](modules.tokensBuilder, modules.securityCookiesProvider)
