@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.head_ref }}
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
@@ -29,13 +31,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin ${{ github.head_ref }}
-          git pull --rebase origin ${{ github.head_ref }}
           
-          if git diff --quiet; then
-            echo "No changes to commit"
-          else
+          if ! git diff --quiet; then
             git add .
             git commit -m "ci: auto-format code"
-            git push origin HEAD:${{ github.head_ref }}
+            git push
           fi
