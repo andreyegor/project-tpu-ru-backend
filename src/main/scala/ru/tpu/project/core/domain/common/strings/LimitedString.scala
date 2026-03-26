@@ -2,17 +2,13 @@ package ru.tpu.project.core.domain.common.strings
 
 import io.circe.Decoder
 import io.circe.Encoder
+import ru.tpu.project.core.domain.error.ValidationError
+
 import scala.annotation.publicInBinary
 import scala.compiletime.constValue
 import scala.compiletime.error
 
-import ru.tpu.project.core.domain.error.ValidationError
-
-final case class LimitedString[Min <: Int, Max <: Int] private (
-  val value: String
-) {
-  override def toString: String = value
-}
+opaque type LimitedString[Min <: Int, Max <: Int] = String
 
 object LimitedString {
   @publicInBinary
@@ -57,6 +53,8 @@ object LimitedString {
   inline def trust[Min <: Int & Singleton, Max <: Int & Singleton](
     s: String
   ): LimitedString[Min, Max] = make[Min, Max](s)
+
+  extension [Min <: Int & Singleton, Max <: Int & Singleton](l: LimitedString[Min, Max]) inline def value: String = l
 
   inline given [Min <: Int & Singleton, Max <: Int & Singleton]: Encoder[LimitedString[Min, Max]] =
     Encoder[String].contramap(_.value)

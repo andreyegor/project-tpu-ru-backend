@@ -1,10 +1,5 @@
 package ru.tpu.project.core.domain.project
 
-import java.util.UUID
+import ru.tpu.project.core.domain.common.id.NanoId
 
-case class ProjectId(
-  value: UUID,
-  verbose: Option[
-    String
-  ] // такой id имеют все текущие проекты, проирзводная из его названия. Завершённый проект освобождает красивый id
-)
+opaque type ProjectId = NanoId
