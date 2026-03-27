@@ -16,7 +16,6 @@ import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.SecurityError.NotValid
 import ru.tpu.project.core.domain.session._
 import ru.tpu.project.core.domain.uniapi.oauth._
-import ru.tpu.project.core.domain.user.roles._
 import ru.tpu.project.core.domain.user.roles.student._
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
@@ -61,10 +60,8 @@ object AuthService:
                      Student.fromApiStudentData(u.userId, studentData.get)
                    )
                    .leftMap(identity)
-               else if u.capabilities.contains(
-                   UserCapability.CanReadStudentData
-                 ) && studentData.isEmpty
-               then userRepo.deleteRole[Student](u.userId).leftMap(identity)
+               else if u.roles.exists(_.isInstanceOf[Student])
+               then userRepo.deleteRole(u.roles.find(_.isInstanceOf[Student]).get).leftMap(identity)
                else EitherT.pure(0))
           case None =>
             userRepo

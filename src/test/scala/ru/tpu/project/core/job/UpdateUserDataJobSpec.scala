@@ -57,12 +57,11 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def find(u: UserId) = EitherT.rightT(None)
       override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT { roleCreated = true; 1 }
-      override def deleteRole[R <: Role](u: UserId) = EitherT.rightT(1)
-      override def getRole[R <: Role](u: UserId) = EitherT.leftT(RepositoryError.NotFound())
+      override def deleteRole(r: Role) = EitherT.rightT(1)
+      override def getRoles(u: UserId) = EitherT.rightT(Set.empty)
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
       override def findAllUserIds = EitherT.rightT(List.empty)
       override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.rightT(None)
-      override def getUserRoles(userId: UserId): EitherT[IO, RepositoryError, Set[RoleName]] = EitherT.pure(Set.empty)
     }
 
     val revoked = scala.collection.mutable.ListBuffer.empty[UserId]
@@ -112,13 +111,12 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def find(u: UserId) = EitherT.rightT(None)
       override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT(1)
-      override def deleteRole[R <: Role](u: UserId) = EitherT.rightT(1)
-      override def getRole[R <: Role](u: UserId) = EitherT.leftT(RepositoryError.NotFound())
+      override def deleteRole(r: Role) = EitherT.rightT(1)
+
+      override def getRoles(u: UserId) = EitherT.rightT(Set.empty)
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
       override def findAllUserIds = EitherT.rightT(List.empty)
       override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.rightT(None)
-      override def getUserRoles(userId: UserId): EitherT[IO, RepositoryError, Set[RoleName]] = EitherT.pure(Set.empty)
-
     }
 
     val revoked = scala.collection.mutable.ListBuffer.empty[UserId]
@@ -165,12 +163,11 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def find(u: UserId) = EitherT.rightT(None)
       override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT(1)
-      override def deleteRole[R <: Role](u: UserId) = EitherT.rightT(1)
-      override def getRole[R <: Role](u: UserId) = EitherT.leftT(RepositoryError.NotFound())
+      override def deleteRole(r: Role) = EitherT.rightT(1)
+      override def getRoles(u: UserId) = EitherT.rightT(Set.empty[Role])
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
       override def findAllUserIds = EitherT.rightT(List.empty)
       override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.rightT(None)
-      override def getUserRoles(userId: UserId): EitherT[IO, RepositoryError, Set[RoleName]] = EitherT.pure(Set.empty)
     }
 
     val revoked = scala.collection.mutable.ListBuffer.empty[UserId]
@@ -217,12 +214,12 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def find(u: UserId) = EitherT.rightT(None)
       override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT(1)
-      override def deleteRole[R <: Role](u: UserId) = EitherT.rightT(1)
-      override def getRole[R <: Role](u: UserId) = EitherT.leftT(RepositoryError.NotFound())
+      override def deleteRole(r: Role) = EitherT.rightT(1)
+
+      override def getRoles(u: UserId) = EitherT.rightT(Set.empty[Role])
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
       override def findAllUserIds = EitherT.rightT(List.empty)
       override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.rightT(None)
-      override def getUserRoles(userId: UserId): EitherT[IO, RepositoryError, Set[RoleName]] = EitherT.pure(Set.empty)
     }
 
     val revoked = scala.collection.mutable.ListBuffer.empty[UserId]
@@ -256,7 +253,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     val now = Instant.now()
     val userId = UserId(555)
 
-    var roleDeleted = false
+    val roleDeleted = false
     var updated = false
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
@@ -273,12 +270,11 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def find(u: UserId) = EitherT.rightT(None)
       override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT(1)
-      override def deleteRole[R <: Role](u: UserId) = EitherT.rightT { roleDeleted = true; 1 }
-      override def getRole[R <: Role](u: UserId) = EitherT.leftT(RepositoryError.NotFound())
+      override def deleteRole(r: Role) = EitherT.rightT(1)
+      override def getRoles(u: UserId) = EitherT.rightT(Set.empty)
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
       override def findAllUserIds = EitherT.rightT(List.empty)
       override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.rightT(None)
-      override def getUserRoles(userId: UserId): EitherT[IO, RepositoryError, Set[RoleName]] = EitherT.pure(Set.empty)
     }
 
     val fakeSessionRepo = new SessionRepository[IO] {
@@ -323,12 +319,12 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def find(u: UserId) = EitherT.rightT(None)
       override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT(1)
-      override def deleteRole[R <: Role](u: UserId) = EitherT.rightT(1)
-      override def getRole[R <: Role](u: UserId) = EitherT.leftT(RepositoryError.NotFound())
+      override def deleteRole(r: Role) = EitherT.rightT(1)
+
+      override def getRoles(u: UserId) = EitherT.rightT(Set.empty)
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
       override def findAllUserIds = EitherT.rightT(List.empty)
       override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.rightT(None)
-      override def getUserRoles(userId: UserId): EitherT[IO, RepositoryError, Set[RoleName]] = EitherT.pure(Set.empty)
     }
 
     val fakeSessionRepo = new SessionRepository[IO] {

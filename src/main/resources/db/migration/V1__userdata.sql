@@ -9,51 +9,105 @@ CREATE TABLE users(
     experience varchar(255) NOT NULL,
     excluded_capabilities TEXT[] NOT NULL DEFAULT '{}'::text[]
 );
+
 CREATE TABLE user_student_courses_catalog(
     course_id SERIAL PRIMARY KEY,
     course_name varchar(31) UNIQUE NOT NULL
 );
+
 INSERT INTO user_student_courses_catalog (course_name)
-values ('1'),
-    ('2'),
-    ('3'),
-    ('4'),
-    ('5'),
-    ('6'),
-    ('1 магистратура'),
-    ('2 магистратура');
+VALUES ('1'), ('2'), ('3'), ('4'), ('5'), ('6'), ('1 магистратура'), ('2 магистратура');
+
 CREATE TABLE user_student_schools_catalog(
     school_id SERIAL PRIMARY KEY,
     school_name varchar(50) UNIQUE NOT NULL
 );
+
 INSERT INTO user_student_schools_catalog (school_name)
-VALUES ('ИШПР'),
-    ('ИШЭ'),
-    ('ИЯТШ'),
-    ('ИШНКБ'),
-    ('ИШИТР'),
-    ('ИШНПТ'),
-    ('БШ'),
-    ('ИШФВП'),
-    ('ИШХБМТ'),
-    ('ПИШ'),
-    ('ШОН');
-CREATE TABLE students(
+VALUES ('ИШПР'), ('ИШЭ'), ('ИЯТШ'), ('ИШНКБ'), ('ИШИТР'), ('ИШНПТ'), ('БШ'), ('ИШФВП'), ('ИШХБМТ'), ('ПИШ'), ('ШОН');
+
+-- Student role
+CREATE TABLE user_roles_students(
     user_id INT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
     course_id INT NOT NULL REFERENCES user_student_courses_catalog(course_id),
     school_id INT NOT NULL REFERENCES user_student_schools_catalog(school_id),
-    study_group varchar(63) NOT NULL
+    study_group VARCHAR(63) NOT NULL
 );
-CREATE TABLE user_roles_catalog (
-    role_id SERIAL PRIMARY KEY,
-    role_name VARCHAR(255) UNIQUE NOT NULL
+
+-- Moderator role
+CREATE TABLE user_roles_moderator(
+    user_id INT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE
 );
-INSERT INTO user_roles_catalog (role_name)
-VALUES 
-    ('Default'),
-    ('Student');
-CREATE TABLE user_roles(
-    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    role_id INT NOT NULL REFERENCES user_roles_catalog(role_id),
-    PRIMARY KEY(user_id, role_id)
+
+CREATE TABLE user_moderator_schools(
+    user_id INT NOT NULL REFERENCES user_roles_moderator(user_id) ON DELETE CASCADE,
+    school_id INT NOT NULL REFERENCES user_student_schools_catalog(school_id),
+    PRIMARY KEY (user_id, school_id)
+);
+
+-- Curator role
+CREATE TABLE user_roles_curator(
+    user_id INT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE user_curator_schools(
+    user_id INT NOT NULL REFERENCES user_roles_curator(user_id) ON DELETE CASCADE,
+    school_id INT NOT NULL REFERENCES user_student_schools_catalog(school_id),
+    PRIMARY KEY (user_id, school_id)
+);
+
+-- Admin role
+CREATE TABLE user_roles_admin(
+    user_id INT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE user_admin_schools(
+    user_id INT NOT NULL REFERENCES user_roles_admin(user_id) ON DELETE CASCADE,
+    school_id INT NOT NULL REFERENCES user_student_schools_catalog(school_id),
+    PRIMARY KEY (user_id, school_id)
+);
+
+-- Roop role
+CREATE TABLE user_roles_roop(
+    user_id INT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE user_roop_schools(
+    user_id INT NOT NULL REFERENCES user_roles_roop(user_id) ON DELETE CASCADE,
+    school_id INT NOT NULL REFERENCES user_student_schools_catalog(school_id),
+    PRIMARY KEY (user_id, school_id)
+);
+
+-- Mentor role
+CREATE TABLE user_roles_mentor(
+    user_id INT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE user_mentor_schools(
+    user_id INT NOT NULL REFERENCES user_roles_mentor(user_id) ON DELETE CASCADE,
+    school_id INT NOT NULL REFERENCES user_student_schools_catalog(school_id),
+    PRIMARY KEY (user_id, school_id)
+);
+
+CREATE TABLE user_mentor_projects(
+    user_id INT NOT NULL REFERENCES user_roles_mentor(user_id) ON DELETE CASCADE,
+    project_id VARCHAR(10) NOT NULL,
+    PRIMARY KEY (user_id, project_id)
+);
+
+-- Teacher role
+CREATE TABLE user_roles_teacher(
+    user_id INT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE user_teacher_schools(
+    user_id INT NOT NULL REFERENCES user_roles_teacher(user_id) ON DELETE CASCADE,
+    school_id INT NOT NULL REFERENCES user_student_schools_catalog(school_id),
+    PRIMARY KEY (user_id, school_id)
+);
+
+CREATE TABLE user_teacher_projects(
+    user_id INT NOT NULL REFERENCES user_roles_teacher(user_id) ON DELETE CASCADE,
+    project_id VARCHAR(10) NOT NULL,
+    PRIMARY KEY (user_id, project_id)
 );

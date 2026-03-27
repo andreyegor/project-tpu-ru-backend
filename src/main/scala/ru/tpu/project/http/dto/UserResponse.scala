@@ -2,22 +2,29 @@ package ru.tpu.project.http.dto
 
 import io.circe.Encoder
 import io.circe.generic.semiauto._
-
 import ru.tpu.project.core.domain.common.strings.LimitedString
+import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
-import ru.tpu.project.core.domain.user.roles.RoleName
+import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.UserCapability
-import ru.tpu.project.core.domain.user.roles.student.Student
 
 // DTO для ответа клиенту, содержит основную информацию о пользователе.
 case class UserResponse(
   userId: UserId,
   profilePicture: Option[LimitedString[0, 2047]],
   capabilities: Set[UserCapability],
-  meta: UserMeta,
-  student: Option[Student],
-  roles: Set[RoleName]
+  roles: Set[Role],
+  meta: UserMeta
 )
 object UserResponse:
   given Encoder[UserResponse] = deriveEncoder
+
+  def fromUser(user: User): UserResponse =
+    UserResponse(
+      userId = user.userId,
+      profilePicture = user.profilePicture,
+      capabilities = user.capabilities,
+      roles = user.roles,
+      meta = user.meta
+    )

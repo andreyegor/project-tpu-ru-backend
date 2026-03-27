@@ -13,11 +13,10 @@ case class Student(
   course: Course,
   school: School,
   meta: StudentMeta
-) extends Role:
-  val capabilities = Student.capabilities
+) extends Role
 
-object Student extends Role:
-  val capabilities: Set[UserCapability] = Set(
+object Student extends RoleObject:
+  override val capabilities: Set[UserCapability] = Set(
     UserCapability.CanReadStudentData,
     UserCapability.CanApplyOnProjectRoles
   )

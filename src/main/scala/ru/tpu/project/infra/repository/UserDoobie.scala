@@ -1,5 +1,7 @@
 package ru.tpu.project.infra.repository
 
+import scala.reflect.ClassTag
+
 import cats.data.EitherT
 import cats.effect.Async
 import cats.syntax.all._
@@ -13,15 +15,21 @@ import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.user._
 import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.RoleName
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.default.Default
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
+import ru.tpu.project.core.domain.user.roles.moderator.Moderator
+import ru.tpu.project.core.domain.user.roles.curator.Curator
+import ru.tpu.project.core.domain.user.roles.admin.Admin
+import ru.tpu.project.core.domain.user.roles.roop.Roop
+import ru.tpu.project.core.domain.user.roles.mentor.Mentor
+import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 object UserDoobie:
@@ -39,6 +47,12 @@ object UserDoobie:
       val roleCapabilities = roleName match {
         case "Default" => Default.capabilities
         case "Student" => Student.capabilities
+        case "Mentor" => Mentor.capabilities
+        case "Teacher" => Teacher.capabilities
+        case "Moderator" => Moderator.capabilities
+        case "Curator" => Curator.capabilities
+        case "Admin" => Admin.capabilities
+        case "Roop" => Roop.capabilities
         case _ => Set.empty
       }
       acc ++ roleCapabilities
@@ -104,6 +118,7 @@ object UserDoobie:
                       Email.trust(email),
                       profilePic.map(pic => LimitedString.trust[0, 2047](pic)),
                       capabilities,
+                      Set.empty[Role],
                       UserMeta(
                         LimitedString.trust[1, 255](firstName),
                         LimitedString.trust[1, 255](lastName),
@@ -146,12 +161,14 @@ object UserDoobie:
                         skills,
                         experience
                       ) =>
-                      getUserCapabilities(UserId(userId)).map { capabilities =>
+                      val uid = UserId(userId)
+                      getUserCapabilities(uid).map { capabilities =>
                         User(
-                          UserId(userId),
+                          uid,
                           Email.trust(email),
                           profilePic.map(pic => LimitedString.trust[0, 2047](pic)),
                           capabilities,
+                          Set.empty[Role],
                           UserMeta(
                             LimitedString.trust[1, 255](firstName),
                             LimitedString.trust[1, 255](lastName),
@@ -171,14 +188,10 @@ object UserDoobie:
       ): EitherT[F, RepositoryError, Int] =
         r match {
           case default: Default =>
-            runDoobie(sql"""
-              INSERT INTO user_roles (user_id, role_id)
-              VALUES (${default.userId.value}, (SELECT role_id FROM user_roles_catalog WHERE role_name = 'Default'))
-              ON CONFLICT (user_id, role_id) DO NOTHING
-            """.update.run)
+            EitherT.rightT(0)
           case student: Student =>
             runDoobie(sql"""
-              INSERT INTO students (user_id, course_id, school_id, study_group)
+              INSERT INTO user_roles_students (user_id, course_id, school_id, study_group)
               VALUES (
                 ${student.userId.value},
                 (SELECT course_id FROM user_student_courses_catalog WHERE course_name = ${student.course.name}),
@@ -190,63 +203,367 @@ object UserDoobie:
                 school_id = EXCLUDED.school_id,
                 study_group = EXCLUDED.study_group
             """.update.run)
+          case moderator: Moderator =>
+            for
+              _ <- runDoobie(sql"""
+                INSERT INTO user_roles_moderator (user_id)
+                VALUES (${moderator.userId.value})
+                ON CONFLICT (user_id) DO NOTHING
+              """.update.run)
+              _ <- runDoobie(sql"""
+                DELETE FROM user_moderator_schools WHERE user_id = ${moderator.userId.value}
+              """.update.run)
+              result <- if moderator.schools.nonEmpty then
+                val schoolFragments = moderator.schools.toList.map(school => 
+                  sql"(${moderator.userId.value}, (SELECT school_id FROM user_student_schools_catalog WHERE school_name = ${school.name}))"
+                )
+                runDoobie(
+                  sql"INSERT INTO user_moderator_schools (user_id, school_id) VALUES ${schoolFragments.intercalate(fr",")}"
+                    .update.run
+                )
+              else
+                EitherT.rightT(0)
+            yield result
+          case curator: Curator =>
+            for
+              _ <- runDoobie(sql"""
+                INSERT INTO user_roles_curator (user_id)
+                VALUES (${curator.userId.value})
+                ON CONFLICT (user_id) DO NOTHING
+              """.update.run)
+              _ <- runDoobie(sql"""
+                DELETE FROM user_curator_schools WHERE user_id = ${curator.userId.value}
+              """.update.run)
+              result <- if curator.schools.nonEmpty then
+                val schoolFragments = curator.schools.toList.map(school => 
+                  sql"(${curator.userId.value}, (SELECT school_id FROM user_student_schools_catalog WHERE school_name = ${school.name}))"
+                )
+                runDoobie(
+                  sql"INSERT INTO user_curator_schools (user_id, school_id) VALUES ${schoolFragments.intercalate(fr",")}"
+                    .update.run
+                )
+              else
+                EitherT.rightT(0)
+            yield result
+          case admin: Admin =>
+            for
+              _ <- runDoobie(sql"""
+                INSERT INTO user_roles_admin (user_id)
+                VALUES (${admin.userId.value})
+                ON CONFLICT (user_id) DO NOTHING
+              """.update.run)
+              _ <- runDoobie(sql"""
+                DELETE FROM user_admin_schools WHERE user_id = ${admin.userId.value}
+              """.update.run)
+              result <- if admin.schools.nonEmpty then
+                val schoolFragments = admin.schools.toList.map(school => 
+                  sql"(${admin.userId.value}, (SELECT school_id FROM user_student_schools_catalog WHERE school_name = ${school.name}))"
+                )
+                runDoobie(
+                  sql"INSERT INTO user_admin_schools (user_id, school_id) VALUES ${schoolFragments.intercalate(fr",")}"
+                    .update.run
+                )
+              else
+                EitherT.rightT(0)
+            yield result
+          case roop: Roop =>
+            for
+              _ <- runDoobie(sql"""
+                INSERT INTO user_roles_roop (user_id)
+                VALUES (${roop.userId.value})
+                ON CONFLICT (user_id) DO NOTHING
+              """.update.run)
+              _ <- runDoobie(sql"""
+                DELETE FROM user_roop_schools WHERE user_id = ${roop.userId.value}
+              """.update.run)
+              result <- if roop.schools.nonEmpty then
+                val schoolFragments = roop.schools.toList.map(school => 
+                  sql"(${roop.userId.value}, (SELECT school_id FROM user_student_schools_catalog WHERE school_name = ${school.name}))"
+                )
+                runDoobie(
+                  sql"INSERT INTO user_roop_schools (user_id, school_id) VALUES ${schoolFragments.intercalate(fr",")}"
+                    .update.run
+                )
+              else
+                EitherT.rightT(0)
+            yield result
+          case mentor: Mentor =>
+            for
+              _ <- runDoobie(sql"""
+                INSERT INTO user_roles_mentor (user_id)
+                VALUES (${mentor.userId.value})
+                ON CONFLICT (user_id) DO NOTHING
+              """.update.run)
+              _ <- runDoobie(sql"""
+                DELETE FROM user_mentor_schools WHERE user_id = ${mentor.userId.value}
+              """.update.run)
+              _ <- runDoobie(sql"""
+                DELETE FROM user_mentor_projects WHERE user_id = ${mentor.userId.value}
+              """.update.run)
+              _ <- if mentor.schools.nonEmpty then
+                val schoolFragments = mentor.schools.toList.map(school => 
+                  sql"(${mentor.userId.value}, (SELECT school_id FROM user_student_schools_catalog WHERE school_name = ${school.name}))"
+                )
+                runDoobie(
+                  sql"INSERT INTO user_mentor_schools (user_id, school_id) VALUES ${schoolFragments.intercalate(fr",")}"
+                    .update.run
+                )
+              else
+                EitherT.rightT(0)
+              result <- if mentor.projects.nonEmpty then
+                runDoobie(
+                  (sql"INSERT INTO user_mentor_projects (user_id, project_id) VALUES " ++
+                    mentor.projects.toList.map(p => 
+                      sql"(${mentor.userId.value}, ${(p: Any).asInstanceOf[String]})"
+                    ).intercalate(sql",")).update.run
+                )
+              else
+                EitherT.rightT(0)
+            yield result
+          case teacher: Teacher =>
+            for
+              _ <- runDoobie(sql"""
+                INSERT INTO user_roles_teacher (user_id)
+                VALUES (${teacher.userId.value})
+                ON CONFLICT (user_id) DO NOTHING
+              """.update.run)
+              _ <- runDoobie(sql"""
+                DELETE FROM user_teacher_schools WHERE user_id = ${teacher.userId.value}
+              """.update.run)
+              _ <- runDoobie(sql"""
+                DELETE FROM user_teacher_projects WHERE user_id = ${teacher.userId.value}
+              """.update.run)
+              _ <- if teacher.schools.nonEmpty then
+                val schoolFragments = teacher.schools.toList.map(school => 
+                  sql"(${teacher.userId.value}, (SELECT school_id FROM user_student_schools_catalog WHERE school_name = ${school.name}))"
+                )
+                runDoobie(
+                  sql"INSERT INTO user_teacher_schools (user_id, school_id) VALUES ${schoolFragments.intercalate(fr",")}"
+                    .update.run
+                )
+              else
+                EitherT.rightT(0)
+              result <- if teacher.projects.nonEmpty then
+                runDoobie(
+                  (sql"INSERT INTO user_teacher_projects (user_id, project_id) VALUES " ++
+                    teacher.projects.toList.map(p => 
+                      sql"(${teacher.userId.value}, ${(p: Any).asInstanceOf[String]})"
+                    ).intercalate(sql",")).update.run
+                )
+              else
+                EitherT.rightT(0)
+            yield result
           case _ =>
             EitherT.leftT(RepositoryError.NotFound())
         }
 
-      override def deleteRole[R <: Role](
-        u: UserId
+      override def deleteRole(
+        r: Role
       ): EitherT[F, RepositoryError, Int] =
-        runDoobie(sql"""
-          DELETE FROM user_roles
-          WHERE user_id = ${u.value}
-        """.update.run)
+        r match {
+          case default: Default =>
+            EitherT.rightT(0)
+          case student: Student =>
+            runDoobie(sql"""DELETE FROM user_roles_students WHERE user_id = ${student.userId.value}""".update.run)
+          case mentor: Mentor =>
+            for
+              _ <- runDoobie(sql"""DELETE FROM user_mentor_projects WHERE user_id = ${mentor.userId.value}""".update.run)
+              _ <- runDoobie(sql"""DELETE FROM user_mentor_schools WHERE user_id = ${mentor.userId.value}""".update.run)
+              result <- runDoobie(sql"""DELETE FROM user_roles_mentor WHERE user_id = ${mentor.userId.value}""".update.run)
+            yield result
+          case teacher: Teacher =>
+            for
+              _ <- runDoobie(sql"""DELETE FROM user_teacher_projects WHERE user_id = ${teacher.userId.value}""".update.run)
+              _ <- runDoobie(sql"""DELETE FROM user_teacher_schools WHERE user_id = ${teacher.userId.value}""".update.run)
+              result <- runDoobie(sql"""DELETE FROM user_roles_teacher WHERE user_id = ${teacher.userId.value}""".update.run)
+            yield result
+          case moderator: Moderator =>
+            for
+              _ <- runDoobie(sql"""DELETE FROM user_moderator_schools WHERE user_id = ${moderator.userId.value}""".update.run)
+              result <- runDoobie(sql"""DELETE FROM user_roles_moderator WHERE user_id = ${moderator.userId.value}""".update.run)
+            yield result
+          case curator: Curator =>
+            for
+              _ <- runDoobie(sql"""DELETE FROM user_curator_schools WHERE user_id = ${curator.userId.value}""".update.run)
+              result <- runDoobie(sql"""DELETE FROM user_roles_curator WHERE user_id = ${curator.userId.value}""".update.run)
+            yield result
+          case admin: Admin =>
+            for
+              _ <- runDoobie(sql"""DELETE FROM user_admin_schools WHERE user_id = ${admin.userId.value}""".update.run)
+              result <- runDoobie(sql"""DELETE FROM user_roles_admin WHERE user_id = ${admin.userId.value}""".update.run)
+            yield result
+          case roop: Roop =>
+            for
+              _ <- runDoobie(sql"""DELETE FROM user_roop_schools WHERE user_id = ${roop.userId.value}""".update.run)
+              result <- runDoobie(sql"""DELETE FROM user_roles_roop WHERE user_id = ${roop.userId.value}""".update.run)
+            yield result
+          case _ =>
+            EitherT.leftT(RepositoryError.NotFound())
+        }
 
-      override def getRole[R <: Role](
+      override def getRoles(
         u: UserId
-      ): EitherT[F, RepositoryError, R] =
+      ): EitherT[F, RepositoryError, Set[Role]] =
         runDoobie(
-          sql"""
-            SELECT role_name FROM user_roles_catalog
-            WHERE role_id IN (
-              SELECT role_id FROM user_roles WHERE user_id = ${u.value}
-            )
-            LIMIT 1
-          """
-            .query[String]
-            .option
-            .flatMap {
-              case Some("Default") =>
-                Default(u).asInstanceOf[R].some.pure[ConnectionIO]
-              case Some("Student") =>
+          for
+            isStudent <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_students WHERE user_id = ${u.value})""".query[Boolean].unique
+            isModerator <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_moderator WHERE user_id = ${u.value})""".query[Boolean].unique
+            isCurator <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_curator WHERE user_id = ${u.value})""".query[Boolean].unique
+            isAdmin <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_admin WHERE user_id = ${u.value})""".query[Boolean].unique
+            isRoop <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_roop WHERE user_id = ${u.value})""".query[Boolean].unique
+            isMentor <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_mentor WHERE user_id = ${u.value})""".query[Boolean].unique
+            isTeacher <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_teacher WHERE user_id = ${u.value})""".query[Boolean].unique
+            roles <- for
+              students <- if isStudent then
                 sql"""
                   SELECT c.course_name, s.school_name, st.study_group
-                  FROM students st
+                  FROM user_roles_students st
                   JOIN user_student_courses_catalog c ON st.course_id = c.course_id
                   JOIN user_student_schools_catalog s ON st.school_id = s.school_id
                   WHERE st.user_id = ${u.value}
                 """
                   .query[(String, String, String)]
                   .option
-                  .map {
-                    case Some((courseName, schoolName, group)) =>
-                      Some(
-                        Student(
-                          u,
-                          Course.values.find(_.name == courseName).get,
-                          School.values.find(_.name == schoolName).get,
-                          StudentMeta(LimitedString.trust[0, 63](group))
-                        ).asInstanceOf[R]
-                      )
-                    case None => None
-                  }
-              case _ =>
-                Option.empty[R].pure[ConnectionIO]
-            }
-        ).flatMap {
-          case Some(role) => EitherT.rightT(role)
-          case None => EitherT.leftT(RepositoryError.NotFound())
-        }
+              else
+                None.pure[ConnectionIO]
+              moderators <- if isModerator then
+                sql"""
+                  SELECT s.school_id, s.school_name
+                  FROM user_moderator_schools ums
+                  JOIN user_student_schools_catalog s ON ums.school_id = s.school_id
+                  WHERE ums.user_id = ${u.value}
+                """
+                  .query[(Int, String)]
+                  .to[List]
+              else
+                List.empty[Tuple2[Int, String]].pure[ConnectionIO]
+              curators <- if isCurator then
+                sql"""
+                  SELECT s.school_id, s.school_name
+                  FROM user_curator_schools ucs
+                  JOIN user_student_schools_catalog s ON ucs.school_id = s.school_id
+                  WHERE ucs.user_id = ${u.value}
+                """
+                  .query[(Int, String)]
+                  .to[List]
+              else
+                List.empty[Tuple2[Int, String]].pure[ConnectionIO]
+              admins <- if isAdmin then
+                sql"""
+                  SELECT s.school_id, s.school_name
+                  FROM user_admin_schools uas
+                  JOIN user_student_schools_catalog s ON uas.school_id = s.school_id
+                  WHERE uas.user_id = ${u.value}
+                """
+                  .query[(Int, String)]
+                  .to[List]
+              else
+                List.empty[Tuple2[Int, String]].pure[ConnectionIO]
+              roops <- if isRoop then
+                sql"""
+                  SELECT s.school_id, s.school_name
+                  FROM user_roop_schools urs
+                  JOIN user_student_schools_catalog s ON urs.school_id = s.school_id
+                  WHERE urs.user_id = ${u.value}
+                """
+                  .query[(Int, String)]
+                  .to[List]
+              else
+                List.empty[Tuple2[Int, String]].pure[ConnectionIO]
+              mentorSchools <- if isMentor then
+                sql"""
+                  SELECT s.school_id, s.school_name
+                  FROM user_mentor_schools ums
+                  JOIN user_student_schools_catalog s ON ums.school_id = s.school_id
+                  WHERE ums.user_id = ${u.value}
+                """.query[(Int, String)].to[List]
+              else
+                List.empty[Tuple2[Int, String]].pure[ConnectionIO]
+              mentorProjects <- if isMentor then
+                sql"""
+                  SELECT project_id FROM user_mentor_projects
+                  WHERE user_id = ${u.value}
+                """.query[String].to[List]
+              else
+                List.empty[String].pure[ConnectionIO]
+              teacherSchools <- if isTeacher then
+                sql"""
+                  SELECT s.school_id, s.school_name
+                  FROM user_teacher_schools uts
+                  JOIN user_student_schools_catalog s ON uts.school_id = s.school_id
+                  WHERE uts.user_id = ${u.value}
+                """.query[(Int, String)].to[List]
+              else
+                List.empty[Tuple2[Int, String]].pure[ConnectionIO]
+              teacherProjects <- if isTeacher then
+                sql"""
+                  SELECT project_id FROM user_teacher_projects
+                  WHERE user_id = ${u.value}
+                """.query[String].to[List]
+              else
+                List.empty[String].pure[ConnectionIO]
+            yield Set.from(List(
+              students.map { case (courseName, schoolName, group) =>
+                Student(
+                  u,
+                  Course.values.find(_.name == courseName).get,
+                  School.values.find(_.name == schoolName).get,
+                  StudentMeta(LimitedString.trust[0, 63](group))
+                ).asInstanceOf[Role]
+              },
+              if isModerator then
+                Some(Moderator(
+                  u,
+                  moderators.map { case (_, name) =>
+                    School.values.find(_.name == name).get
+                  }.toSet
+                ).asInstanceOf[Role])
+              else None,
+              if isCurator then
+                Some(Curator(
+                  u,
+                  curators.map { case (_, name) =>
+                    School.values.find(_.name == name).get
+                  }.toSet
+                ).asInstanceOf[Role])
+              else None,
+              if isAdmin then
+                Some(Admin(
+                  u,
+                  admins.map { case (_, name) =>
+                    School.values.find(_.name == name).get
+                  }.toSet
+                ).asInstanceOf[Role])
+              else None,
+              if isRoop then
+                Some(Roop(
+                  u,
+                  roops.map { case (_, name) =>
+                    School.values.find(_.name == name).get
+                  }.toSet
+                ).asInstanceOf[Role])
+              else None,
+              if isMentor then
+                Some(Mentor(
+                  u,
+                  mentorSchools.map { case (_, name) =>
+                    School.values.find(_.name == name).get
+                  }.toSet,
+                  mentorProjects.map(s => ProjectId.unsafe(s)).toSet
+                ).asInstanceOf[Role])
+              else None,
+              if isTeacher then
+                Some(Teacher(
+                  u,
+                  teacherSchools.map { case (_, name) =>
+                    School.values.find(_.name == name).get
+                  }.toSet,
+                  teacherProjects.map(s => ProjectId.unsafe(s)).toSet
+                ).asInstanceOf[Role])
+              else None
+            ).flatten)
+          yield roles
+        )
 
       override def updateExcludedCapabilities(
         userId: UserId,
@@ -262,14 +579,26 @@ object UserDoobie:
         userId: UserId
       ): ConnectionIO[Set[UserCapability]] =
         for
-          roles <- sql"""
-            SELECT role_name FROM user_roles_catalog
-            WHERE role_id IN (
-              SELECT role_id FROM user_roles WHERE user_id = ${userId.value}
-            )
-          """.query[String].to[List]
+          isStudent <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_students WHERE user_id = ${userId.value})""".query[Boolean].unique
+          isModerator <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_moderator WHERE user_id = ${userId.value})""".query[Boolean].unique
+          isCurator <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_curator WHERE user_id = ${userId.value})""".query[Boolean].unique
+          isAdmin <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_admin WHERE user_id = ${userId.value})""".query[Boolean].unique
+          isRoop <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_roop WHERE user_id = ${userId.value})""".query[Boolean].unique
+          isMentor <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_mentor WHERE user_id = ${userId.value})""".query[Boolean].unique
+          isTeacher <- sql"""SELECT EXISTS(SELECT 1 FROM user_roles_teacher WHERE user_id = ${userId.value})""".query[Boolean].unique
           excluded <- getExcludedCapabilities(userId)
-        yield combineCapabilities(roles, excluded)
+          roles = List(
+            if isStudent then "Student" else "",
+            if isModerator then "Moderator" else "",
+            if isCurator then "Curator" else "",
+            if isAdmin then "Admin" else "",
+            if isRoop then "Roop" else "",
+            if isMentor then "Mentor" else "",
+            if isTeacher then "Teacher" else ""
+          ).filter(_.nonEmpty)
+          hasNoRoles = roles.isEmpty
+          rolesWithDefault = if hasNoRoles then List("Default") else roles
+        yield combineCapabilities(rolesWithDefault, excluded)
 
       private def getExcludedCapabilities(
         userId: UserId
@@ -298,18 +627,17 @@ object UserDoobie:
       override def getStudent(userId: UserId): EitherT[F, RepositoryError, Option[Student]] =
         runDoobie(
           sql"""
-      SELECT c.course_name, s.school_name, st.study_group
-      FROM students st
-      JOIN user_student_courses_catalog c ON st.course_id = c.course_id
-      JOIN user_student_schools_catalog s ON st.school_id = s.school_id
-      WHERE st.user_id = ${userId.value}
-         """
+            SELECT c.course_name, s.school_name, st.study_group
+            FROM user_roles_students st
+            JOIN user_student_courses_catalog c ON st.course_id = c.course_id
+            JOIN user_student_schools_catalog s ON st.school_id = s.school_id
+            WHERE st.user_id = ${userId.value}
+          """
             .query[(String, String, String)]
             .option
             .map {
               case Some((courseName, schoolName, group)) =>
                 Some(
-                  // TODO маппер?
                   Student(
                     userId,
                     Course.values.find(_.name == courseName).get,
@@ -320,15 +648,4 @@ object UserDoobie:
               case None => None
             }
         )
-
-      override def getUserRoles(userId: UserId): EitherT[F, RepositoryError, Set[RoleName]] = runDoobie(
-        sql"""
-      SELECT c.role_name 
-      FROM user_roles_catalog c
-      JOIN user_roles ur ON c.role_id = ur.role_id
-      WHERE ur.user_id = ${userId.value}
-           """
-          .query[RoleName]
-          .to[Set]
-      )
     }

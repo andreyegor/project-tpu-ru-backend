@@ -15,7 +15,6 @@ import ru.tpu.project.core.algebra.repository.SessionRepository
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
-import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 object UpdateUserDataJob:
@@ -75,7 +74,6 @@ object UpdateUserDataJob:
       _ <- userRepo.createOrUpdate(
         DtoUserUpdate.fromApiUserData(apiUserData)
       ).leftWiden[AppError]
-      _ <- apiStudentData.fold(userRepo.deleteRole[Student](apiUserData.userId).leftWiden[AppError])(a => userRepo.createOrUpdateRole[Student](Student.fromApiStudentData(apiUserData.userId, a)).leftWiden[AppError])
 
       newLongTermSession = OauthLongTermSession.fromShortTerm(shortTermSession, userId)(tokenEncryptor)
       _ <- oauthSessionRepo.create(newLongTermSession).leftWiden[AppError]

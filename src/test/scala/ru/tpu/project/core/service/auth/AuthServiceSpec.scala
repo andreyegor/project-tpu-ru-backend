@@ -30,7 +30,6 @@ import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.RoleName
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
@@ -121,11 +120,11 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def createOrUpdateRole[R <: ru.tpu.project.core.domain.user.roles.Role](role: ru.tpu.project.core.domain.user.roles.Role): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
-    override def deleteRole[R <: ru.tpu.project.core.domain.user.roles.Role](userId: UserId): EitherT[IO, RepositoryError, Int] =
+    override def deleteRole(r: ru.tpu.project.core.domain.user.roles.Role): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(0)
-
-    override def getRole[R <: ru.tpu.project.core.domain.user.roles.Role](u: UserId): EitherT[IO, RepositoryError, R] =
-      EitherT.leftT(RepositoryError.NotFound())
+      
+    override def getRoles(u: UserId): EitherT[IO, RepositoryError, Set[ru.tpu.project.core.domain.user.roles.Role]] =
+      EitherT.pure(Set.empty)
 
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
@@ -134,8 +133,6 @@ class AuthServiceSpec extends CatsEffectSuite:
       EitherT.pure(List())
 
     override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.pure(None)
-
-    override def getUserRoles(userId: UserId): EitherT[IO, RepositoryError, Set[RoleName]] = EitherT.pure(Set.empty)
 
   def mockSessionRepositorySuccess: SessionRepository[IO] = new SessionRepository[IO]:
     override def create(session: Session): EitherT[IO, RepositoryError, Int] =

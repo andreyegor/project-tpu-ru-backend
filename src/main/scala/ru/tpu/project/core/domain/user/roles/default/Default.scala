@@ -1,16 +1,20 @@
 package ru.tpu.project.core.domain.user.roles.default
 
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto._
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles._
 
 case class Default(
   userId: UserId
-) extends Role:
-  val capabilities = Default.capabilities
+) extends Role
 
-object Default extends Role:
+object Default extends RoleObject:
   val capabilities: Set[UserCapability] = Set(
     UserCapability.CanUpdateEmailByApi,
     UserCapability.CanUpdateFullNameByApi,
     UserCapability.CanUpdateProfileDescription
   )
+  given Encoder[Default] = deriveEncoder
+  given Decoder[Default] = deriveDecoder
