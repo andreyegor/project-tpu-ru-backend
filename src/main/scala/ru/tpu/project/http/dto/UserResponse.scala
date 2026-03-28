@@ -8,13 +8,12 @@ import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.UserCapability
-
 // DTO для ответа клиенту, содержит основную информацию о пользователе.
 case class UserResponse(
   userId: UserId,
   profilePicture: Option[LimitedString[0, 2047]],
   capabilities: Set[UserCapability],
-  roles: Set[Role],
+  roles: Map[String, Role],
   meta: UserMeta
 )
 object UserResponse:
@@ -25,6 +24,6 @@ object UserResponse:
       userId = user.userId,
       profilePicture = user.profilePicture,
       capabilities = user.capabilities,
-      roles = user.roles,
+      roles = user.roles.map(r => (r.getClass.getSimpleName -> r)).toMap,
       meta = user.meta
     )

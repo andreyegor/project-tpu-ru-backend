@@ -42,41 +42,37 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
       override def create(session: OauthLongTermSession) =
-        EitherT.rightT { oauthCreated = Some(session); 1 }
+        EitherT.fromEither[IO](Right({ oauthCreated = Some(session); 1 }): Either[ru.tpu.project.core.domain.error.RepositoryError, Int])
 
-      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.rightT(None)
+      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[ru.tpu.project.core.domain.error.RepositoryError, Option[OauthLongTermSession]])
 
       override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) =
-        EitherT.rightT(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now))))
+        EitherT.fromEither[IO](Right(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now)))): Either[ru.tpu.project.core.domain.error.RepositoryError, List[(UserId, OauthLongTermSession)]])
 
-      override def findLastByUserId(userId: UserId) = EitherT.rightT(None)
+      override def findLastByUserId(userId: UserId) = EitherT.fromEither[IO](Right(None): Either[ru.tpu.project.core.domain.error.RepositoryError, Option[OauthLongTermSession]])
     }
 
     val fakeUserRepo = new UserRepository[IO] {
-      override def createOrUpdate(u: DtoUserUpdate) = EitherT.rightT { updated = true; 1 }
-      override def find(u: UserId) = EitherT.rightT(None)
-      override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
-      override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT { roleCreated = true; 1 }
-      override def deleteRole(r: Role) = EitherT.rightT(1)
-      override def getRoles(u: UserId) = EitherT.rightT(Set.empty)
-      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
-      override def findAllUserIds = EitherT.rightT(List.empty)
-      override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.rightT(None)
+      override def createOrUpdate(u: DtoUserUpdate) = EitherT.fromEither[IO](Right({ updated = true; 1 }): Either[RepositoryError, Int])
+      override def find(u: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.user.User]])
+      override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right({ roleCreated = true; 1 }): Either[RepositoryError, Int])
+      override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
     }
 
     val revoked = scala.collection.mutable.ListBuffer.empty[UserId]
     val fakeSessionRepo = new SessionRepository[IO] {
-      override def create(session: ru.tpu.project.core.domain.session.Session) = EitherT.rightT(1)
-      override def findAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.rightT(None)
-      override def revokeAll(user: UserId) = EitherT.rightT { revoked += user; 1 }
+      override def create(session: ru.tpu.project.core.domain.session.Session) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.session.Session]])
+      override def revokeAll(user: UserId) = EitherT.fromEither[IO](Right({ revoked += user; 1 }): Either[RepositoryError, Int])
     }
 
     val fakeUniApi = new UniversityApi[IO] {
       override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
-      override def refresh(session: OauthLongTermSession) = EitherT.rightT(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now))
-      override def logout(session: OauthShortTermSession) = EitherT.rightT(())
-      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(userId, Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B")))
-      override def getStudentData(session: OauthShortTermSession) = EitherT.rightT(Some(ApiStudentData(Course.First, School.ISHE, LimitedString.trust[0, 63]("G1"))))
+      override def refresh(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now)): Either[ru.tpu.project.core.domain.error.ClientError, OauthShortTermSession])
+      override def logout(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(()): Either[ru.tpu.project.core.domain.error.ClientError, Unit])
+      override def getUserData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(ApiUserData(userId, Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B"))): Either[ru.tpu.project.core.domain.error.ClientError, ApiUserData])
+      override def getStudentData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(Some(ApiStudentData(Course.First, School.ISHE, LimitedString.trust[0, 63]("G1")))): Either[ru.tpu.project.core.domain.error.ClientError, Option[ApiStudentData]])
     }
 
     val tokenEncryptor = new TokenEncryptor {
@@ -99,39 +95,33 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     val userId = UserId(999)
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
-      override def create(session: OauthLongTermSession) = EitherT.rightT(1)
-      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.rightT(None)
-      override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) =
-        EitherT.rightT(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now))))
-      override def findLastByUserId(userId: UserId) = EitherT.rightT(None)
+      override def create(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
+      override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) = EitherT.fromEither[IO](Right(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now)))): Either[RepositoryError, List[(UserId, OauthLongTermSession)]])
+      override def findLastByUserId(userId: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
     }
 
     val fakeUserRepo = new UserRepository[IO] {
-      override def createOrUpdate(u: DtoUserUpdate) = EitherT.rightT(1)
-      override def find(u: UserId) = EitherT.rightT(None)
-      override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
-      override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT(1)
-      override def deleteRole(r: Role) = EitherT.rightT(1)
-
-      override def getRoles(u: UserId) = EitherT.rightT(Set.empty)
-      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
-      override def findAllUserIds = EitherT.rightT(List.empty)
-      override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.rightT(None)
+      override def createOrUpdate(u: DtoUserUpdate) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def find(u: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.user.User]])
+      override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
     }
 
     val revoked = scala.collection.mutable.ListBuffer.empty[UserId]
     val fakeSessionRepo = new SessionRepository[IO] {
-      override def create(session: ru.tpu.project.core.domain.session.Session) = EitherT.rightT(1)
-      override def findAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.rightT(None)
-      override def revokeAll(user: UserId) = EitherT.rightT { revoked += user; 1 }
+      override def create(session: ru.tpu.project.core.domain.session.Session) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.session.Session]])
+      override def revokeAll(user: UserId) = EitherT.fromEither[IO](Right({ revoked += user; 1 }): Either[RepositoryError, Int])
     }
 
     val fakeUniApi = new UniversityApi[IO] {
       override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
       override def refresh(session: OauthLongTermSession) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
-      override def logout(session: OauthShortTermSession) = EitherT.rightT(())
-      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(userId, Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B")))
-      override def getStudentData(session: OauthShortTermSession) = EitherT.rightT(None)
+      override def logout(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(()): Either[ru.tpu.project.core.domain.error.ClientError, Unit])
+      override def getUserData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(ApiUserData(userId, Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B"))): Either[ru.tpu.project.core.domain.error.ClientError, ApiUserData])
+      override def getStudentData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(None): Either[ru.tpu.project.core.domain.error.ClientError, Option[ApiStudentData]])
     }
 
     val tokenEncryptor = new TokenEncryptor {
@@ -151,38 +141,33 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     val userId = UserId(888)
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
-      override def create(session: OauthLongTermSession) = EitherT.rightT(1)
-      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.rightT(None)
-      override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) =
-        EitherT.rightT(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now))))
-      override def findLastByUserId(userId: UserId) = EitherT.rightT(None)
+      override def create(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
+      override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) = EitherT.fromEither[IO](Right(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now)))): Either[RepositoryError, List[(UserId, OauthLongTermSession)]])
+      override def findLastByUserId(userId: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
     }
 
     val fakeUserRepo = new UserRepository[IO] {
-      override def createOrUpdate(u: DtoUserUpdate) = EitherT.rightT(1)
-      override def find(u: UserId) = EitherT.rightT(None)
-      override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
-      override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT(1)
-      override def deleteRole(r: Role) = EitherT.rightT(1)
-      override def getRoles(u: UserId) = EitherT.rightT(Set.empty[Role])
-      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
-      override def findAllUserIds = EitherT.rightT(List.empty)
-      override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.rightT(None)
+      override def createOrUpdate(u: DtoUserUpdate) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def find(u: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.user.User]])
+      override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
     }
 
     val revoked = scala.collection.mutable.ListBuffer.empty[UserId]
     val fakeSessionRepo = new SessionRepository[IO] {
-      override def create(session: ru.tpu.project.core.domain.session.Session) = EitherT.rightT(1)
-      override def findAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.rightT(None)
-      override def revokeAll(user: UserId) = EitherT.rightT { revoked += user; 1 }
+      override def create(session: ru.tpu.project.core.domain.session.Session) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.session.Session]])
+      override def revokeAll(user: UserId) = EitherT.fromEither[IO](Right({ revoked += user; 1 }): Either[RepositoryError, Int])
     }
 
     val fakeUniApi = new UniversityApi[IO] {
       override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
-      override def refresh(session: OauthLongTermSession) = EitherT.rightT(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now))
-      override def logout(session: OauthShortTermSession) = EitherT.rightT(())
+      override def refresh(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now)): Either[ru.tpu.project.core.domain.error.ClientError, OauthShortTermSession])
+      override def logout(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(()): Either[ru.tpu.project.core.domain.error.ClientError, Unit])
       override def getUserData(session: OauthShortTermSession) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.BadRequest("getUserData failed"))
-      override def getStudentData(session: OauthShortTermSession) = EitherT.rightT(None)
+      override def getStudentData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(None): Either[ru.tpu.project.core.domain.error.ClientError, Option[ApiStudentData]])
     }
 
     val tokenEncryptor = new TokenEncryptor {
@@ -202,38 +187,32 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     val userId = UserId(777)
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
-      override def create(session: OauthLongTermSession) = EitherT.rightT(1)
-      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.rightT(None)
-      override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) =
-        EitherT.rightT(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now))))
-      override def findLastByUserId(userId: UserId) = EitherT.rightT(None)
+      override def create(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
+      override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) = EitherT.fromEither[IO](Right(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now)))): Either[RepositoryError, List[(UserId, OauthLongTermSession)]])
+      override def findLastByUserId(userId: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
     }
 
     val fakeUserRepo = new UserRepository[IO] {
-      override def createOrUpdate(u: DtoUserUpdate) = EitherT.rightT(1)
-      override def find(u: UserId) = EitherT.rightT(None)
-      override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
-      override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT(1)
-      override def deleteRole(r: Role) = EitherT.rightT(1)
-
-      override def getRoles(u: UserId) = EitherT.rightT(Set.empty[Role])
-      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
-      override def findAllUserIds = EitherT.rightT(List.empty)
-      override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.rightT(None)
+      override def createOrUpdate(u: DtoUserUpdate) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def find(u: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.user.User]])
+      override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
     }
 
     val revoked = scala.collection.mutable.ListBuffer.empty[UserId]
     val fakeSessionRepo = new SessionRepository[IO] {
-      override def create(session: ru.tpu.project.core.domain.session.Session) = EitherT.rightT(1)
-      override def findAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.rightT(None)
-      override def revokeAll(user: UserId) = EitherT.rightT { revoked += user; 1 }
+      override def create(session: ru.tpu.project.core.domain.session.Session) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.session.Session]])
+      override def revokeAll(user: UserId) = EitherT.fromEither[IO](Right({ revoked += user; 1 }): Either[RepositoryError, Int])
     }
 
     val fakeUniApi = new UniversityApi[IO] {
       override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
-      override def refresh(session: OauthLongTermSession) = EitherT.rightT(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now))
-      override def logout(session: OauthShortTermSession) = EitherT.rightT(())
-      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(userId, Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B")))
+      override def refresh(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now)): Either[ru.tpu.project.core.domain.error.ClientError, OauthShortTermSession])
+      override def logout(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(()): Either[ru.tpu.project.core.domain.error.ClientError, Unit])
+      override def getUserData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(ApiUserData(userId, Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B"))): Either[ru.tpu.project.core.domain.error.ClientError, ApiUserData])
       override def getStudentData(session: OauthShortTermSession) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.BadRequest("getStudentData failed"))
     }
 
@@ -257,38 +236,33 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     var updated = false
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
-      override def create(session: OauthLongTermSession) = EitherT.rightT(1)
-      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.rightT(None)
-      override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) =
-        EitherT.rightT(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now))))
-      override def findLastByUserId(userId: UserId) = EitherT.rightT(None)
+      override def create(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
+      override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) = EitherT.fromEither[IO](Right(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now)))): Either[RepositoryError, List[(UserId, OauthLongTermSession)]])
+      override def findLastByUserId(userId: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
 
     }
 
     val fakeUserRepo = new UserRepository[IO] {
-      override def createOrUpdate(u: DtoUserUpdate) = EitherT.rightT { updated = true; 1 }
-      override def find(u: UserId) = EitherT.rightT(None)
-      override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
-      override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT(1)
-      override def deleteRole(r: Role) = EitherT.rightT { roleDeleted = true; 1 }
-      override def getRoles(u: UserId) = EitherT.rightT(Set.empty)
-      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
-      override def findAllUserIds = EitherT.rightT(List.empty)
-      override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.rightT(None)
+      override def createOrUpdate(u: DtoUserUpdate) = EitherT.fromEither[IO](Right({ updated = true; 1 }): Either[RepositoryError, Int])
+      override def find(u: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.user.User]])
+      override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def deleteRole(r: Role) = EitherT.fromEither[IO](Right({ roleDeleted = true; 1 }): Either[RepositoryError, Int])
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
     }
 
     val fakeSessionRepo = new SessionRepository[IO] {
-      override def create(session: ru.tpu.project.core.domain.session.Session) = EitherT.rightT(1)
-      override def findAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.rightT(None)
-      override def revokeAll(user: UserId) = EitherT.rightT(1)
+      override def create(session: ru.tpu.project.core.domain.session.Session) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.session.Session]])
+      override def revokeAll(user: UserId) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
     }
 
     val fakeUniApi = new UniversityApi[IO] {
       override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
-      override def refresh(session: OauthLongTermSession) = EitherT.rightT(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now))
-      override def logout(session: OauthShortTermSession) = EitherT.rightT(())
-      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(userId, Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B")))
-      override def getStudentData(session: OauthShortTermSession) = EitherT.rightT(None)
+      override def refresh(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now)): Either[ru.tpu.project.core.domain.error.ClientError, OauthShortTermSession])
+      override def logout(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(()): Either[ru.tpu.project.core.domain.error.ClientError, Unit])
+      override def getUserData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(ApiUserData(userId, Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B"))): Either[ru.tpu.project.core.domain.error.ClientError, ApiUserData])
+      override def getStudentData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(None): Either[ru.tpu.project.core.domain.error.ClientError, Option[ApiStudentData]])
     }
 
     val tokenEncryptor = new TokenEncryptor {
@@ -308,37 +282,34 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     val now = Instant.now()
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
-      override def create(session: OauthLongTermSession) = EitherT.rightT(1)
-      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.rightT(None)
-      override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) = EitherT.rightT(List.empty)
-      override def findLastByUserId(userId: UserId) = EitherT.rightT(None)
+      override def create(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
+      override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) = EitherT.fromEither[IO](Right(List.empty): Either[RepositoryError, List[(UserId, OauthLongTermSession)]])
+      override def findLastByUserId(userId: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
     }
 
     val fakeUserRepo = new UserRepository[IO] {
-      override def createOrUpdate(u: DtoUserUpdate) = EitherT.rightT(1)
-      override def find(u: UserId) = EitherT.rightT(None)
-      override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
-      override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT(1)
-      override def deleteRole(r: Role) = EitherT.rightT(1)
+      override def createOrUpdate(u: DtoUserUpdate) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def find(u: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.user.User]])
+      
+      override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
 
-      override def getRoles(u: UserId) = EitherT.rightT(Set.empty)
-      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
-      override def findAllUserIds = EitherT.rightT(List.empty)
-      override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.rightT(None)
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
     }
 
     val fakeSessionRepo = new SessionRepository[IO] {
-      override def create(session: ru.tpu.project.core.domain.session.Session) = EitherT.rightT(1)
-      override def findAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.rightT(None)
-      override def revokeAll(user: UserId) = EitherT.rightT(1)
+      override def create(session: ru.tpu.project.core.domain.session.Session) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.session.Session]])
+      override def revokeAll(user: UserId) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
     }
 
     val fakeUniApi = new UniversityApi[IO] {
       override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
-      override def refresh(session: OauthLongTermSession) = EitherT.rightT(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now))
-      override def logout(session: OauthShortTermSession) = EitherT.rightT(())
-      override def getUserData(session: OauthShortTermSession) = EitherT.rightT(ApiUserData(UserId(1), Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B")))
-      override def getStudentData(session: OauthShortTermSession) = EitherT.rightT(None)
+      override def refresh(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now)): Either[ru.tpu.project.core.domain.error.ClientError, OauthShortTermSession])
+      override def logout(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(()): Either[ru.tpu.project.core.domain.error.ClientError, Unit])
+      override def getUserData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(ApiUserData(UserId(1), Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B"))): Either[ru.tpu.project.core.domain.error.ClientError, ApiUserData])
+      override def getStudentData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(None): Either[ru.tpu.project.core.domain.error.ClientError, Option[ApiStudentData]])
     }
 
     val tokenEncryptor = new TokenEncryptor {

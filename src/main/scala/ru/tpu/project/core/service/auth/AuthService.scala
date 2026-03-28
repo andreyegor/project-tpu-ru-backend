@@ -18,6 +18,7 @@ import ru.tpu.project.core.domain.session._
 import ru.tpu.project.core.domain.uniapi.oauth._
 import ru.tpu.project.core.domain.user.roles.student._
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+import ru.tpu.project.core.domain.user.roles.default.Default
 
 trait AuthService[F[_]]:
   def login(
@@ -67,6 +68,7 @@ object AuthService:
             userRepo
               .createOrUpdate(DtoUserUpdate.fromApiUserData(userData))
               .leftMap(identity) >>
+              userRepo.createOrUpdateRole(Default(userData.userId)) >>
               (if !studentData.isEmpty then
                  userRepo
                    .createOrUpdateRole(
@@ -75,6 +77,7 @@ object AuthService:
                    )
                    .leftMap(identity)
                else EitherT.pure(0))
+            
         }
         accessToken <- EitherT.liftF(
           tokensBuilder.buildAccessToken(userData.userId)

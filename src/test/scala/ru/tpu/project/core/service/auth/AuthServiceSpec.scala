@@ -33,7 +33,6 @@ import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
-import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 class AuthServiceSpec extends CatsEffectSuite:
@@ -111,9 +110,6 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def find(userId: UserId): EitherT[IO, RepositoryError, Option[User]] =
       EitherT.pure(None) // Новый пользователь
 
-    override def find(userIds: Set[UserId]): EitherT[IO, RepositoryError, Set[User]] =
-      EitherT.pure(Set())
-
     override def createOrUpdate(dto: DtoUserUpdate): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
@@ -122,17 +118,9 @@ class AuthServiceSpec extends CatsEffectSuite:
 
     override def deleteRole(r: ru.tpu.project.core.domain.user.roles.Role): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(0)
-      
-    override def getRoles(u: UserId): EitherT[IO, RepositoryError, Set[ru.tpu.project.core.domain.user.roles.Role]] =
-      EitherT.pure(Set.empty)
 
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
-
-    override def findAllUserIds: EitherT[IO, RepositoryError, List[UserId]] =
-      EitherT.pure(List())
-
-    override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.pure(None)
 
   def mockSessionRepositorySuccess: SessionRepository[IO] = new SessionRepository[IO]:
     override def create(session: Session): EitherT[IO, RepositoryError, Int] =

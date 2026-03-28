@@ -9,7 +9,6 @@ enum UserCapability:
   case CanUpdateFullNameByApi
   case CanUpdateProfileDescription
   // Student
-  case CanReadStudentData
   case CanApplyOnProjectRoles
 
 object UserCapability:

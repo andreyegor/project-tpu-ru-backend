@@ -17,7 +17,6 @@ case class Student(
 
 object Student extends RoleObject:
   override val capabilities: Set[UserCapability] = Set(
-    UserCapability.CanReadStudentData,
     UserCapability.CanApplyOnProjectRoles
   )
   def fromApiStudentData(

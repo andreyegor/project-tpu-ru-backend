@@ -3,7 +3,6 @@ package ru.tpu.project.core.service.user
 import cats.data.EitherT
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
-
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -22,14 +21,6 @@ object UserService:
 
           user <- EitherT.fromOption[F](
             userOpt,
-            RepositoryError.NotFound("User not found"): AppError
+            RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError
           )
-
-          studentOptEither <- EitherT.right[AppError](
-            userRepo.getStudent(userId).value
-          )
-          updatedUser = studentOptEither match {
-            case Right(Some(student)) => user.copy(roles = user.roles + student)
-            case _ => user
-          }
-        } yield UserResponse.fromUser(updatedUser)
+        } yield UserResponse.fromUser(user)
