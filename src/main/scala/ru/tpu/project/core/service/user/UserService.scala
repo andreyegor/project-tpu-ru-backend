@@ -4,7 +4,7 @@ import cats.data.EitherT
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
 import ru.tpu.project.core.algebra.repository.UserRepository
-import ru.tpu.project.core.domain.common.strings.{LimitedString, SafeString}
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.{AppError, RepositoryError}
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.RoleName
@@ -55,11 +55,11 @@ object UserService:
 
           updateDto = DtoUserUpdate(
             userID = userId,
-            email = Option(user.email),
+            email = None,
             meta = Some(DtoUserUpdateMeta(
-              firstName = Option(LimitedString.trust[1,128](user.meta.firstName.value)),
-              lastName = Option(LimitedString.trust[1,128](user.meta.lastName.value)),
-              // Если пришел None - старое значение из базы.
+              firstName = None,
+              lastName = None,
+
               bio = updateReq.bio.orElse(Option(SafeString.trust[0,512](user.meta.bio.value))),
               skills = updateReq.skills.orElse(Option(SafeString.trust[0,256](user.meta.skills.value))),
               experience = updateReq.experience.orElse(Option(SafeString.trust[0,256](user.meta.experience.value)))
