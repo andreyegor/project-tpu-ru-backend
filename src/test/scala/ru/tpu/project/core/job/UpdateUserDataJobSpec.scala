@@ -253,7 +253,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     val now = Instant.now()
     val userId = UserId(555)
 
-    val roleDeleted = false
+    var roleDeleted = false
     var updated = false
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
@@ -270,7 +270,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def find(u: UserId) = EitherT.rightT(None)
       override def find(u: Set[UserId]) = EitherT.rightT(Set.empty)
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.rightT(1)
-      override def deleteRole(r: Role) = EitherT.rightT(1)
+      override def deleteRole(r: Role) = EitherT.rightT { roleDeleted = true; 1 }
       override def getRoles(u: UserId) = EitherT.rightT(Set.empty)
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.rightT(1)
       override def findAllUserIds = EitherT.rightT(List.empty)
