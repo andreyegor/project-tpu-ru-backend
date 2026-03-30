@@ -16,9 +16,9 @@ import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.SecurityError.NotValid
 import ru.tpu.project.core.domain.session._
 import ru.tpu.project.core.domain.uniapi.oauth._
+import ru.tpu.project.core.domain.user.roles.default.Default
 import ru.tpu.project.core.domain.user.roles.student._
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
-import ru.tpu.project.core.domain.user.roles.default.Default
 
 trait AuthService[F[_]]:
   def login(
@@ -77,7 +77,7 @@ object AuthService:
                    )
                    .leftMap(identity)
                else EitherT.pure(0))
-            
+
         }
         accessToken <- EitherT.liftF(
           tokensBuilder.buildAccessToken(userData.userId)

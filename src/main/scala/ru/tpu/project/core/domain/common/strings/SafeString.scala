@@ -2,6 +2,7 @@ package ru.tpu.project.core.domain.common.strings
 
 import io.circe.Decoder
 import io.circe.Encoder
+
 import ru.tpu.project.core.domain.error.ValidationError
 
 opaque type SafeString[Min <: Int, Max <: Int] = LimitedString[Min, Max]
@@ -42,7 +43,7 @@ object SafeString:
     )"""
   private val profanityPattern = profanityPatternStr.stripMargin.replaceAll("\\s+", "").r
 
-  private inline def check[Min <: Int & Singleton, Max <: Int & Singleton](
+  inline private def check[Min <: Int & Singleton, Max <: Int & Singleton](
     l: LimitedString[Min, Max]
   ): Either[ValidationError, SafeString[Min, Max]] =
     profanityPattern.findFirstIn(l.value) match {

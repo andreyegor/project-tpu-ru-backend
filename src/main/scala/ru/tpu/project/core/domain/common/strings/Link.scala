@@ -2,9 +2,9 @@ package ru.tpu.project.core.domain.common.strings
 
 import io.circe.Decoder
 import io.circe.Encoder
-import ru.tpu.project.core.domain.error.ValidationError
-
 import scala.util.matching.Regex
+
+import ru.tpu.project.core.domain.error.ValidationError
 
 opaque type Link = LimitedString[8, 2047]
 

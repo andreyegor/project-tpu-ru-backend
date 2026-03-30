@@ -2,6 +2,7 @@ package ru.tpu.project.http.dto
 
 import io.circe.Encoder
 import io.circe.generic.semiauto._
+
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId

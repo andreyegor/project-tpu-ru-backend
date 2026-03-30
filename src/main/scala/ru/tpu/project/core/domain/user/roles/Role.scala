@@ -3,6 +3,7 @@ package ru.tpu.project.core.domain.user.roles
 import cats.syntax.functor.toFunctorOps
 import io.circe.Decoder
 import io.circe.Encoder
+
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.roles.curator.Curator

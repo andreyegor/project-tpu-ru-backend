@@ -284,7 +284,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     val fakeUserRepo = new UserRepository[IO] {
       override def createOrUpdate(u: DtoUserUpdate) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def find(u: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.user.User]])
-      
+
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
 

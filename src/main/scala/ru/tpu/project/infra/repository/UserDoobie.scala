@@ -1,7 +1,5 @@
 package ru.tpu.project.infra.repository
 
-import scala.reflect.ClassTag
-
 import cats.data.EitherT
 import cats.effect.Async
 import cats.syntax.all._
@@ -9,6 +7,7 @@ import doobie._
 import doobie.implicits._
 import doobie.postgres.implicits._
 import doobie.util.meta.Meta
+import scala.reflect.ClassTag
 
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
@@ -19,16 +18,16 @@ import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.user._
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.roles.admin.Admin
+import ru.tpu.project.core.domain.user.roles.curator.Curator
 import ru.tpu.project.core.domain.user.roles.default.Default
+import ru.tpu.project.core.domain.user.roles.mentor.Mentor
+import ru.tpu.project.core.domain.user.roles.moderator.Moderator
+import ru.tpu.project.core.domain.user.roles.roop.Roop
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
-import ru.tpu.project.core.domain.user.roles.moderator.Moderator
-import ru.tpu.project.core.domain.user.roles.curator.Curator
-import ru.tpu.project.core.domain.user.roles.admin.Admin
-import ru.tpu.project.core.domain.user.roles.roop.Roop
-import ru.tpu.project.core.domain.user.roles.mentor.Mentor
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
@@ -39,15 +38,15 @@ object UserDoobie:
   ): Set[UserCapability] =
     roleNames.foldLeft(Set.empty[UserCapability]) { case (acc, roleName) =>
       val roleCapabilities = roleName.toLowerCase match {
-        case "default"   => Default.capabilities
-        case "student"   => Student.capabilities
-        case "Mentor"    => Mentor.capabilities
-        case "Teacher"   => Teacher.capabilities
+        case "default" => Default.capabilities
+        case "student" => Student.capabilities
+        case "Mentor" => Mentor.capabilities
+        case "Teacher" => Teacher.capabilities
         case "Moderator" => Moderator.capabilities
-        case "Curator"   => Curator.capabilities
-        case "Admin"     => Admin.capabilities
-        case "Roop"      => Roop.capabilities
-        case _            => Set.empty
+        case "Curator" => Curator.capabilities
+        case "Admin" => Admin.capabilities
+        case "Roop" => Roop.capabilities
+        case _ => Set.empty
       }
       acc ++ roleCapabilities
     } -- excluded
@@ -65,7 +64,7 @@ object UserDoobie:
         val bio = u.meta.flatMap(_.bio).map(_.value)
         val skills = u.meta.flatMap(_.skills).map(_.value)
         val experience = u.meta.flatMap(_.experience).map(_.value)
-        
+
         runDoobie(
           sql"""
             INSERT INTO users (
@@ -111,24 +110,24 @@ object UserDoobie:
                     JOIN user_roles_catalog urc ON ur.role_id = urc.role_id
                     WHERE ur.user_id = $userId
                   """.query[String].to[List]
-                  
+
                   roles <- buildRoles(userId, roleNames)
                 } yield {
                   // Не очень мне по душе это конечно, но затаскивать капабилити полностью в бд тоже не хочу
                   val excludedSet = excludedCaps
-                    .flatMap(cap => 
+                    .flatMap(cap =>
                       try Some(UserCapability.valueOf(cap))
                       catch { case _: Exception => None }
                     )
                     .toSet
-                  
+
                   val capabilities = combineCapabilities(roleNames, excludedSet)
-                  
+
                   val emailResult = Email.from(email).fold(
                     _ => Email.from("a@b.c").toOption.get,
                     identity
                   )
-                  val profilePictureResult = profilePic.flatMap(pic => 
+                  val profilePictureResult = profilePic.flatMap(pic =>
                     LimitedString.from[0, 2047](pic).toOption
                   )
                   val firstNameResult = LimitedString.from[1, 255](firstName).fold(
@@ -151,7 +150,7 @@ object UserDoobie:
                     _ => SafeString.trust[0, 255](""),
                     identity
                   )
-                  
+
                   val user = User(
                     userId = UserId(userId),
                     email = emailResult,
@@ -180,7 +179,7 @@ object UserDoobie:
               VALUES (${r.userId.value}, $roleId)
               ON CONFLICT (user_id, role_id) DO NOTHING
             """.update.run
-            
+
             result <- handleRoleSpecificData(r, roleId)
           } yield result
         )
@@ -421,36 +420,36 @@ object UserDoobie:
                 course = course,
                 school = school,
                 meta = StudentMeta(groupStr)
-              ) : Role
+              ): Role
 
             case "Teacher" =>
               val schools = schoolsByRole.getOrElse("Teacher", Nil).flatMap(name => School.values.find(_.name == name)).toSet
               val projects = projectsByRole.getOrElse("Teacher", Nil).map(ProjectId.unsafe).toSet
-              Teacher(userId = UserId(userId), schools = schools, projects = projects) : Role
+              Teacher(userId = UserId(userId), schools = schools, projects = projects): Role
 
             case "Mentor" =>
               val schools = schoolsByRole.getOrElse("Mentor", Nil).flatMap(name => School.values.find(_.name == name)).toSet
               val projects = projectsByRole.getOrElse("Mentor", Nil).map(ProjectId.unsafe).toSet
-              Mentor(userId = UserId(userId), schools = schools, projects = projects) : Role
+              Mentor(userId = UserId(userId), schools = schools, projects = projects): Role
 
             case "Admin" =>
               val schools = schoolsByRole.getOrElse("Admin", Nil).flatMap(name => School.values.find(_.name == name)).toSet
-              Admin(userId = UserId(userId), schools = schools) : Role
+              Admin(userId = UserId(userId), schools = schools): Role
 
             case "Curator" =>
               val schools = schoolsByRole.getOrElse("Curator", Nil).flatMap(name => School.values.find(_.name == name)).toSet
-              Curator(userId = UserId(userId), schools = schools) : Role
+              Curator(userId = UserId(userId), schools = schools): Role
 
             case "Moderator" =>
               val schools = schoolsByRole.getOrElse("Moderator", Nil).flatMap(name => School.values.find(_.name == name)).toSet
-              Moderator(userId = UserId(userId), schools = schools) : Role
+              Moderator(userId = UserId(userId), schools = schools): Role
 
             case "Roop" =>
               val schools = schoolsByRole.getOrElse("Roop", Nil).flatMap(name => School.values.find(_.name == name)).toSet
-              Roop(userId = UserId(userId), schools = schools) : Role
+              Roop(userId = UserId(userId), schools = schools): Role
 
             case "Default" =>
-              Default(userId = UserId(userId)) : Role
+              Default(userId = UserId(userId)): Role
           }
 
           roles.toSet
