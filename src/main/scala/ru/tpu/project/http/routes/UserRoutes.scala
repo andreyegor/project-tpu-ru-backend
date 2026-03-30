@@ -1,11 +1,13 @@
 package ru.tpu.project.http.routes
 
 import cats.effect.Concurrent
-import org.http4s.*
-import org.http4s.circe.CirceEntityEncoder.*
+import org.http4s._
+import org.http4s.circe.CirceEntityEncoder._
 import org.http4s.dsl.Http4sDsl
+
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.http.AppHttpHandler.{decodeAndHandle, handleAppError}
+import ru.tpu.project.core.http.AppHttpHandler.decodeAndHandle
+import ru.tpu.project.core.http.AppHttpHandler.handleAppError
 import ru.tpu.project.core.service.user.UserService
 import ru.tpu.project.http.dto.UpdateProfileMetaRequest
 
@@ -21,7 +23,7 @@ object UserRoutes:
           userService.getUserProfile(userId).map(userResp => Ok(userResp))
         )
 
-      case req@PATCH -> Root / "users" / "me" / "profile" as userId =>
+      case req @ PATCH -> Root / "users" / "me" / "profile" as userId =>
 
         req.req.decodeAndHandle[UpdateProfileMetaRequest] { updateReq =>
 
@@ -31,8 +33,6 @@ object UserRoutes:
         }
 
     }
-
-
 
   def public[F[_]: Concurrent](userService: UserService[F]): HttpRoutes[F] =
     val dsl = new Http4sDsl[F] {}

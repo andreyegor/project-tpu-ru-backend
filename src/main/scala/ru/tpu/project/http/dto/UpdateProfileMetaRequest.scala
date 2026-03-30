@@ -2,6 +2,7 @@ package ru.tpu.project.http.dto
 
 import io.circe.Decoder
 import io.circe.generic.semiauto.deriveDecoder
+
 import ru.tpu.project.core.domain.common.strings.SafeString
 
 case class UpdateProfileMetaRequest(

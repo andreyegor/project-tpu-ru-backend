@@ -3,6 +3,7 @@ package ru.tpu.project.core.service.user
 import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
