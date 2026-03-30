@@ -12,6 +12,7 @@ val Argon2JvmVersion = "2.12"
 val JwtVersion = "11.0.2"
 val FlywayVersion = "11.10.5"
 val PostgresqlVersion = "42.7.7"
+val JnanoidVersion = "2.0.0"
 
 inThisBuild(
   List(
@@ -48,7 +49,8 @@ lazy val root = (project in file("."))
       "org.fusesource.jansi" % "jansi" % JansiVersion,
       "org.flywaydb" % "flyway-core" % FlywayVersion,
       "org.flywaydb" % "flyway-database-postgresql" % FlywayVersion,
-      "org.postgresql" % "postgresql" % PostgresqlVersion
+      "org.postgresql" % "postgresql" % PostgresqlVersion,
+      "com.aventrix.jnanoid" % "jnanoid" % JnanoidVersion
     ),
     testFrameworks += new TestFramework("munit.Framework"),
     javaOptions += "-Dfile.encoding=UTF-8"

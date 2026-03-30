@@ -12,7 +12,6 @@ import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
 import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.RoleName
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
@@ -30,6 +29,7 @@ class UserServiceSpec extends CatsEffectSuite:
     email = Email.unsafe("student@tpu.ru"),
     profilePicture = Option(LimitedString.unsafe[0, 2047]("https://example.com/pic11.jpg")), // Если profilePicture должен выглядеть так
     capabilities = Set.empty, // TODO добавить capabilities для тестов?
+    roles = Set.empty[Role],
     meta = UserMeta(
       firstName = LimitedString.unsafe[1, 255]("Иван"),
       lastName = LimitedString.unsafe[1, 255]("Иванов"),
@@ -50,23 +50,14 @@ class UserServiceSpec extends CatsEffectSuite:
   trait BaseMockUserRepository extends UserRepository[IO]:
     override def createOrUpdate(u: DtoUserUpdate): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
     override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] = EitherT.pure(None)
-    override def find(u: Set[UserId]): EitherT[IO, RepositoryError, Set[User]] = EitherT.pure(Set.empty)
     override def createOrUpdateRole[R <: Role](r: Role): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
-    override def deleteRole[R <: Role](u: UserId): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
-    override def getRole[R <: Role](u: UserId): EitherT[IO, RepositoryError, R] = EitherT.leftT(RepositoryError.NotFound())
+    override def deleteRole(r: Role): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
-    override def findAllUserIds: EitherT[IO, RepositoryError, List[UserId]] = EitherT.pure(List.empty)
-    override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.pure(None)
-    override def getUserRoles(userId: UserId): EitherT[IO, RepositoryError, Set[RoleName]] = EitherT.pure(Set.empty)
 
   test("getUserProfile should return full data for Student") {
     val repoMock = new BaseMockUserRepository:
       override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        EitherT.pure(Some(mockUser))
-      override def getUserRoles(userId: UserId): EitherT[IO, RepositoryError, Set[RoleName]] =
-        EitherT.pure(Set(RoleName.Student, RoleName.Default))
-      override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] =
-        EitherT.pure(Some(mockStudent))
+        EitherT.pure(Some(mockUser.copy(roles = Set(mockStudent))))
 
     val userService = UserService.impl[IO](repoMock)
 
@@ -75,9 +66,9 @@ class UserServiceSpec extends CatsEffectSuite:
     result match
       case Right(response) =>
         assertEquals(response.userId, mockUserId)
-        assertEquals(response.roles.contains(RoleName.Student), true)
-        assert(response.student.isDefined)
-        assertEquals(response.student.get.course, Course.First)
+        val studentRole = response.roles.values.collectFirst { case s: Student => s }
+        assert(studentRole.isDefined)
+        assertEquals(studentRole.get.course, Course.First)
       case Left(error) =>
         fail(s"Expected Right but got Left: $error")
   }
@@ -86,11 +77,6 @@ class UserServiceSpec extends CatsEffectSuite:
     val repoMock = new BaseMockUserRepository:
       override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
         EitherT.pure(Some(mockUser))
-      override def getUserRoles(userId: UserId): EitherT[IO, RepositoryError, Set[RoleName]] =
-        EitherT.pure(Set(RoleName.Default))
-
-      override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] =
-        EitherT.leftT(RepositoryError.NotFound("Этот метод не должен был вызываться!"))
 
     val userService = UserService.impl[IO](repoMock)
     val result = userService.getUserProfile(mockUserId).value.unsafeRunSync()
@@ -98,8 +84,8 @@ class UserServiceSpec extends CatsEffectSuite:
     result match
       case Right(response) =>
         assertEquals(response.userId, mockUserId)
-        assertEquals(response.roles.contains(RoleName.Student), false)
-        assertEquals(response.student, None) // У default поля быть не должно
+        val studentRole = response.roles.values.collectFirst { case s: Student => s }
+        assertEquals(studentRole, None)
       case Left(error) =>
         fail(s"Expected Right but got Left: $error")
   }

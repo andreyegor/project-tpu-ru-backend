@@ -30,11 +30,9 @@ import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.RoleName
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
-import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 class AuthServiceSpec extends CatsEffectSuite:
@@ -112,30 +110,17 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def find(userId: UserId): EitherT[IO, RepositoryError, Option[User]] =
       EitherT.pure(None) // Новый пользователь
 
-    override def find(userIds: Set[UserId]): EitherT[IO, RepositoryError, Set[User]] =
-      EitherT.pure(Set())
-
     override def createOrUpdate(dto: DtoUserUpdate): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
     override def createOrUpdateRole[R <: ru.tpu.project.core.domain.user.roles.Role](role: ru.tpu.project.core.domain.user.roles.Role): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
-    override def deleteRole[R <: ru.tpu.project.core.domain.user.roles.Role](userId: UserId): EitherT[IO, RepositoryError, Int] =
+    override def deleteRole(r: ru.tpu.project.core.domain.user.roles.Role): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(0)
-
-    override def getRole[R <: ru.tpu.project.core.domain.user.roles.Role](u: UserId): EitherT[IO, RepositoryError, R] =
-      EitherT.leftT(RepositoryError.NotFound())
 
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
-
-    override def findAllUserIds: EitherT[IO, RepositoryError, List[UserId]] =
-      EitherT.pure(List())
-
-    override def getStudent(u: UserId): EitherT[IO, RepositoryError, Option[Student]] = EitherT.pure(None)
-
-    override def getUserRoles(userId: UserId): EitherT[IO, RepositoryError, Set[RoleName]] = EitherT.pure(Set.empty)
 
   def mockSessionRepositorySuccess: SessionRepository[IO] = new SessionRepository[IO]:
     override def create(session: Session): EitherT[IO, RepositoryError, Int] =
@@ -159,9 +144,6 @@ class AuthServiceSpec extends CatsEffectSuite:
   def mockOauthSessionRepositorySuccess: OauthSessionRepository[IO] = new OauthSessionRepository[IO]:
     override def create(session: OauthLongTermSession): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
-
-    override def findLastActiveAndRevoke(hash: SessionRefreshTokenHash): EitherT[IO, RepositoryError, Option[OauthLongTermSession]] =
-      EitherT.pure(None)
 
     override def findNewestOlderThanAndRevoke(days: Long, now: java.time.Instant): EitherT[IO, RepositoryError, List[(UserId, OauthLongTermSession)]] =
       EitherT.pure(List())
