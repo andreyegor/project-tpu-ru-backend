@@ -14,7 +14,6 @@ import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.user._
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.UserCapability
@@ -30,6 +29,7 @@ import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+import ru.tpu.project.core.domain.user.roles.Control
 
 object UserDoobie:
   private[repository] def combineCapabilities(
@@ -249,57 +249,7 @@ object UserDoobie:
               """.update.run
             } yield result
 
-          case teacher: Teacher =>
-            for {
-              _ <- deleteRoleSchools(r.userId, roleId)
-              _ <- deleteRoleProjects(r.userId, roleId)
-              _ <- teacher.schools.toList.traverse { school =>
-                for {
-                  schoolId <- sql"""
-                    SELECT school_id FROM schools_catalog WHERE school_name = ${school.name}
-                  """.query[Int].unique
-                  _ <- sql"""
-                    INSERT INTO user_roles_schools (user_id, role_id, school_id)
-                    VALUES (${r.userId.value}, $roleId, $schoolId)
-                    ON CONFLICT (user_id, role_id, school_id) DO NOTHING
-                  """.update.run
-                } yield ()
-              }
-              result <- teacher.projects.toList.traverse { project =>
-                sql"""
-                  INSERT INTO user_roles_projects (user_id, role_id, project_id)
-                  VALUES (${r.userId.value}, $roleId, ${project.value})
-                  ON CONFLICT (user_id, role_id, project_id) DO NOTHING
-                """.update.run
-              }.map(_.sum)
-            } yield result
-
-          case mentor: Mentor =>
-            for {
-              _ <- deleteRoleSchools(r.userId, roleId)
-              _ <- deleteRoleProjects(r.userId, roleId)
-              _ <- mentor.schools.toList.traverse { school =>
-                for {
-                  schoolId <- sql"""
-                    SELECT school_id FROM schools_catalog WHERE school_name = ${school.name}
-                  """.query[Int].unique
-                  _ <- sql"""
-                    INSERT INTO user_roles_schools (user_id, role_id, school_id)
-                    VALUES (${r.userId.value}, $roleId, $schoolId)
-                    ON CONFLICT (user_id, role_id, school_id) DO NOTHING
-                  """.update.run
-                } yield ()
-              }
-              result <- mentor.projects.toList.traverse { project =>
-                sql"""
-                  INSERT INTO user_roles_projects (user_id, role_id, project_id)
-                  VALUES (${r.userId.value}, $roleId, ${project.value})
-                  ON CONFLICT (user_id, role_id, project_id) DO NOTHING
-                """.update.run
-              }.map(_.sum)
-            } yield result
-
-          case admin: Admin =>
+          case admin: Control =>
             for {
               _ <- deleteRoleSchools(r.userId, roleId)
               result <- admin.schools.toList.traverse { school =>
@@ -312,58 +262,7 @@ object UserDoobie:
                     VALUES (${r.userId.value}, $roleId, $schoolId)
                     ON CONFLICT (user_id, role_id, school_id) DO NOTHING
                   """.update.run
-                } yield 1
-              }
-            } yield result.sum
-
-          case curator: Curator =>
-            for {
-              _ <- deleteRoleSchools(r.userId, roleId)
-              result <- curator.schools.toList.traverse { school =>
-                for {
-                  schoolId <- sql"""
-                    SELECT school_id FROM schools_catalog WHERE school_name = ${school.name}
-                  """.query[Int].unique
-                  _ <- sql"""
-                    INSERT INTO user_roles_schools (user_id, role_id, school_id)
-                    VALUES (${r.userId.value}, $roleId, $schoolId)
-                    ON CONFLICT (user_id, role_id, school_id) DO NOTHING
-                  """.update.run
-                } yield 1
-              }
-            } yield result.sum
-
-          case moderator: Moderator =>
-            for {
-              _ <- deleteRoleSchools(r.userId, roleId)
-              result <- moderator.schools.toList.traverse { school =>
-                for {
-                  schoolId <- sql"""
-                    SELECT school_id FROM schools_catalog WHERE school_name = ${school.name}
-                  """.query[Int].unique
-                  _ <- sql"""
-                    INSERT INTO user_roles_schools (user_id, role_id, school_id)
-                    VALUES (${r.userId.value}, $roleId, $schoolId)
-                    ON CONFLICT (user_id, role_id, school_id) DO NOTHING
-                  """.update.run
-                } yield 1
-              }
-            } yield result.sum
-
-          case roop: Roop =>
-            for {
-              _ <- deleteRoleSchools(r.userId, roleId)
-              result <- roop.schools.toList.traverse { school =>
-                for {
-                  schoolId <- sql"""
-                    SELECT school_id FROM schools_catalog WHERE school_name = ${school.name}
-                  """.query[Int].unique
-                  _ <- sql"""
-                    INSERT INTO user_roles_schools (user_id, role_id, school_id)
-                    VALUES (${r.userId.value}, $roleId, $schoolId)
-                    ON CONFLICT (user_id, role_id, school_id) DO NOTHING
-                  """.update.run
-                } yield 1
+                } yield 0
               }
             } yield result.sum
 
@@ -398,16 +297,8 @@ object UserDoobie:
             JOIN user_roles_catalog urc ON urs.role_id = urc.role_id
             WHERE urs.user_id = $userId
           """.query[(String, String)].to[List]
-
-          projectsRows <- sql"""
-            SELECT urc.role_name, urp.project_id
-            FROM user_roles_projects urp
-            JOIN user_roles_catalog urc ON urp.role_id = urc.role_id
-            WHERE urp.user_id = $userId
-          """.query[(String, String)].to[List]
         } yield {
           val schoolsByRole: Map[String, List[String]] = schoolsRows.groupBy(_._1).map { case (k, v) => k -> v.map(_._2) }
-          val projectsByRole: Map[String, List[String]] = projectsRows.groupBy(_._1).map { case (k, v) => k -> v.map(_._2) }
 
           val roles = roleNames.map {
             case "Student" =>
@@ -424,13 +315,11 @@ object UserDoobie:
 
             case "Teacher" =>
               val schools = schoolsByRole.getOrElse("Teacher", Nil).flatMap(name => School.values.find(_.name == name)).toSet
-              val projects = projectsByRole.getOrElse("Teacher", Nil).map(ProjectId.unsafe).toSet
-              Teacher(userId = UserId(userId), schools = schools, projects = projects): Role
+              Teacher(userId = UserId(userId), schools = schools): Role
 
             case "Mentor" =>
               val schools = schoolsByRole.getOrElse("Mentor", Nil).flatMap(name => School.values.find(_.name == name)).toSet
-              val projects = projectsByRole.getOrElse("Mentor", Nil).map(ProjectId.unsafe).toSet
-              Mentor(userId = UserId(userId), schools = schools, projects = projects): Role
+              Mentor(userId = UserId(userId), schools = schools): Role
 
             case "Admin" =>
               val schools = schoolsByRole.getOrElse("Admin", Nil).flatMap(name => School.values.find(_.name == name)).toSet
