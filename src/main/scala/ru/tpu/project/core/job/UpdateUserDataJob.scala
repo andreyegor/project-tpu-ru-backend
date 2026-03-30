@@ -75,7 +75,15 @@ object UpdateUserDataJob:
       _ <- userRepo.createOrUpdate(
         DtoUserUpdate.fromApiUserData(apiUserData)
       ).leftWiden[AppError]
-      _ <- apiStudentData.fold(userRepo.deleteRole[Student](apiUserData.userId).leftWiden[AppError])(a => userRepo.createOrUpdateRole[Student](Student.fromApiStudentData(apiUserData.userId, a)).leftWiden[AppError])
+
+      _ <- apiStudentData match {
+        case Some(studentData) =>
+          val studentRole = Student.fromApiStudentData(userId, studentData)
+          userRepo.createOrUpdateRole(studentRole).leftWiden[AppError]
+        case None =>
+          val studentRole = Student(userId, null, null, null)
+          userRepo.deleteRole(studentRole).leftWiden[AppError]
+      }
 
       newLongTermSession = OauthLongTermSession.fromShortTerm(shortTermSession, userId)(tokenEncryptor)
       _ <- oauthSessionRepo.create(newLongTermSession).leftWiden[AppError]

@@ -2,16 +2,10 @@ package ru.tpu.project.core.domain.common.strings
 
 import io.circe.Decoder
 import io.circe.Encoder
-import scala.annotation.publicInBinary
 
 import ru.tpu.project.core.domain.error.ValidationError
 
-final case class SafeString[Min <: Int, Max <: Int] @publicInBinary private (
-  limited: LimitedString[Min, Max]
-) {
-  def value: String = limited.toString
-  override def toString: String = value
-}
+opaque type SafeString[Min <: Int, Max <: Int] = LimitedString[Min, Max]
 
 object SafeString:
   // https://gist.github.com/imDaniX/8449f406
@@ -49,10 +43,10 @@ object SafeString:
     )"""
   private val profanityPattern = profanityPatternStr.stripMargin.replaceAll("\\s+", "").r
 
-  private def check[Min <: Int, Max <: Int](
-    s: LimitedString[Min, Max]
+  inline private def check[Min <: Int & Singleton, Max <: Int & Singleton](
+    l: LimitedString[Min, Max]
   ): Either[ValidationError, SafeString[Min, Max]] =
-    profanityPattern.findFirstIn(s.value) match {
+    profanityPattern.findFirstIn(l.value) match {
       case Some(word) =>
         Left(
           ValidationError.Invalid(
@@ -60,7 +54,7 @@ object SafeString:
             f"Inappropriate phrase found: ${word}"
           )
         )
-      case None => Right(new SafeString[Min, Max](s))
+      case None => Right(l)
     }
 
   inline def from[Min <: Int & Singleton, Max <: Int & Singleton](
@@ -80,7 +74,9 @@ object SafeString:
   def trust[Min <: Int & Singleton, Max <: Int & Singleton](
     s: String
   ): SafeString[Min, Max] =
-    new SafeString[Min, Max](LimitedString.trust[Min, Max](s))
+    LimitedString.trust[Min, Max](s)
+
+  extension [Min <: Int & Singleton, Max <: Int & Singleton](s: SafeString[Min, Max]) inline def value: String = s.asInstanceOf[String]
 
   inline given [Min <: Int & Singleton, Max <: Int & Singleton]: Encoder[SafeString[Min, Max]] =
     Encoder[String].contramap(_.value)

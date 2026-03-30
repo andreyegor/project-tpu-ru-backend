@@ -1,10 +1,26 @@
 package ru.tpu.project.core.domain.project
 
-import java.util.UUID
+import io.circe.Decoder
+import io.circe.Encoder
 
-case class ProjectId(
-  value: UUID,
-  verbose: Option[
-    String
-  ] // такой id имеют все текущие проекты, проирзводная из его названия. Завершённый проект освобождает красивый id
-)
+import ru.tpu.project.core.domain.common.id.NanoId
+
+opaque type ProjectId = NanoId
+
+object ProjectId:
+
+  def unsafe(s: String): ProjectId =
+    NanoId.unsafe(s)
+
+  def fromString(s: String): Option[ProjectId] =
+    NanoId.fromString(s)
+
+  def random: ProjectId =
+    NanoId.random
+
+  extension (id: ProjectId) def value: String = id.asInstanceOf[String]
+
+  given Decoder[ProjectId] =
+    Decoder.decodeString.map(ProjectId.unsafe)
+  given Encoder[ProjectId] =
+    Encoder.encodeString.contramap(_.value)
