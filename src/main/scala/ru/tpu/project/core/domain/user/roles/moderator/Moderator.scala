@@ -16,5 +16,6 @@ case class Moderator(
 
 object Moderator extends RoleObject:
   override val capabilities = Set()
+    override val managedAutomatically = false
   given Encoder[Moderator] = deriveEncoder
   given Decoder[Moderator] = deriveDecoder

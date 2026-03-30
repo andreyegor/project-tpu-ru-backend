@@ -16,6 +16,7 @@ case class Admin(
 
 object Admin extends RoleObject:
   override val capabilities = Set()
+    override val managedAutomatically = false
 
   given Encoder[Admin] = deriveEncoder
   given Decoder[Admin] = deriveDecoder

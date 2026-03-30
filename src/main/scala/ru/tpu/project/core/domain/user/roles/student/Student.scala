@@ -19,6 +19,7 @@ object Student extends RoleObject:
   override val capabilities: Set[UserCapability] = Set(
     UserCapability.CanApplyOnProjectRoles
   )
+  override val managedAutomatically = true
   def fromApiStudentData(
     userId: UserId,
     apiStudentData: ApiStudentData

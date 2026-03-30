@@ -17,5 +17,6 @@ object Default extends RoleObject:
     UserCapability.CanUpdateFullNameByApi,
     UserCapability.CanUpdateProfileDescription
   )
+  override val managedAutomatically = true
   given Encoder[Default] = deriveEncoder
   given Decoder[Default] = deriveDecoder

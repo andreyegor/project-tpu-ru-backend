@@ -16,5 +16,6 @@ case class Teacher(
 
 object Teacher extends RoleObject:
   override val capabilities = Set()
+  override val managedAutomatically = false
   given Encoder[Teacher] = deriveEncoder
   given Decoder[Teacher] = deriveDecoder

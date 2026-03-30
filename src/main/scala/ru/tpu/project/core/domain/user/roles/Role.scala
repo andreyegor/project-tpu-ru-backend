@@ -42,3 +42,4 @@ object Role:
 
 trait RoleObject:
   def capabilities: Set[UserCapability]
+  def managedAutomatically: Boolean

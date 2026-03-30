@@ -16,5 +16,6 @@ case class Mentor(
 
 object Mentor extends RoleObject:
   override val capabilities = Set()
+  override val managedAutomatically = false
   given Encoder[Mentor] = deriveEncoder
   given Decoder[Mentor] = deriveDecoder
