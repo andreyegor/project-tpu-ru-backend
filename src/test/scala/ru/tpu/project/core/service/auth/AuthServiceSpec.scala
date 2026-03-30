@@ -145,9 +145,6 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def create(session: OauthLongTermSession): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
-    override def findLastActiveAndRevoke(hash: SessionRefreshTokenHash): EitherT[IO, RepositoryError, Option[OauthLongTermSession]] =
-      EitherT.pure(None)
-
     override def findNewestOlderThanAndRevoke(days: Long, now: java.time.Instant): EitherT[IO, RepositoryError, List[(UserId, OauthLongTermSession)]] =
       EitherT.pure(List())
 

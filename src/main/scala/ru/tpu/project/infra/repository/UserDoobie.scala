@@ -74,7 +74,7 @@ object UserDoobie:
             VALUES (
               ${u.userID.value}, 
               COALESCE($email, ''),
-              CASE WHEN $profilePictureProvided THEN $profilePictureValue ELSE '' END,
+              CASE WHEN $profilePictureProvided THEN $profilePictureValue ELSE NULL END,
               COALESCE($firstName, ''),
               COALESCE($lastName, ''),
               COALESCE($bio, ''),
@@ -114,6 +114,7 @@ object UserDoobie:
                   
                   roles <- buildRoles(userId, roleNames)
                 } yield {
+                  // Не очень мне по душе это конечно, но затаскивать капабилити полностью в бд тоже не хочу
                   val excludedSet = excludedCaps
                     .flatMap(cap => 
                       try Some(UserCapability.valueOf(cap))

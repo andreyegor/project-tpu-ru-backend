@@ -1,7 +1,7 @@
 CREATE TABLE users(
     user_id INT PRIMARY KEY,
     email varchar(255) NOT NULL,
-    profile_picture VARCHAR(2048),
+    profile_picture VARCHAR(2047),
     first_name varchar(255) NOT NULL,
     last_name varchar(255) NOT NULL,
     bio varchar(511) NOT NULL,

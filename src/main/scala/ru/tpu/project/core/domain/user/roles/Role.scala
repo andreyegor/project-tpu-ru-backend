@@ -3,7 +3,6 @@ package ru.tpu.project.core.domain.user.roles
 import cats.syntax.functor.toFunctorOps
 import io.circe.Decoder
 import io.circe.Encoder
-import io.circe.Json
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.roles.curator.Curator
@@ -27,7 +26,6 @@ object Role:
     case curator: Curator => summon[Encoder[Curator]].apply(curator)
     case moderator: Moderator => summon[Encoder[Moderator]].apply(moderator)
     case roop: Roop => summon[Encoder[Roop]].apply(roop)
-    case other => Json.Null // fallback for unknown types
   }
 
   given Decoder[Role] = List(

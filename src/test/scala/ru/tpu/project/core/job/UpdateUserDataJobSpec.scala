@@ -44,8 +44,6 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def create(session: OauthLongTermSession) =
         EitherT.fromEither[IO](Right({ oauthCreated = Some(session); 1 }): Either[ru.tpu.project.core.domain.error.RepositoryError, Int])
 
-      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[ru.tpu.project.core.domain.error.RepositoryError, Option[OauthLongTermSession]])
-
       override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) =
         EitherT.fromEither[IO](Right(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now)))): Either[ru.tpu.project.core.domain.error.RepositoryError, List[(UserId, OauthLongTermSession)]])
 
@@ -96,7 +94,6 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
       override def create(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
-      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
       override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) = EitherT.fromEither[IO](Right(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now)))): Either[RepositoryError, List[(UserId, OauthLongTermSession)]])
       override def findLastByUserId(userId: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
     }
@@ -142,7 +139,6 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
       override def create(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
-      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
       override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) = EitherT.fromEither[IO](Right(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now)))): Either[RepositoryError, List[(UserId, OauthLongTermSession)]])
       override def findLastByUserId(userId: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
     }
@@ -188,7 +184,6 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
       override def create(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
-      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
       override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) = EitherT.fromEither[IO](Right(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now)))): Either[RepositoryError, List[(UserId, OauthLongTermSession)]])
       override def findLastByUserId(userId: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
     }
@@ -237,7 +232,6 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
       override def create(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
-      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
       override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) = EitherT.fromEither[IO](Right(List((userId, OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now)))): Either[RepositoryError, List[(UserId, OauthLongTermSession)]])
       override def findLastByUserId(userId: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
 
@@ -283,7 +277,6 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
 
     val fakeOauthSessionRepo = new OauthSessionRepository[IO] {
       override def create(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
-      override def findLastActiveAndRevoke(hash: ru.tpu.project.core.domain.session.SessionRefreshTokenHash) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
       override def findNewestOlderThanAndRevoke(days: Long, nowArg: Instant) = EitherT.fromEither[IO](Right(List.empty): Either[RepositoryError, List[(UserId, OauthLongTermSession)]])
       override def findLastByUserId(userId: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[OauthLongTermSession]])
     }

@@ -10,7 +10,6 @@ import java.time.Instant
 
 import ru.tpu.project.core.algebra.repository.OauthSessionRepository
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.session.SessionRefreshTokenHash
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.user.UserId
 
@@ -29,27 +28,6 @@ object OauthSessionsDoobie:
             ${session.expiresAt}, ${session.isRevoked}
             )
             """.update.run)
-
-      override def findLastActiveAndRevoke(
-        hash: SessionRefreshTokenHash
-      ): EitherT[F, RepositoryError, Option[OauthLongTermSession]] =
-        runDoobie(
-          sql"""
-            SELECT session_id, user_id, encrypted_token, issued_at, expires_at, is_revoked
-            FROM oauth_sessions
-            WHERE user_id = (
-              SELECT user_id FROM sessions
-              WHERE token_hash = ${hash.value} AND is_revoked = false
-              ORDER BY issued_at DESC
-              LIMIT 1
-            )
-            AND is_revoked = false
-            ORDER BY issued_at DESC
-            LIMIT 1
-          """
-            .query[OauthLongTermSession]
-            .option
-        )
 
       override def findNewestOlderThanAndRevoke(
         days: Long,
