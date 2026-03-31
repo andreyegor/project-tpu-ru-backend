@@ -54,7 +54,7 @@ class UserServiceSpec extends CatsEffectSuite:
     override def createOrUpdateRole[R <: Role](r: Role): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
     override def deleteRole(r: Role): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
-
+    override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] = EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
   test("getUserProfile should return full data for Student") {
     val repoMock = new BaseMockUserRepository:
       override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
@@ -186,4 +186,23 @@ class UserServiceSpec extends CatsEffectSuite:
     result match
       case Left(err: RepositoryError.NotFound) => assert(true)
       case _ => fail("Expected RepositoryError.NotFound")
+  }
+
+  test("updateProfileMeta should fail with MISSING_CAPABILITY if user lacks capability") {
+    val updateReq = UpdateProfileMetaRequest(bio = Some(SafeString.unsafe[0, 512]("Hack")))
+
+    val repoMock = new BaseMockUserRepository:
+      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
+        EitherT.pure(Some(mockUser))
+
+      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
+        EitherT.pure(Set.empty)
+
+      override def createOrUpdate(u: DtoUserUpdate): EitherT[IO, RepositoryError, Int] =
+        fail("Не должен пытаться сохранить, если нет прав!")
+
+    val userService = UserService.impl[IO](repoMock)
+    val result = userService.updateProfileMeta(mockUserId, updateReq).value.unsafeRunSync()
+
+    assert(result.isLeft)
   }

@@ -5,9 +5,7 @@ import cats.effect.Async
 import cats.syntax.all._
 import doobie._
 import doobie.implicits._
-import doobie.postgres.implicits._
-import doobie.util.meta.Meta
-import scala.reflect.ClassTag
+import doobie.postgres.implicits.*
 
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
@@ -32,6 +30,13 @@ import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 object UserDoobie:
+
+  private given Meta[List[UserCapability]] =
+    Meta[Array[String]]
+      .imap(_.toList.map(UserCapability.valueOf))(
+        _.map(_.toString).toArray
+      )
+
   private[repository] def combineCapabilities(
     roleNames: List[String],
     excluded: Set[UserCapability]
@@ -454,4 +459,27 @@ object UserDoobie:
 
           roles.toSet
         }
+
+      override def findCapabilities(u: UserId): EitherT[F, RepositoryError, Set[UserCapability]] = {
+        val query: ConnectionIO[Set[UserCapability]] = for {
+          roleNames <- sql"""
+      SELECT rc.role_name
+      FROM user_roles_catalog rc
+      JOIN user_roles ur ON rc.role_id = ur.role_id
+      WHERE ur.user_id = ${u.value}
+    """.query[String].to[List]
+
+          excludedOpt <- sql"""
+      SELECT excluded_capabilities
+      FROM users
+      WHERE user_id = ${u.value}
+    """.query[List[UserCapability]].option
+
+          // Если не найдены - пустой сет
+          excluded = excludedOpt.getOrElse(List.empty).toSet
+
+        } yield combineCapabilities(roleNames, excluded)
+
+        runDoobie(query)
+      }
     }

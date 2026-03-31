@@ -16,4 +16,5 @@ trait UserRepository[F[_]] {
     userId: UserId,
     excluded: Set[UserCapability]
   ): EitherT[F, RepositoryError, Int]
+  def findCapabilities(u: UserId): EitherT[F, RepositoryError, Set[UserCapability]]
 }
