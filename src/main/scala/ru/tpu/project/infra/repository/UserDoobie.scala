@@ -31,12 +31,6 @@ import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 object UserDoobie:
 
-  private given Meta[List[UserCapability]] =
-    Meta[Array[String]]
-      .imap(_.toList.map(UserCapability.valueOf))(
-        _.map(_.toString).toArray
-      )
-
   private[repository] def combineCapabilities(
     roleNames: List[String],
     excluded: Set[UserCapability]

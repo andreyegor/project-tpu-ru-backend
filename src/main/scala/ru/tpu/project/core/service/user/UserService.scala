@@ -55,7 +55,5 @@ object UserService:
             ))
           )
 
-          _ <- userRepo.createOrUpdate(updateDto).leftWiden[AppError].leftMap { err =>
-            err
-          }
+          _ <- userRepo.createOrUpdate(updateDto).leftWiden[AppError]
         } yield ()
