@@ -23,7 +23,7 @@ object UserRoutes:
           userService.getUserProfile(userId).map(userResp => Ok(userResp))
         )
 
-      case req@PATCH -> Root / "users" / "me" as userId =>
+      case req @ PATCH -> Root / "users" / "me" as userId =>
 
         req.req.decodeAndHandle[UpdateProfileMetaRequest] { updateReq =>
 
