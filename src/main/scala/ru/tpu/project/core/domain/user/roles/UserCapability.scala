@@ -1,8 +1,8 @@
 package ru.tpu.project.core.domain.user.roles
 
 import doobie.Meta
+import doobie.postgres.implicits._
 import io.circe.Encoder
-import doobie.postgres.implicits.*
 
 enum UserCapability:
   // User
