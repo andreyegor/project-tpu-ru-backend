@@ -1,6 +1,7 @@
 package ru.tpu.project.core.domain.user.roles
 
-//import io.circe.Decoder
+import doobie.Meta
+import doobie.postgres.implicits._
 import io.circe.Encoder
 
 enum UserCapability:
@@ -13,3 +14,9 @@ enum UserCapability:
 
 object UserCapability:
   given Encoder[UserCapability] = Encoder.encodeString.contramap[UserCapability](_.toString)
+
+  given Meta[List[UserCapability]] =
+    Meta[Array[String]]
+      .imap(_.toList.map(UserCapability.valueOf))(
+        _.map(_.toString).toArray
+      )

@@ -56,6 +56,8 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right({ roleCreated = true; 1 }): Either[RepositoryError, Int])
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
+        EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
     }
 
     val revoked = scala.collection.mutable.ListBuffer.empty[UserId]
@@ -104,6 +106,8 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
+        EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
     }
 
     val revoked = scala.collection.mutable.ListBuffer.empty[UserId]
@@ -149,6 +153,8 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
+        EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
     }
 
     val revoked = scala.collection.mutable.ListBuffer.empty[UserId]
@@ -194,6 +200,8 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
+        EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
     }
 
     val revoked = scala.collection.mutable.ListBuffer.empty[UserId]
@@ -243,6 +251,8 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right({ roleDeleted = true; 1 }): Either[RepositoryError, Int])
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
+        EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
     }
 
     val fakeSessionRepo = new SessionRepository[IO] {
@@ -289,6 +299,8 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
 
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
+        EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
     }
 
     val fakeSessionRepo = new SessionRepository[IO] {
