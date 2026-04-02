@@ -122,6 +122,9 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
+    override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
+      EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
+
   def mockSessionRepositorySuccess: SessionRepository[IO] = new SessionRepository[IO]:
     override def create(session: Session): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
