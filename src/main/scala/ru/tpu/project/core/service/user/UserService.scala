@@ -21,7 +21,7 @@ trait UserService[F[_]]:
   def getUserProfile(userId: UserId): EitherT[F, AppError, UserResponse]
   def updateProfileMeta(userId: UserId, updateReq: UpdateProfileMetaRequest): EitherT[F, AppError, Unit]
   def assignRole(adminId: UserId, targetId: UserId, roleNameStr: String, payload: RoleUpdatePayload): EitherT[F, AppError, Unit]
-
+  def revokeRole(adminId: UserId, targetId: UserId, roleNameStr: String): EitherT[F, AppError, Unit]
 object UserService:
   def impl[F[_]: Sync](userRepo: UserRepository[F]): UserService[F] =
     new UserService[F]:
@@ -34,6 +34,16 @@ object UserService:
             RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError
           )
         } yield user
+
+      private def ensureCanManageRoles(adminId: UserId): EitherT[F, AppError, Unit] =
+        for {
+          caps <- userRepo.findCapabilities(adminId).leftWiden[AppError]
+          _ <- EitherT.cond[F](
+            caps.contains(UserCapability.CanManageRoles),
+            (),
+            ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to manage roles"): AppError
+          )
+        } yield ()
 
       override def getUserProfile(userId: UserId): EitherT[F, AppError, UserResponse] =
         for {
@@ -66,25 +76,33 @@ object UserService:
           _ <- userRepo.createOrUpdate(updateDto).leftWiden[AppError]
         } yield ()
 
-      def assignRole(adminId: UserId, targetId: UserId, roleNameStr: String, payload: RoleUpdatePayload): EitherT[F, AppError, Unit] = {
+      override def assignRole(adminId: UserId, targetId: UserId, roleNameStr: String, payload: RoleUpdatePayload): EitherT[F, AppError, Unit] = {
         for {
-
           adminCaps <- userRepo.findCapabilities(adminId).leftWiden[AppError]
-          _ <- EitherT.cond[F](
-            adminCaps.contains(UserCapability.CanManageRoles),
-            (),
-            ValidationError.Invalid(
-              "INSUFFICIENT_PERMISSIONS",
-              "You do not have permission to manage roles"
-            ): AppError
-          )
+          _ <- ensureCanManageRoles(adminId)
+          _ <- ensureUserExists(targetId)
           newRole <- EitherT.fromEither[F](buildRoleInstance(targetId, roleNameStr, payload))
 
           _ <- userRepo.createOrUpdateRole(newRole).leftWiden[AppError]
         } yield ()
       }
 
+      override def revokeRole(adminId: UserId, targetId: UserId, roleNameStr: String): EitherT[F, AppError, Unit] = {
+        for {
+          _ <- ensureCanManageRoles(adminId)
+          _ <- ensureUserExists(targetId)
+          _ <- EitherT.cond[F](
+            !(adminId == targetId && roleNameStr.toLowerCase == "admin"),
+            (),
+            ValidationError.Invalid("ADMIN_SUICIDE", "You cannot revoke your own administrator capabilities"): AppError
+          )
+          payload = RoleUpdatePayload()
+          role <- EitherT.fromEither[F](buildRoleInstance(targetId, roleNameStr, payload))
 
+          _ <- userRepo.deleteRole(role).leftWiden[AppError]
+
+        } yield ()
+      }
 
       private def buildRoleInstance(targetId: UserId,
        roleNameStr: String,
@@ -117,6 +135,6 @@ object UserService:
             Right(Roop(targetId, payload.schools.getOrElse(Set.empty)))
 
           case _ =>
-            Left(ValidationError.Invalid("ROLE_NOT_FOUND", s"Роль '$roleNameStr' не найдена"))
+            Left(ValidationError.Invalid("ROLE_NOT_FOUND", s"Role '$roleNameStr' not found"))
         }
       }
