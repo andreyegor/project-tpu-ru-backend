@@ -3,43 +3,46 @@ package ru.tpu.project.core.service.user
 import cats.data.EitherT
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
-
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
-import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.error.ValidationError
-import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.UserCapability
-import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
-import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdateMeta
-import ru.tpu.project.http.dto.UpdateProfileMetaRequest
-import ru.tpu.project.http.dto.UserResponse
+import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
+import ru.tpu.project.core.domain.user.roles.admin.Admin
+import ru.tpu.project.core.domain.user.roles.curator.Curator
+import ru.tpu.project.core.domain.user.roles.mentor.Mentor
+import ru.tpu.project.core.domain.user.roles.moderator.Moderator
+import ru.tpu.project.core.domain.user.roles.roop.Roop
+import ru.tpu.project.core.domain.user.roles.teacher.Teacher
+import ru.tpu.project.core.domain.user.roles.{Role, UserCapability}
+import ru.tpu.project.core.domain.user.usecase.dto.{DtoUserUpdate, DtoUserUpdateMeta}
+import ru.tpu.project.core.domain.user.{User, UserId}
+import ru.tpu.project.http.dto.{RoleUpdatePayload, UpdateProfileMetaRequest, UserResponse}
 
 trait UserService[F[_]]:
   def getUserProfile(userId: UserId): EitherT[F, AppError, UserResponse]
   def updateProfileMeta(userId: UserId, updateReq: UpdateProfileMetaRequest): EitherT[F, AppError, Unit]
+  def assignRole(adminId: UserId, targetId: UserId, roleNameStr: String, payload: RoleUpdatePayload): EitherT[F, AppError, Unit]
 
 object UserService:
   def impl[F[_]: Sync](userRepo: UserRepository[F]): UserService[F] =
     new UserService[F]:
-      override def getUserProfile(userId: UserId): EitherT[F, AppError, UserResponse] =
+
+      private def ensureUserExists(userId: UserId): EitherT[F, AppError, User] =
         for {
           userOpt <- userRepo.find(userId).leftWiden[AppError]
-
           user <- EitherT.fromOption[F](
             userOpt,
             RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError
           )
+        } yield user
+
+      override def getUserProfile(userId: UserId): EitherT[F, AppError, UserResponse] =
+        for {
+          user <- ensureUserExists(userId)
         } yield UserResponse.fromUser(user)
 
       override def updateProfileMeta(userId: UserId, updateReq: UpdateProfileMetaRequest): EitherT[F, AppError, Unit] =
         for {
-          userOpt <- userRepo.find(userId).leftWiden[AppError]
-          user <- EitherT.fromOption[F](
-            userOpt,
-            RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError
-          )
+          user <- ensureUserExists(userId)
           capabilities <- userRepo.findCapabilities(userId).leftWiden[AppError]
           _ <- EitherT.cond[F](
             capabilities.contains(UserCapability.CanUpdateProfileDescription),
@@ -62,3 +65,58 @@ object UserService:
 
           _ <- userRepo.createOrUpdate(updateDto).leftWiden[AppError]
         } yield ()
+
+      def assignRole(adminId: UserId, targetId: UserId, roleNameStr: String, payload: RoleUpdatePayload): EitherT[F, AppError, Unit] = {
+        for {
+
+          adminCaps <- userRepo.findCapabilities(adminId).leftWiden[AppError]
+          _ <- EitherT.cond[F](
+            adminCaps.contains(UserCapability.CanManageRoles),
+            (),
+            ValidationError.Invalid(
+              "INSUFFICIENT_PERMISSIONS",
+              "You do not have permission to manage roles"
+            ): AppError
+          )
+          newRole <- EitherT.fromEither[F](buildRoleInstance(targetId, roleNameStr, payload))
+
+          _ <- userRepo.createOrUpdateRole(newRole).leftWiden[AppError]
+        } yield ()
+      }
+
+
+
+      private def buildRoleInstance(targetId: UserId,
+       roleNameStr: String,
+       payload: RoleUpdatePayload
+      ): Either[AppError, Role] = {
+
+        roleNameStr.toLowerCase match {
+          case "student" | "default" =>
+            Left(ValidationError.Invalid(
+              "AUTO_MANAGED",
+              s"Role '$roleNameStr' is managed automatically by the system and cannot be set manually"
+            ))
+
+          case "mentor" =>
+            Right(Mentor(targetId, payload.schools.getOrElse(Set.empty)))
+
+          case "teacher" =>
+            Right(Teacher(targetId, payload.schools.getOrElse(Set.empty)))
+
+          case "admin" =>
+            Right(Admin(targetId, payload.schools.getOrElse(Set.empty)))
+
+          case "moderator" =>
+            Right(Moderator(targetId, payload.schools.getOrElse(Set.empty)))
+
+          case "curator" =>
+            Right(Curator(targetId, payload.schools.getOrElse(Set.empty)))
+
+          case "roop" =>
+            Right(Roop(targetId, payload.schools.getOrElse(Set.empty)))
+
+          case _ =>
+            Left(ValidationError.Invalid("ROLE_NOT_FOUND", s"Роль '$roleNameStr' не найдена"))
+        }
+      }

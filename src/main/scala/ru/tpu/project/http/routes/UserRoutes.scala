@@ -1,15 +1,13 @@
 package ru.tpu.project.http.routes
 
 import cats.effect.Concurrent
-import org.http4s._
-import org.http4s.circe.CirceEntityEncoder._
+import org.http4s.*
+import org.http4s.circe.CirceEntityEncoder.*
 import org.http4s.dsl.Http4sDsl
-
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.http.AppHttpHandler.decodeAndHandle
-import ru.tpu.project.core.http.AppHttpHandler.handleAppError
+import ru.tpu.project.core.http.AppHttpHandler.{decodeAndHandle, handleAppError}
 import ru.tpu.project.core.service.user.UserService
-import ru.tpu.project.http.dto.UpdateProfileMetaRequest
+import ru.tpu.project.http.dto.{RoleUpdatePayload, UpdateProfileMetaRequest}
 
 object UserRoutes:
   def authed[F[_]: Concurrent](userService: UserService[F]): AuthedRoutes[UserId, F] =
@@ -32,6 +30,14 @@ object UserRoutes:
           }
         }
 
+      case req@PUT -> Root / "users" / IntVar(targetId) / "roles" / roleNameStr as adminId =>
+
+        req.req.decodeAndHandle[RoleUpdatePayload] { payload =>
+
+          userService.assignRole(adminId, UserId(targetId), roleNameStr, payload).map { _ =>
+            NoContent()
+          }
+        }
     }
 
   def public[F[_]: Concurrent](userService: UserService[F]): HttpRoutes[F] =
