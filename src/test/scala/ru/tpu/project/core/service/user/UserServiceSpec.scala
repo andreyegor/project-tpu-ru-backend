@@ -3,11 +3,13 @@ package ru.tpu.project.core.service.user
 import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
-import ru.tpu.project.core.domain.error.{RepositoryError, ValidationError}
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
@@ -18,7 +20,8 @@ import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
-import ru.tpu.project.http.dto.{RoleUpdatePayload, UpdateProfileMetaRequest}
+import ru.tpu.project.http.dto.RoleUpdatePayload
+import ru.tpu.project.http.dto.UpdateProfileMetaRequest
 
 class UserServiceSpec extends CatsEffectSuite:
 

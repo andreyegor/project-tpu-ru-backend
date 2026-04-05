@@ -2,7 +2,8 @@ package ru.tpu.project.core.domain.user.roles.admin
 
 import io.circe.Decoder
 import io.circe.Encoder
-import io.circe.generic.semiauto.*
+import io.circe.generic.semiauto._
+
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Control
 import ru.tpu.project.core.domain.user.roles.RoleObject
@@ -18,7 +19,7 @@ object Admin extends RoleObject:
   override val capabilities = Set(
     CanManageRoles
   )
-    override val managedAutomatically = false
+  override val managedAutomatically = false
 
   given Encoder[Admin] = deriveEncoder
   given Decoder[Admin] = deriveDecoder

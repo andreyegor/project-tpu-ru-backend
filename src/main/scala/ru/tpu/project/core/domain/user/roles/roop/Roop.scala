@@ -16,6 +16,6 @@ case class Roop(
 
 object Roop extends RoleObject:
   override val capabilities = Set()
-    override val managedAutomatically = false
+  override val managedAutomatically = false
   given Encoder[Roop] = deriveEncoder
   given Decoder[Roop] = deriveDecoder
