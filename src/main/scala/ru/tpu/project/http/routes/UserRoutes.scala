@@ -38,6 +38,11 @@ object UserRoutes:
             NoContent()
           }
         }
+
+      case DELETE -> Root / "users" / IntVar(targetId) / "roles" / roleNameStr as adminId =>
+        handleAppError(
+          userService.revokeRole(adminId, UserId(targetId), roleNameStr).map(_ => NoContent())
+        )
     }
 
   def public[F[_]: Concurrent](userService: UserService[F]): HttpRoutes[F] =
