@@ -12,7 +12,7 @@ import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.user.*
-import ru.tpu.project.core.domain.user.roles.{Control, Role, RoleName, UserCapability}
+import ru.tpu.project.core.domain.user.roles.{Control, Role, UserCapability}
 import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.roles.curator.Curator
 import ru.tpu.project.core.domain.user.roles.default.Default

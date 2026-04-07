@@ -5,7 +5,6 @@ import cats.effect.IO
 import munit.CatsEffectSuite
 
 import java.time.Instant
-
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
@@ -30,7 +29,7 @@ import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.roles.{RoleName, UserCapability}
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
@@ -118,6 +117,8 @@ class AuthServiceSpec extends CatsEffectSuite:
 
     override def deleteRole(r: ru.tpu.project.core.domain.user.roles.Role): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(0)
+
+    override def deleteRoleByName(userId: UserId, roleName: RoleName): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
 
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)

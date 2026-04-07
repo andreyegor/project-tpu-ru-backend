@@ -5,6 +5,7 @@ import io.circe.Decoder
 import org.http4s.*
 import org.http4s.circe.CirceEntityEncoder.*
 import org.http4s.dsl.Http4sDsl
+import ru.tpu.project.http.dto.given
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.RoleName
 import ru.tpu.project.core.http.AppHttpHandler.{decodeAndHandle, handleAppError}
