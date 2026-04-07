@@ -2,20 +2,17 @@ package ru.tpu.project.infra.repository
 
 import cats.data.EitherT
 import cats.effect.Async
-import cats.syntax.all._
-import doobie._
-import doobie.implicits._
-import doobie.postgres.implicits._
-
+import cats.syntax.all.*
+import doobie.*
+import doobie.implicits.*
+import doobie.postgres.implicits.*
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.user._
-import ru.tpu.project.core.domain.user.roles.Control
-import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.*
+import ru.tpu.project.core.domain.user.roles.{Control, Role, RoleName, UserCapability}
 import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.roles.curator.Curator
 import ru.tpu.project.core.domain.user.roles.default.Default
@@ -27,6 +24,7 @@ import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
+import ru.tpu.project.core.domain.user.roles.RoleName
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 object UserDoobie:
@@ -201,6 +199,40 @@ object UserDoobie:
             """.update.run
           } yield result
         )
+
+      override def deleteRoleByName(userId: UserId, roleName: RoleName): EitherT[F, RepositoryError, Int] = {
+        val query: ConnectionIO[Int] = for {
+          roleIdOpt <- sql"""
+            SELECT role_id FROM user_roles_catalog WHERE role_name = ${roleName.name}
+          """.query[Int].option
+
+          result <- roleIdOpt match {
+            case Some(roleId) =>
+              for {
+                _ <- deleteRoleSchools(userId, roleId)
+                _ <- deleteRoleProjects(userId, roleId)
+
+                _ <- if (roleName == RoleName.Student) {
+                  sql"DELETE FROM user_student_details WHERE user_id = ${userId.value}".update.run
+                } else {
+                  0.pure[ConnectionIO]
+                }
+
+                deletedCount <- sql"""
+                  DELETE FROM user_roles
+                  WHERE user_id = ${userId.value} AND role_id = $roleId
+                """.update.run
+
+              } yield deletedCount
+
+            // Роли нет в каталоге -> 0 удаленных строк
+            case None =>
+              0.pure[ConnectionIO]
+          }
+        } yield result
+
+        runDoobie(query)
+      }
 
       override def updateExcludedCapabilities(
         userId: UserId,

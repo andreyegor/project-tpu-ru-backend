@@ -1,11 +1,9 @@
 package ru.tpu.project.core.algebra.repository
 import cats.data.EitherT
-
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.user._
-import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.UserCapability
-import ru.tpu.project.core.domain.user.usecase.dto._
+import ru.tpu.project.core.domain.user.*
+import ru.tpu.project.core.domain.user.roles.{Role, RoleName, UserCapability}
+import ru.tpu.project.core.domain.user.usecase.dto.*
 
 trait UserRepository[F[_]] {
   def createOrUpdate(u: DtoUserUpdate): EitherT[F, RepositoryError, Int]
@@ -17,4 +15,6 @@ trait UserRepository[F[_]] {
     excluded: Set[UserCapability]
   ): EitherT[F, RepositoryError, Int]
   def findCapabilities(u: UserId): EitherT[F, RepositoryError, Set[UserCapability]]
+  def deleteRoleByName(userId: UserId, roleName: RoleName): EitherT[F, RepositoryError, Int]
+
 }
