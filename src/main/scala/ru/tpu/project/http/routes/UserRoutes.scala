@@ -1,16 +1,16 @@
 package ru.tpu.project.http.routes
 
 import cats.effect.Concurrent
-import org.http4s._
-import org.http4s.circe.CirceEntityEncoder._
+import io.circe.Decoder
+import org.http4s.*
+import org.http4s.circe.CirceEntityEncoder.*
 import org.http4s.dsl.Http4sDsl
-
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.http.AppHttpHandler.decodeAndHandle
-import ru.tpu.project.core.http.AppHttpHandler.handleAppError
+import ru.tpu.project.core.domain.user.roles.RoleName
+import ru.tpu.project.core.http.AppHttpHandler.{decodeAndHandle, handleAppError}
 import ru.tpu.project.core.service.user.UserService
-import ru.tpu.project.http.dto.RoleUpdatePayload
-import ru.tpu.project.http.dto.UpdateProfileMetaRequest
+import ru.tpu.project.http.dto.RoleUpdatePayload.{EmptyPayload, SchoolsPayload, StudentDataPayload}
+import ru.tpu.project.http.dto.*
 
 object UserRoutes:
   def authed[F[_]: Concurrent](userService: UserService[F]): AuthedRoutes[UserId, F] =
@@ -34,18 +34,39 @@ object UserRoutes:
         }
 
       case req @ PUT -> Root / "users" / IntVar(targetId) / "roles" / roleNameStr as adminId =>
+        RoleName.fromString(roleNameStr) match {
+          case None => BadRequest("Unknown role")
+          case Some(roleName) =>
 
-        req.req.decodeAndHandle[RoleUpdatePayload] { payload =>
+            def process[T <: RoleUpdatePayload : Decoder]: F[Response[F]] = {
+              req.req.decodeAndHandle[T] { (payload: T) =>
+                userService.assignRole(adminId, UserId(targetId), roleName, payload).map(_ => NoContent())
+              }
+            }
 
-          userService.assignRole(adminId, UserId(targetId), roleNameStr, payload).map { _ =>
-            NoContent()
-          }
+            roleName match {
+              case RoleName.Admin | RoleName.Curator | RoleName.Mentor |
+                   RoleName.Moderator | RoleName.Roop | RoleName.Teacher =>
+                process[SchoolsPayload]
+
+              case RoleName.Student =>
+                process[StudentDataPayload]
+
+              case RoleName.Default =>
+                process[EmptyPayload]
+            }
         }
 
       case DELETE -> Root / "users" / IntVar(targetId) / "roles" / roleNameStr as adminId =>
-        handleAppError(
-          userService.revokeRole(adminId, UserId(targetId), roleNameStr).map(_ => NoContent())
-        )
+        RoleName.fromString(roleNameStr) match {
+          case None =>
+            BadRequest("Unknown role")
+
+          case Some(roleName) =>
+            handleAppError(
+              userService.revokeRole(adminId, UserId(targetId), roleName).map(_ => NoContent())
+            )
+        }
     }
 
   def public[F[_]: Concurrent](userService: UserService[F]): HttpRoutes[F] =
