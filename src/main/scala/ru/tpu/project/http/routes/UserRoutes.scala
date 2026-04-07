@@ -2,16 +2,20 @@ package ru.tpu.project.http.routes
 
 import cats.effect.Concurrent
 import io.circe.Decoder
-import org.http4s.*
-import org.http4s.circe.CirceEntityEncoder.*
+import org.http4s._
+import org.http4s.circe.CirceEntityEncoder._
 import org.http4s.dsl.Http4sDsl
-import ru.tpu.project.http.dto.given
+
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.RoleName
-import ru.tpu.project.core.http.AppHttpHandler.{decodeAndHandle, handleAppError}
+import ru.tpu.project.core.http.AppHttpHandler.decodeAndHandle
+import ru.tpu.project.core.http.AppHttpHandler.handleAppError
 import ru.tpu.project.core.service.user.UserService
-import ru.tpu.project.http.dto.RoleUpdatePayload.{EmptyPayload, SchoolsPayload, StudentDataPayload}
-import ru.tpu.project.http.dto.*
+import ru.tpu.project.http.dto.RoleUpdatePayload.EmptyPayload
+import ru.tpu.project.http.dto.RoleUpdatePayload.SchoolsPayload
+import ru.tpu.project.http.dto.RoleUpdatePayload.StudentDataPayload
+import ru.tpu.project.http.dto._
+import ru.tpu.project.http.dto.given
 
 object UserRoutes:
   def authed[F[_]: Concurrent](userService: UserService[F]): AuthedRoutes[UserId, F] =
@@ -39,7 +43,7 @@ object UserRoutes:
           case None => BadRequest("Unknown role")
           case Some(roleName) =>
 
-            def process[T <: RoleUpdatePayload : Decoder]: F[Response[F]] = {
+            def process[T <: RoleUpdatePayload: Decoder]: F[Response[F]] = {
               req.req.decodeAndHandle[T] { (payload: T) =>
                 userService.assignRole(adminId, UserId(targetId), roleName, payload).map(_ => NoContent())
               }
@@ -47,7 +51,7 @@ object UserRoutes:
 
             roleName match {
               case RoleName.Admin | RoleName.Curator | RoleName.Mentor |
-                   RoleName.Moderator | RoleName.Roop | RoleName.Teacher =>
+                RoleName.Moderator | RoleName.Roop | RoleName.Teacher =>
                 process[SchoolsPayload]
 
               case RoleName.Student =>

@@ -3,6 +3,7 @@ package ru.tpu.project.core.service.user
 import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
@@ -12,7 +13,9 @@ import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
-import ru.tpu.project.core.domain.user.roles.{Role, RoleName, UserCapability}
+import ru.tpu.project.core.domain.user.roles.Role
+import ru.tpu.project.core.domain.user.roles.RoleName
+import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.roles.student.Student
@@ -241,8 +244,7 @@ class UserServiceSpec extends CatsEffectSuite:
         if (u == mockAdminId) {
           val adminWithoutRights = mockAdminUser.copy(capabilities = Set.empty)
           EitherT.pure(Some(adminWithoutRights))
-        }
-        else if (u == mockUserId) EitherT.pure(Some(mockUser))
+        } else if (u == mockUserId) EitherT.pure(Some(mockUser))
         else EitherT.pure(None)
 
       override def createOrUpdateRole[R <: Role](r: Role): EitherT[IO, RepositoryError, Int] =

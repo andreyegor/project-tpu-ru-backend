@@ -3,10 +3,17 @@ package ru.tpu.project.core.service.user
 import cats.data.EitherT
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
-import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
-import ru.tpu.project.core.domain.user.{User, UserId}
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.user.User
+import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.user.roles.Role
+import ru.tpu.project.core.domain.user.roles.RoleName
+import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.roles.curator.Curator
 import ru.tpu.project.core.domain.user.roles.default.Default
@@ -15,9 +22,11 @@ import ru.tpu.project.core.domain.user.roles.moderator.Moderator
 import ru.tpu.project.core.domain.user.roles.roop.Roop
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
-import ru.tpu.project.core.domain.user.roles.{Role, RoleName, UserCapability}
-import ru.tpu.project.core.domain.user.usecase.dto.{DtoUserUpdate, DtoUserUpdateMeta}
-import ru.tpu.project.http.dto.{RoleUpdatePayload, UpdateProfileMetaRequest, UserResponse}
+import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdateMeta
+import ru.tpu.project.http.dto.RoleUpdatePayload
+import ru.tpu.project.http.dto.UpdateProfileMetaRequest
+import ru.tpu.project.http.dto.UserResponse
 
 trait UserService[F[_]]:
   def getUserProfile(userId: UserId): EitherT[F, AppError, UserResponse]

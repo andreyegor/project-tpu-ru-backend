@@ -2,8 +2,13 @@ package ru.tpu.project.http.dto
 
 import io.circe.Decoder
 import io.circe.generic.semiauto.deriveDecoder
-import ru.tpu.project.core.domain.user.roles.student.{Course, School, StudentMeta}
-import ru.tpu.project.http.dto.RoleUpdatePayload.{EmptyPayload, SchoolsPayload, StudentDataPayload}
+
+import ru.tpu.project.core.domain.user.roles.student.Course
+import ru.tpu.project.core.domain.user.roles.student.School
+import ru.tpu.project.core.domain.user.roles.student.StudentMeta
+import ru.tpu.project.http.dto.RoleUpdatePayload.EmptyPayload
+import ru.tpu.project.http.dto.RoleUpdatePayload.SchoolsPayload
+import ru.tpu.project.http.dto.RoleUpdatePayload.StudentDataPayload
 
 sealed trait RoleUpdatePayload
 
