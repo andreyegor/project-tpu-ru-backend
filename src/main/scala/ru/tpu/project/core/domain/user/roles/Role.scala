@@ -40,6 +40,17 @@ object Role:
     summon[Decoder[Roop]].widen
   ).reduceLeft(_ or _)
 
+  def isManagedAutomatically(roleName: RoleName): Boolean = roleName match {
+    case RoleName.Student => Student.managedAutomatically
+    case RoleName.Default => Default.managedAutomatically
+    case RoleName.Admin => Admin.managedAutomatically
+    case RoleName.Mentor => Mentor.managedAutomatically
+    case RoleName.Teacher => Teacher.managedAutomatically
+    case RoleName.Moderator => Moderator.managedAutomatically
+    case RoleName.Curator => Curator.managedAutomatically
+    case RoleName.Roop => Roop.managedAutomatically
+  }
+
 trait RoleObject:
   def capabilities: Set[UserCapability]
   def managedAutomatically: Boolean
