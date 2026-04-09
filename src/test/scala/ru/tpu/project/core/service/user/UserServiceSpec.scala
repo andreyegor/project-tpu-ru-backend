@@ -25,6 +25,7 @@ import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 import ru.tpu.project.core.domain.user.usecase.http.UpdateProfileMetaRequest
+import ru.tpu.project.core.domain.user.roles.usecase.http.RoleResponceUpdate
 
 class UserServiceSpec extends CatsEffectSuite:
 
@@ -75,7 +76,7 @@ class UserServiceSpec extends CatsEffectSuite:
     result match
       case Right(response) =>
         assertEquals(response.userId, mockUserId)
-        val studentRole = response.roles.values.collectFirst { case s: Student => s }
+        val studentRole = response.roles.values.collectFirst { case s:RoleResponceUpdate.StudentUseCase => s }
         assert(studentRole.isDefined)
         assertEquals(studentRole.get.course, Course.First)
       case Left(error) =>
@@ -93,7 +94,7 @@ class UserServiceSpec extends CatsEffectSuite:
     result match
       case Right(response) =>
         assertEquals(response.userId, mockUserId)
-        val studentRole = response.roles.values.collectFirst { case s: Student => s }
+        val studentRole = response.roles.values.collectFirst { case s:RoleResponceUpdate.StudentUseCase => s }
         assertEquals(studentRole, None)
       case Left(error) =>
         fail(s"Expected Right but got Left: $error")
