@@ -42,16 +42,17 @@ object Role:
     summon[Decoder[Roop]].widen
   ).reduceLeft(_ or _)
 
-  def fromName(name: String): RoleObject =
+  def fromName(name: String): Option[RoleObject] =
     name match {
-      case Student.name => Student
-      case Teacher.name => Teacher
-      case Mentor.name => Mentor
-      case Default.name => Default
-      case Admin.name => Admin
-      case Curator.name => Curator
-      case Moderator.name => Moderator
-      case Roop.name => Roop
+      case Student.name => Some(Student)
+      case Teacher.name => Some(Teacher)
+      case Mentor.name => Some(Mentor)
+      case Default.name => Some(Default)
+      case Admin.name => Some(Admin)
+      case Curator.name => Some(Curator)
+      case Moderator.name => Some(Moderator)
+      case Roop.name => Some(Roop)
+      case _ => None
     }
 
 trait RoleObject:

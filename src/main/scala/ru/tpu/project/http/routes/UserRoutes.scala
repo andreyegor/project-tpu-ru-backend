@@ -6,7 +6,6 @@ import io.circe.Decoder
 import org.http4s._
 import org.http4s.circe.CirceEntityEncoder._
 import org.http4s.dsl.Http4sDsl
-import scala.util.Try
 
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.user.UserId
@@ -76,7 +75,7 @@ object UserRoutes:
         )
 
       case req @ PUT -> Root / "users" / IntVar(targetId) / "roles" / roleNameStr as adminId =>
-        Try(Role.fromName(roleNameStr)).toOption match {
+        Role.fromName(roleNameStr)match {
           case None =>
             ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role").toResponse
 
@@ -88,7 +87,7 @@ object UserRoutes:
         }
 
       case DELETE -> Root / "users" / IntVar(targetId) / "roles" / roleNameStr as adminId =>
-        Try(Role.fromName(roleNameStr)).toOption match {
+        Role.fromName(roleNameStr) match {
           case None => ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role").toResponse
           case Some(role) =>
             handleAppError(userService.revokeRole(adminId, UserId(targetId), role).map(_ => NoContent()))
