@@ -75,7 +75,7 @@ object UserRoutes:
         )
 
       case req @ PUT -> Root / "users" / IntVar(targetId) / "roles" / roleNameStr as adminId =>
-        Role.fromName(roleNameStr)match {
+        Role.fromName(roleNameStr) match {
           case None =>
             ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role").toResponse
 
