@@ -22,10 +22,10 @@ import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.domain.user.roles.usecase.http.RoleResponceUpdate
 import ru.tpu.project.core.domain.user.roles.usecase.http.RoleResponceUpdate._
+import ru.tpu.project.core.domain.user.usecase.http._
 import ru.tpu.project.core.http.AppHttpHandler.decodeAndHandle
 import ru.tpu.project.core.http.AppHttpHandler.handleAppError
 import ru.tpu.project.core.service.user.UserService
-import ru.tpu.project.core.domain.user.usecase.http.*
 
 object UserRoutes:
   def authed[F[_]: Concurrent](userService: UserService[F]): AuthedRoutes[UserId, F] =
