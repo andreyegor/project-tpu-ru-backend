@@ -15,7 +15,7 @@ import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.user._
 import ru.tpu.project.core.domain.user.roles.Control
 import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.RoleName
+import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.roles.curator.Curator
@@ -203,10 +203,10 @@ object UserDoobie:
           } yield result
         )
 
-      override def deleteRoleByName(userId: UserId, roleName: RoleName): EitherT[F, RepositoryError, Int] = {
+      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[F, RepositoryError, Int] = {
         val query: ConnectionIO[Int] = for {
           roleIdOpt <- sql"""
-            SELECT role_id FROM user_roles_catalog WHERE role_name = ${roleName.name}
+            SELECT role_id FROM user_roles_catalog WHERE role_name = ${roleObject.name}
           """.query[Int].option
 
           result <- roleIdOpt match {
@@ -215,7 +215,7 @@ object UserDoobie:
                 _ <- deleteRoleSchools(userId, roleId)
                 _ <- deleteRoleProjects(userId, roleId)
 
-                _ <- if (roleName == RoleName.Student) {
+                _ <- if (roleObject == Student) {
                   sql"DELETE FROM user_student_details WHERE user_id = ${userId.value}".update.run
                 } else {
                   0.pure[ConnectionIO]

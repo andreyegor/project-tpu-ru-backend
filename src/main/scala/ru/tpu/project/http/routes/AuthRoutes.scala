@@ -11,6 +11,7 @@ import org.http4s.dsl.Http4sDsl
 import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.session.SessionRefreshToken
 import ru.tpu.project.core.domain.user.UserId
@@ -38,6 +39,8 @@ object AuthRoutes:
         case req @ POST -> Root / "auth" / "login" =>
           req.decodeAndHandle[CodeReq](c =>
             alg.login(c.code, c.codeVerifier).map(createTokenResponse)
+          )(
+            EitherT.leftT[F, F[Response[F]]](ValidationError.Invalid("Empty request body"))
           )
 
         case req @ POST -> Root / "auth" / "refresh" =>

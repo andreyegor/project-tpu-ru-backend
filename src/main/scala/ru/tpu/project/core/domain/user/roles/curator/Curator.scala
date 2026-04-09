@@ -12,10 +12,12 @@ import ru.tpu.project.core.domain.user.roles.student.School
 case class Curator(
   userId: UserId,
   schools: Set[School]
-) extends Control
+) extends Control:
+  override val typeMeta = Curator
 
 object Curator extends RoleObject:
   override val capabilities = Set()
   override val managedAutomatically = false
+  override val name = "Curator"
   given Encoder[Curator] = deriveEncoder
   given Decoder[Curator] = deriveDecoder

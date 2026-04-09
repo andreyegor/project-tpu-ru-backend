@@ -30,7 +30,7 @@ import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.RoleName
+import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
@@ -120,7 +120,7 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def deleteRole(r: ru.tpu.project.core.domain.user.roles.Role): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(0)
 
-    override def deleteRoleByName(userId: UserId, roleName: RoleName): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
+    override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
 
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)

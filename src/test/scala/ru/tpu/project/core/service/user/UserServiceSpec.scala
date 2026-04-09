@@ -14,14 +14,16 @@ import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
 import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.RoleName
+import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.roles.admin.Admin
+import ru.tpu.project.core.domain.user.roles.curator.Curator
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
+import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
-import ru.tpu.project.http.dto.RoleUpdatePayload.SchoolsPayload
 import ru.tpu.project.http.dto.UpdateProfileMetaRequest
 
 class UserServiceSpec extends CatsEffectSuite:
@@ -56,7 +58,7 @@ class UserServiceSpec extends CatsEffectSuite:
     override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] = EitherT.pure(None)
     override def createOrUpdateRole[R <: Role](r: Role): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
     override def deleteRole(r: Role): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
-    override def deleteRoleByName(userId: UserId, roleName: RoleName): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
+    override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
     override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] = EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
 
@@ -218,7 +220,6 @@ class UserServiceSpec extends CatsEffectSuite:
     userId = mockAdminId,
     capabilities = Set(UserCapability.CanManageRoles)
   )
-  val mockPayload: SchoolsPayload = SchoolsPayload(schools = Set(School.ISHE))
 
   // assignRole
   test("assignRole should successfully assign role if admin has CanManageRoles") {
@@ -233,7 +234,7 @@ class UserServiceSpec extends CatsEffectSuite:
         else EitherT.pure(Set.empty)
 
     val userService = UserService.impl[IO](repoMock)
-    val result = userService.assignRole(mockAdminId, mockUserId, RoleName.Teacher, mockPayload).value.unsafeRunSync()
+    val result = userService.assignRole(mockAdminId, Teacher(mockUserId, Set(School.ISHE))).value.unsafeRunSync()
 
     assert(result.isRight)
   }
@@ -251,7 +252,7 @@ class UserServiceSpec extends CatsEffectSuite:
         fail("Не должен пытаться сохранить роль, если нет прав!")
 
     val userService = UserService.impl[IO](repoMock)
-    val result = userService.assignRole(mockAdminId, mockUserId, RoleName.Teacher, mockPayload).value.unsafeRunSync()
+    val result = userService.assignRole(mockAdminId, Teacher(mockUserId, Set(School.ISHE))).value.unsafeRunSync()
 
     assert(result.isLeft)
     result match
@@ -274,8 +275,7 @@ class UserServiceSpec extends CatsEffectSuite:
         fail("Не должен пытаться сохранить автоматическую роль!")
 
     val userService = UserService.impl[IO](repoMock)
-    // Пытаемся назначить "student"
-    val result = userService.assignRole(mockAdminId, mockUserId, RoleName.Student, mockPayload).value.unsafeRunSync()
+    val result = userService.assignRole(mockAdminId, mockStudent).value.unsafeRunSync()
 
     assert(result.isLeft)
     result match
@@ -296,7 +296,7 @@ class UserServiceSpec extends CatsEffectSuite:
         else EitherT.pure(Set.empty)
 
     val userService = UserService.impl[IO](repoMock)
-    val result = userService.revokeRole(mockAdminId, mockUserId, RoleName.Teacher).value.unsafeRunSync()
+    val result = userService.revokeRole(mockAdminId, mockUserId, Teacher).value.unsafeRunSync()
 
     assert(result.isRight)
   }
@@ -311,12 +311,12 @@ class UserServiceSpec extends CatsEffectSuite:
         if (u == mockAdminId) EitherT.pure(Set(UserCapability.CanManageRoles))
         else EitherT.pure(Set.empty)
 
-      override def deleteRoleByName(userId: UserId, roleName: RoleName): EitherT[IO, RepositoryError, Int] =
+      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] =
         fail("Не должен пытаться удалить роль при попытке самоувольнения!")
 
     val userService = UserService.impl[IO](repoMock)
 
-    val result = userService.revokeRole(mockAdminId, mockAdminId, RoleName.Admin).value.unsafeRunSync()
+    val result = userService.revokeRole(mockAdminId, mockAdminId, Admin).value.unsafeRunSync()
 
     assert(result.isLeft)
     result match
@@ -336,8 +336,7 @@ class UserServiceSpec extends CatsEffectSuite:
 
     val userService = UserService.impl[IO](repoMock)
 
-    // Админ удаляет роль Curator у самого себя (mockAdminId)
-    val result = userService.revokeRole(mockAdminId, mockAdminId, RoleName.Curator).value.unsafeRunSync()
+    val result = userService.revokeRole(mockAdminId, mockAdminId, Curator).value.unsafeRunSync()
 
     // Должно быть Right (успех), так как суицидом считается только удаление 'admin'
     assert(result.isRight)

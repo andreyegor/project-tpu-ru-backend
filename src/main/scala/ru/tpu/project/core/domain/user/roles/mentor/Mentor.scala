@@ -12,10 +12,12 @@ import ru.tpu.project.core.domain.user.roles.student.School
 case class Mentor(
   userId: UserId,
   schools: Set[School]
-) extends Supervisor
+) extends Supervisor:
+  override val typeMeta = Mentor
 
 object Mentor extends RoleObject:
   override val capabilities = Set()
   override val managedAutomatically = false
+  override val name = "Mentor"
   given Encoder[Mentor] = deriveEncoder
   given Decoder[Mentor] = deriveDecoder
