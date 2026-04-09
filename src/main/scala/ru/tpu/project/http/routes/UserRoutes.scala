@@ -25,7 +25,7 @@ import ru.tpu.project.core.domain.user.roles.usecase.http.HttpRoleReturnUpdate._
 import ru.tpu.project.core.http.AppHttpHandler.decodeAndHandle
 import ru.tpu.project.core.http.AppHttpHandler.handleAppError
 import ru.tpu.project.core.service.user.UserService
-import ru.tpu.project.http.dto._
+import ru.tpu.project.core.domain.user.usecase.http.*
 
 object UserRoutes:
   def authed[F[_]: Concurrent](userService: UserService[F]): AuthedRoutes[UserId, F] =

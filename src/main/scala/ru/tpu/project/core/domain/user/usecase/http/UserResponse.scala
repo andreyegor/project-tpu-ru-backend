@@ -1,4 +1,4 @@
-package ru.tpu.project.http.dto
+package ru.tpu.project.core.domain.user.usecase.http
 
 import io.circe.Encoder
 import io.circe.generic.semiauto._
