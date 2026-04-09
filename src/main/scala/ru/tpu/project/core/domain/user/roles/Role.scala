@@ -17,6 +17,8 @@ import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 trait Role:
   def userId: UserId
 
+  def typeMeta: RoleObject
+
 object Role:
   given Encoder[Role] = Encoder.instance {
     case student: Student => summon[Encoder[Student]].apply(student)
@@ -40,5 +42,20 @@ object Role:
     summon[Decoder[Roop]].widen
   ).reduceLeft(_ or _)
 
+  def fromName(name: String): Option[RoleObject] =
+    name match {
+      case Student.name => Some(Student)
+      case Teacher.name => Some(Teacher)
+      case Mentor.name => Some(Mentor)
+      case Default.name => Some(Default)
+      case Admin.name => Some(Admin)
+      case Curator.name => Some(Curator)
+      case Moderator.name => Some(Moderator)
+      case Roop.name => Some(Roop)
+      case _ => None
+    }
+
 trait RoleObject:
   def capabilities: Set[UserCapability]
+  def managedAutomatically: Boolean
+  def name: String

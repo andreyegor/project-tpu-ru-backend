@@ -13,12 +13,15 @@ case class Student(
   course: Course,
   school: School,
   meta: StudentMeta
-) extends Role
+) extends Role:
+  override val typeMeta = Student
 
 object Student extends RoleObject:
   override val capabilities: Set[UserCapability] = Set(
     UserCapability.CanApplyOnProjectRoles
   )
+  override val managedAutomatically = true
+  override val name = "Student"
   def fromApiStudentData(
     userId: UserId,
     apiStudentData: ApiStudentData

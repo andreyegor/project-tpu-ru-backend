@@ -10,7 +10,6 @@ import org.http4s.circe.CirceEntityDecoder._
 import java.nio.charset.StandardCharsets
 
 import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.error.ValidationError
 
 object AppHttpHandler:
 
@@ -20,15 +19,6 @@ object AppHttpHandler:
     result.foldF(_.toResponse[F], identity)
 
   extension [F[_]: Concurrent](req: Request[F])
-    def decodeAndHandle[A: Decoder](
-      handleValid: A => EitherT[F, AppError, F[Response[F]]]
-    ): F[Response[F]] =
-      decodeAndHandle[A](handleValid)(
-        EitherT.leftT[F, F[Response[F]]](
-          ValidationError.Invalid("Empty request body")
-        )
-      )
-
     def decodeAndHandle[A: Decoder](
       handleValid: A => EitherT[F, AppError, F[Response[F]]]
     )(

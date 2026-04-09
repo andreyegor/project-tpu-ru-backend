@@ -12,9 +12,12 @@ import ru.tpu.project.core.domain.user.roles.student.School
 case class Roop(
   userId: UserId,
   schools: Set[School]
-) extends Control
+) extends Control:
+  override val typeMeta = Roop
 
 object Roop extends RoleObject:
   override val capabilities = Set()
+  override val managedAutomatically = false
+  override val name = "Roop"
   given Encoder[Roop] = deriveEncoder
   given Decoder[Roop] = deriveDecoder

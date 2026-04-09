@@ -12,9 +12,12 @@ import ru.tpu.project.core.domain.user.roles.student.School
 case class Moderator(
   userId: UserId,
   schools: Set[School]
-) extends Control
+) extends Control:
+  override val typeMeta = Moderator
 
 object Moderator extends RoleObject:
   override val capabilities = Set()
+  override val managedAutomatically = false
+  override val name = "Moderator"
   given Encoder[Moderator] = deriveEncoder
   given Decoder[Moderator] = deriveDecoder

@@ -55,6 +55,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def find(u: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.user.User]])
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right({ roleCreated = true; 1 }): Either[RepositoryError, Int])
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
         EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
@@ -105,6 +106,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def find(u: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.user.User]])
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
         EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
@@ -152,6 +154,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def find(u: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.user.User]])
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
         EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
@@ -199,6 +202,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def find(u: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.user.User]])
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
         EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
@@ -250,6 +254,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
       override def find(u: UserId) = EitherT.fromEither[IO](Right(None): Either[RepositoryError, Option[ru.tpu.project.core.domain.user.User]])
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right({ roleDeleted = true; 1 }): Either[RepositoryError, Int])
+      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
         EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
@@ -297,10 +302,12 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
 
       override def createOrUpdateRole[R <: Role](r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def deleteRole(r: Role) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
+      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
 
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = EitherT.fromEither[IO](Right(1): Either[RepositoryError, Int])
       override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
         EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
+
     }
 
     val fakeSessionRepo = new SessionRepository[IO] {
