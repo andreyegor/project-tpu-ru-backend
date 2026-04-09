@@ -1,8 +1,8 @@
 package ru.tpu.project.core.domain.user.roles.usecase.http
 
-import io.circe.derivation.ConfiguredDecoder
 import io.circe.derivation.Configuration
-import io.scalaland.chimney.dsl.*
+import io.circe.derivation.ConfiguredDecoder
+import io.scalaland.chimney.dsl._
 
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role

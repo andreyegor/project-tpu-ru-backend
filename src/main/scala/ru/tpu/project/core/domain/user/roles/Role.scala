@@ -42,7 +42,7 @@ object Role:
     summon[Decoder[Roop]].widen
   ).reduceLeft(_ or _)
 
-  def fromName(name:String):RoleObject = 
+  def fromName(name: String): RoleObject =
     name match {
       case Student.name => Student
       case Teacher.name => Teacher
