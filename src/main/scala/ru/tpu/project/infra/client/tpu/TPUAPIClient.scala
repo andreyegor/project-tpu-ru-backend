@@ -187,28 +187,29 @@ object TPUAPIClient:
               resp.as[D].map(Right(_))
 
             case Status.Unauthorized | Status.Forbidden =>
-              val error = ClientError.AuthFailed()
+          // Здесь и далее `UPSTREAM` в коде говорит о том, что ошибка произошла не на стороне бэкенда, а на стороннем API, от которого ожидался ответ
+              val error = ClientError.AuthFailed("UPSTREAM_AUTH_FAILED", "Authentication with the university API failed")
               logger.error(error)(s"Auth failed for request ${req.method} ${req.uri}, status=${resp.status}") >>
                 Sync[F].pure(Left(error))
 
             case Status.BadRequest =>
-              val error = ClientError.BadRequest()
+              val error = ClientError.BadRequest("UPSTREAM_BAD_REQUEST", "Invalid request sent to the university API")
               logger.error(error)(s"Bad request for ${req.method} ${req.uri}, status=${resp.status}") >>
                 Sync[F].pure(Left(error))
 
             case other =>
-              val error = ClientError.UnexpectedStatus()
+              val error = ClientError.UnexpectedStatus("UPSTREAM_UNEXPECTED_STATUS", "The university API returned an unexpected HTTP status")
               logger.error(error)(s"Unexpected status for ${req.method} ${req.uri}, status=${other}") >>
                 Sync[F].pure(Left(error))
           }
         }
         .handleErrorWith {
           case _: TimeoutException | _: SocketTimeoutException | _: SocketException =>
-            val error = ClientError.Timeout()
+            val error = ClientError.Timeout("UPSTREAM_TIMEOUT", "Connection to the university API timed out or was refused")
             logger.error(error)(s"Timeout/Connection error for ${req.method} ${req.uri}") >>
               Sync[F].pure(Left(error))
           case _: org.http4s.MalformedMessageBodyFailure =>
-            val error = ClientError.InvalidJson()
+            val error = ClientError.InvalidJson("UPSTREAM_INVALID_JSON", "Failed to parse the response body from the university API")
             logger.error(error)(s"Invalid JSON response for ${req.method} ${req.uri}") >>
               Sync[F].pure(Left(error))
           case e =>

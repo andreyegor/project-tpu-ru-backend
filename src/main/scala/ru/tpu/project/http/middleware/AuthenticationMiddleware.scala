@@ -7,7 +7,6 @@ import cats.effect.Concurrent
 import org.http4s._
 import org.http4s.dsl.Http4sDsl
 import org.http4s.server.AuthMiddleware
-
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
 import ru.tpu.project.core.domain.error.AccessError.AuthorizationFailed
@@ -27,11 +26,11 @@ object AuthenticationMiddleware:
           token <- EitherT.fromOption[F](
             cookiesProvider
               .findAccessCookie(req),
-            AuthorizationFailed()
+            AuthorizationFailed("c", "Refresh token cookie is missing or invalid. Authorization failed")
           )
           resp <- tokensBuilder
             .decodeAccessToken(token)
-            .toRight(AuthorizationFailed(errMsg))
+            .toRight(AuthorizationFailed("AuthorizationFailed", errMsg))
         } yield resp).value
       }
 

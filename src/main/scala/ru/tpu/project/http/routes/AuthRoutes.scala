@@ -40,7 +40,7 @@ object AuthRoutes:
           req.decodeAndHandle[CodeReq](c =>
             alg.login(c.code, c.codeVerifier).map(createTokenResponse)
           )(
-            EitherT.leftT[F, F[Response[F]]](ValidationError.Invalid("Empty request body"))
+            EitherT.leftT[F, F[Response[F]]](ValidationError.Invalid("INVALID_REQ", "Empty request body"))
           )
 
         case req @ POST -> Root / "auth" / "refresh" =>
@@ -48,7 +48,7 @@ object AuthRoutes:
             for {
               refreshToken <- EitherT.fromOption[F](
                 cce.findRefreshCookie(req),
-                AccessError.Forbidden(): AppError
+                AccessError.Forbidden("INVALID_COOKIE", "Refresh token cookie is missing or invalid. Access Forbidden"): AppError
               )
               tokens <- alg.refresh(refreshToken)
             } yield createTokenResponse(tokens)
@@ -60,7 +60,7 @@ object AuthRoutes:
             for {
               token <- EitherT.fromOption[F](
                 cce.findRefreshCookie(req),
-                AccessError.Forbidden(): AppError
+                AccessError.Forbidden("INVALID_COOKIE", "Refresh token cookie is missing or invalid. Access Forbidden"): AppError
               )
               _ <- alg.logout(token)
             } yield
