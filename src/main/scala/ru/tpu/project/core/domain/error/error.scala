@@ -1,10 +1,10 @@
 package ru.tpu.project.core.domain.error
+import cats.effect.Concurrent
 import io.circe.Encoder
 import io.circe.generic.semiauto.deriveEncoder
 import org.http4s.EntityEncoder
-import org.http4s.circe.jsonEncoderOf
-import cats.effect.Concurrent
 import org.http4s.Response
+import org.http4s.circe.jsonEncoderOf
 import org.http4s.dsl.Http4sDsl
 
 sealed trait AppError extends Throwable with Product with Serializable:
@@ -29,14 +29,12 @@ sealed trait AppError extends Throwable with Product with Serializable:
       case _: ClientError => BadGateway(payload)
     }
 
-
 case class ErrorPayload(code: String, msg: String)
 
 object ErrorPayload:
   given Encoder[ErrorPayload] = deriveEncoder
 
   given [F[_]]: EntityEncoder[F, ErrorPayload] = jsonEncoderOf[F, ErrorPayload]
-
 
 sealed trait RepositoryError extends AppError
 object RepositoryError:

@@ -187,7 +187,7 @@ object TPUAPIClient:
               resp.as[D].map(Right(_))
 
             case Status.Unauthorized | Status.Forbidden =>
-          // Здесь и далее `UPSTREAM` в коде говорит о том, что ошибка произошла не на стороне бэкенда, а на стороннем API, от которого ожидался ответ
+              // Здесь и далее `UPSTREAM` в коде говорит о том, что ошибка произошла не на стороне бэкенда, а на стороннем API, от которого ожидался ответ
               val error = ClientError.AuthFailed("UPSTREAM_AUTH_FAILED", "Authentication with the university API failed")
               logger.error(error)(s"Auth failed for request ${req.method} ${req.uri}, status=${resp.status}") >>
                 Sync[F].pure(Left(error))

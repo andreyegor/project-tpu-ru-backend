@@ -72,7 +72,8 @@ object UserRoutes:
           }
         }(
           EitherT.leftT[F, F[Response[F]]](ValidationError.Invalid("INVALID_REQ", "Empty request body")
-        ))
+          )
+        )
 
       case req @ PUT -> Root / "users" / IntVar(targetId) / "roles" / roleNameStr as adminId =>
         Role.fromName(roleNameStr) match {
