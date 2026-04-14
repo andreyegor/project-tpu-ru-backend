@@ -15,7 +15,7 @@ import ru.tpu.project.core.domain.user.UserId
 object SessionDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): SessionRepository[F] =
     val runDoobie = RunDoobie.impl[F](xa)
-    new SessionRepository[F] {
+    new SessionRepository[F]:
       override def create(session: Session): EitherT[F, RepositoryError, Int] =
         runDoobie(sql"""
             INSERT INTO sessions (
@@ -48,4 +48,3 @@ object SessionDoobie:
             WHERE user_id = ${userId.value} AND is_revoked = false
           """.update.run
         )
-    }

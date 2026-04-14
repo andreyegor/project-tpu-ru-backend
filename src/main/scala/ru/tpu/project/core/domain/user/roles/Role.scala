@@ -20,7 +20,7 @@ trait Role:
   def typeMeta: RoleObject
 
 object Role:
-  given Encoder[Role] = Encoder.instance {
+  given Encoder[Role] = Encoder.instance:
     case student: Student => summon[Encoder[Student]].apply(student)
     case teacher: Teacher => summon[Encoder[Teacher]].apply(teacher)
     case mentor: Mentor => summon[Encoder[Mentor]].apply(mentor)
@@ -29,7 +29,6 @@ object Role:
     case curator: Curator => summon[Encoder[Curator]].apply(curator)
     case moderator: Moderator => summon[Encoder[Moderator]].apply(moderator)
     case roop: Roop => summon[Encoder[Roop]].apply(roop)
-  }
 
   given Decoder[Role] = List(
     summon[Decoder[Student]].widen,
@@ -43,7 +42,7 @@ object Role:
   ).reduceLeft(_ or _)
 
   def fromName(name: String): Option[RoleObject] =
-    name match {
+    name match
       case Student.name => Some(Student)
       case Teacher.name => Some(Teacher)
       case Mentor.name => Some(Mentor)
@@ -53,7 +52,6 @@ object Role:
       case Moderator.name => Some(Moderator)
       case Roop.name => Some(Roop)
       case _ => None
-    }
 
 trait RoleObject:
   def capabilities: Set[UserCapability]

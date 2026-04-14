@@ -13,10 +13,9 @@ enum ProjectRoleApplicationStatus(val name: String):
 
 object ProjectRoleApplicationStatus:
   private def fromStringUnsafe(name: String): ProjectRoleApplicationStatus =
-    byName.get(name) match {
+    byName.get(name) match
       case Some(status) => status
       case None => throw new IllegalArgumentException("Invalid role")
-    }
 
   private val byName: Map[String, ProjectRoleApplicationStatus] =
     ProjectRoleApplicationStatus.values.map(p => p.name -> p).toMap
@@ -27,17 +26,14 @@ object ProjectRoleApplicationStatus:
   given Encoder[ProjectRoleApplicationStatus] =
     Encoder.encodeString.contramap(_.name)
 
-  given Decoder[ProjectRoleApplicationStatus] = Decoder.decodeString.emap {
-    str =>
-      byName.get(str) match {
-        case Some(value) => Right(value)
-        case None => Left(s"Invalid status: $str")
-      }
-  }
+  given Decoder[ProjectRoleApplicationStatus] = Decoder.decodeString.emap: str =>
+    byName.get(str) match
+      case Some(value) => Right(value)
+      case None => Left(s"Invalid status: $str")
 
   given QueryParamDecoder[ProjectRoleApplicationStatus] =
     QueryParamDecoder[String].emap { str =>
-      byName.get(str) match {
+      byName.get(str) match
         case Some(value) => Right(value)
         case None =>
           Left(
@@ -46,5 +42,4 @@ object ProjectRoleApplicationStatus:
               s"$str is not a valid ProjectRoleApplicationStatus"
             )
           )
-      }
     }

@@ -6,7 +6,7 @@ import java.util.Base64
 import ru.tpu.project.core.algebra.crypto.Hasher
 
 object Sha256Hasher:
-  def impl: Hasher = new Hasher {
+  def impl: Hasher = new Hasher:
     override def hash(value: String): String =
       val digest = MessageDigest.getInstance("SHA-256")
       val bytes = value.getBytes("UTF-8")
@@ -19,4 +19,3 @@ object Sha256Hasher:
         Base64.getDecoder.decode(hash),
         Base64.getDecoder.decode(computedHash)
       )
-  }

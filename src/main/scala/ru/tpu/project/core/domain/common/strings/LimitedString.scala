@@ -10,7 +10,7 @@ import ru.tpu.project.core.domain.error.ValidationError
 
 opaque type LimitedString[Min <: Int, Max <: Int] = String
 
-object LimitedString {
+object LimitedString:
   @publicInBinary
   private[LimitedString] def make[Min <: Int, Max <: Int](
     s: String
@@ -28,7 +28,7 @@ object LimitedString {
 
   inline def from[Min <: Int & Singleton, Max <: Int & Singleton](
     s: String
-  ): Either[ValidationError, LimitedString[Min, Max]] = {
+  ): Either[ValidationError, LimitedString[Min, Max]] =
     validateBounds[Min, Max]()
 
     if s.length >= constValue[Min] && s.length <= constValue[Max] then
@@ -40,8 +40,6 @@ object LimitedString {
           s"String length should be between ${constValue[Min]} and ${constValue[Max]} (${s.length} now)"
         )
       )
-
-  }
 
   inline def unsafe[Min <: Int & Singleton, Max <: Int & Singleton](
     s: String
@@ -61,9 +59,7 @@ object LimitedString {
 
   inline given [Min <: Int & Singleton, Max <: Int & Singleton]: Decoder[LimitedString[Min, Max]] =
     Decoder[String].emap { s =>
-      from[Min, Max](s) match {
+      from[Min, Max](s) match
         case Right(v) => Right(v)
         case Left(err) => Left(err.toString)
-      }
     }
-}

@@ -46,7 +46,7 @@ object SafeString:
   inline private def check[Min <: Int & Singleton, Max <: Int & Singleton](
     l: LimitedString[Min, Max]
   ): Either[ValidationError, SafeString[Min, Max]] =
-    profanityPattern.findFirstIn(l.value) match {
+    profanityPattern.findFirstIn(l.value) match
       case Some(word) =>
         Left(
           ValidationError.Invalid(
@@ -55,7 +55,6 @@ object SafeString:
           )
         )
       case None => Right(l)
-    }
 
   inline def from[Min <: Int & Singleton, Max <: Int & Singleton](
     s: String
@@ -83,8 +82,7 @@ object SafeString:
 
   inline given [Min <: Int & Singleton, Max <: Int & Singleton]: Decoder[SafeString[Min, Max]] =
     Decoder[String].emap { s =>
-      from[Min, Max](s) match {
+      from[Min, Max](s) match
         case Right(v) => Right(v)
         case Left(err) => Left(err.toString)
-      }
     }

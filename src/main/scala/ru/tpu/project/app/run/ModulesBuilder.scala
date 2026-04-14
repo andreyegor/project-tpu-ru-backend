@@ -20,7 +20,7 @@ object ModulesBuilder:
     httpClient: Client[F],
     repo: Transactor[F]
   )(using Logger[F]
-  ): Resource[F, Modules[F]] = {
+  ): Resource[F, Modules[F]] =
     for {
       client <- EmberClientBuilder.default[F].build
       xa = repo
@@ -64,7 +64,6 @@ object ModulesBuilder:
         tokenEncryptor
       )
     } yield modules
-  }
 
   case class Secrets(
     tokensBuilderKey: String,

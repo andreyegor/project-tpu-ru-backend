@@ -76,23 +76,21 @@ object UpdateUserDataJob:
         DtoUserUpdate.fromApiUserData(apiUserData)
       ).leftWiden[AppError]
 
-      _ <- apiStudentData match {
+      _ <- apiStudentData match
         case Some(studentData) =>
           val studentRole = Student.fromApiStudentData(userId, studentData)
           userRepo.createOrUpdateRole(studentRole).leftWiden[AppError]
         case None =>
           val studentRole = Student(userId, null, null, null)
           userRepo.deleteRole(studentRole).leftWiden[AppError]
-      }
 
       newLongTermSession = OauthLongTermSession.fromShortTerm(shortTermSession, userId)(tokenEncryptor)
       _ <- oauthSessionRepo.create(newLongTermSession).leftWiden[AppError]
     } yield ()
 
-    update.value.flatMap {
+    update.value.flatMap:
       case Right(_) =>
         logger.info(s"Successfully updated user data for user $userId")
       case Left(error) =>
         logger.error(error)(s"Error updating user data for user $userId, revoking all sessions") >>
           sessionRepo.revokeAll(userId).value.void
-    }

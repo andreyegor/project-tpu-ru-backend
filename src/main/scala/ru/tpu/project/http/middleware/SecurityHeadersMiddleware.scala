@@ -12,9 +12,8 @@ import org.typelevel.ci._
 object SecurityHeadersMiddleware:
   def middleware[F[_]: Functor](routes: HttpRoutes[F]): HttpRoutes[F] =
     Kleisli { req =>
-      OptionT {
+      OptionT:
         routes(req).value.map(_.map(addSecurityHeaders))
-      }
     }
 
   private def addSecurityHeaders[F[_]](resp: Response[F]): Response[F] =

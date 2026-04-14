@@ -36,8 +36,7 @@ object UserId:
   given QueryParamDecoder[UserId] =
     QueryParamDecoder[String].emap { str =>
       try Right(UserId(str.toInt))
-      catch {
+      catch
         case _: IllegalArgumentException =>
           Left(ParseFailure("Invalid UserID", s"'$str' is not a valid Int"))
-      }
     }

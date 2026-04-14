@@ -37,7 +37,7 @@ object UserDoobie:
     excluded: Set[UserCapability]
   ): Set[UserCapability] =
     roleNames.foldLeft(Set.empty[UserCapability]) { case (acc, roleName) =>
-      val roleCapabilities = roleName match {
+      val roleCapabilities = roleName match
         case "Default" => Default.capabilities
         case "Student" => Student.capabilities
         case "Mentor" => Mentor.capabilities
@@ -47,15 +47,14 @@ object UserDoobie:
         case "Admin" => Admin.capabilities
         case "Roop" => Roop.capabilities
         case _ => Set.empty
-      }
       acc ++ roleCapabilities
     } -- excluded
 
   def impl[F[_]: Async](xa: Transactor[F]): UserRepository[F] =
     val runDoobie = RunDoobie.impl[F](xa)
-    new UserRepository[F] {
+    new UserRepository[F]:
 
-      override def createOrUpdate(u: DtoUserUpdate): EitherT[F, RepositoryError, Int] = {
+      override def createOrUpdate(u: DtoUserUpdate): EitherT[F, RepositoryError, Int] =
         val email = u.email.map(_.value)
         val profilePictureProvided = u.profilePicture.isDefined
         val profilePictureValue = u.profilePicture.flatten.map(_.value)
@@ -91,7 +90,6 @@ object UserDoobie:
               experience = CASE WHEN $experience IS NOT NULL THEN $experience ELSE users.experience END
           """.update.run
         )
-      }
 
       override def find(u: UserId): EitherT[F, RepositoryError, Option[User]] =
         runDoobie(
@@ -203,23 +201,22 @@ object UserDoobie:
           } yield result
         )
 
-      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[F, RepositoryError, Int] = {
+      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[F, RepositoryError, Int] =
         val query: ConnectionIO[Int] = for {
           roleIdOpt <- sql"""
             SELECT role_id FROM user_roles_catalog WHERE role_name = ${roleObject.name}
           """.query[Int].option
 
-          result <- roleIdOpt match {
+          result <- roleIdOpt match
             case Some(roleId) =>
               for {
                 _ <- deleteRoleSchools(userId, roleId)
                 _ <- deleteRoleProjects(userId, roleId)
 
-                _ <- if (roleObject == Student) {
+                _ <- if (roleObject == Student)
                   sql"DELETE FROM user_student_details WHERE user_id = ${userId.value}".update.run
-                } else {
+                else
                   0.pure[ConnectionIO]
-                }
 
                 deletedCount <- sql"""
                   DELETE FROM user_roles
@@ -231,11 +228,9 @@ object UserDoobie:
             // Роли нет в каталоге -> 0 удаленных строк
             case None =>
               0.pure[ConnectionIO]
-          }
         } yield result
 
         runDoobie(query)
-      }
 
       override def updateExcludedCapabilities(
         userId: UserId,
@@ -249,11 +244,10 @@ object UserDoobie:
           """.update.run
         )
 
-      private def getRoleId(r: Role): ConnectionIO[Int] = {
+      private def getRoleId(r: Role): ConnectionIO[Int] =
         sql"""
           SELECT role_id FROM user_roles_catalog WHERE role_name = ${r.getClass.getSimpleName}
         """.query[Int].unique
-      }
 
       private def deleteRoleSchools(userId: UserId, roleId: Int): ConnectionIO[Int] =
         sql"""
@@ -268,7 +262,7 @@ object UserDoobie:
         """.update.run
 
       private def handleRoleSpecificData(r: Role, roleId: Int): ConnectionIO[Int] =
-        r match {
+        r match
           case student: Student =>
             for {
               courseId <- sql"""
@@ -302,7 +296,6 @@ object UserDoobie:
 
           case _: Default =>
             1.pure[ConnectionIO]
-        }
 
       private def buildRoles(userId: Int, roleNames: List[String]): ConnectionIO[Set[Role]] =
         for {
@@ -331,10 +324,10 @@ object UserDoobie:
             JOIN user_roles_catalog urc ON urs.role_id = urc.role_id
             WHERE urs.user_id = $userId
           """.query[(String, String)].to[List]
-        } yield {
+        } yield
           val schoolsByRole: Map[String, List[String]] = schoolsRows.groupBy(_._1).map { case (k, v) => k -> v.map(_._2) }
 
-          val roles = roleNames.map {
+          val roles = roleNames.map:
             case "Student" =>
               val (group, courseName) = studentOpt.get
               val course = Course.values.find(_.name == courseName).getOrElse(Course.First)
@@ -373,12 +366,10 @@ object UserDoobie:
 
             case "Default" =>
               Default(userId = UserId(userId)): Role
-          }
 
           roles.toSet
-        }
 
-      override def findCapabilities(u: UserId): EitherT[F, RepositoryError, Set[UserCapability]] = {
+      override def findCapabilities(u: UserId): EitherT[F, RepositoryError, Set[UserCapability]] =
         val query: ConnectionIO[Set[UserCapability]] = for {
           roleNames <- sql"""
       SELECT rc.role_name
@@ -399,5 +390,3 @@ object UserDoobie:
         } yield combineCapabilities(roleNames, excluded)
 
         runDoobie(query)
-      }
-    }

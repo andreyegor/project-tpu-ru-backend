@@ -56,7 +56,7 @@ object UserRoutes:
         Teacher -> (req => process[TeacherUseCase](req, adminId, targetId))
       )
 
-    AuthedRoutes.of {
+    AuthedRoutes.of:
       // userId из контекста авторизации
       case GET -> Root / "users" / "me" as userId =>
         handleAppError(
@@ -76,33 +76,28 @@ object UserRoutes:
         )
 
       case req @ PUT -> Root / "users" / IntVar(targetId) / "roles" / roleNameStr as adminId =>
-        Role.fromName(roleNameStr) match {
+        Role.fromName(roleNameStr) match
           case None =>
             ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role").toResponse
 
           case Some(role) =>
-            handlersByRole(adminId, UserId(targetId)).get(role) match {
+            handlersByRole(adminId, UserId(targetId)).get(role) match
               case Some(handler) => handler(req.req)
               case None => ValidationError.Invalid("UNSUPPORTED_ROLE", "Unsupported role").toResponse
-            }
-        }
 
       case DELETE -> Root / "users" / IntVar(targetId) / "roles" / roleNameStr as adminId =>
-        Role.fromName(roleNameStr) match {
+        Role.fromName(roleNameStr) match
           case None => ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role").toResponse
           case Some(role) =>
             handleAppError(userService.revokeRole(adminId, UserId(targetId), role).map(_ => NoContent()))
-        }
-    }
 
   def public[F[_]: Concurrent](userService: UserService[F]): HttpRoutes[F] =
     val dsl = new Http4sDsl[F] {}
     import dsl.*
 
-    HttpRoutes.of {
+    HttpRoutes.of:
 
       case GET -> Root / "users" / IntVar(targetId) =>
         handleAppError(
           userService.getUserProfile(UserId(targetId)).map(userResp => Ok(userResp))
         )
-    }
