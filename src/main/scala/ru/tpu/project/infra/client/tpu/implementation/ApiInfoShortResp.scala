@@ -11,7 +11,7 @@ private[tpu] case class ApiInfoShortData(
   department: String,
   department_id: Int
 ):
-  lazy val school: Option[School] = department_id match {
+  lazy val school: Option[School] = department_id match
     case 9171 => Some(School.BS)
     case 9151 => Some(School.PISH)
     case 7950 => Some(School.ISHITR)
@@ -24,4 +24,3 @@ private[tpu] case class ApiInfoShortData(
     case 8120 => Some(School.ISHKBMT)
     case 9222 => Some(School.SHON)
     case _ => None
-  }

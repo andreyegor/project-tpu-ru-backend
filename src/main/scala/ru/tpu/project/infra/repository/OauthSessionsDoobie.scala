@@ -16,7 +16,7 @@ import ru.tpu.project.core.domain.user.UserId
 object OauthSessionsDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): OauthSessionRepository[F] =
     val runDoobie = RunDoobie.impl[F](xa)
-    new OauthSessionRepository[F] {
+    new OauthSessionRepository[F]:
       override def create(session: OauthLongTermSession): EitherT[F, RepositoryError, Int] =
         runDoobie(sql"""
             INSERT INTO oauth_sessions (
@@ -74,4 +74,3 @@ object OauthSessionsDoobie:
             .query[OauthLongTermSession]
             .option
         )
-    }

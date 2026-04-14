@@ -12,7 +12,7 @@ sealed trait AppError extends Throwable with Product with Serializable:
     val dsl = new Http4sDsl[F] {}
     import dsl.*
 
-    this match {
+    this match
       case _: RepositoryError.NotFound => UnprocessableEntity(msg)
       case _: RepositoryError.Conflict => Conflict(msg)
       case _: UserError.Conflict => Conflict(msg)
@@ -22,7 +22,6 @@ sealed trait AppError extends Throwable with Product with Serializable:
       case _: AccessError.AuthorizationFailed => Forbidden(msg)
       case _: ClientError.Timeout => GatewayTimeout(msg)
       case _: ClientError => BadGateway(msg)
-    }
 
 sealed trait RepositoryError extends AppError
 object RepositoryError:

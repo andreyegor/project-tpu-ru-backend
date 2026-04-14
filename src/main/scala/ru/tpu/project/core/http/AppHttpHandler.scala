@@ -39,14 +39,13 @@ object AppHttpHandler:
         else
           io.circe.parser.decode[A](
             new String(bodyBytes.toArray, StandardCharsets.UTF_8)
-          ) match {
+          ) match
             case Right(payload) =>
               handleAppError(handleValid(payload))
             case Left(err) =>
               Response[F](Status.BadRequest)
                 .withEntity(s"Invalid JSON: ${err.getMessage}")
                 .pure[F]
-          }
       }
 
   @deprecated("Да это более чисто, но с точки зрения вызова неудобно")
@@ -60,7 +59,7 @@ object AppHttpHandler:
     def oldDecodeAndHandle[A: Decoder](
       handleValid: A => EitherT[F, AppError, Response[F]]
     ): F[Response[F]] =
-      req.attemptAs[A].value.flatMap {
+      req.attemptAs[A].value.flatMap:
         case Left(df) =>
           Response[F](Status.BadRequest)
             .withEntity(df.getCause.toString)
@@ -72,4 +71,3 @@ object AppHttpHandler:
               _.toResponse[F],
               _.pure[F]
             )
-      }

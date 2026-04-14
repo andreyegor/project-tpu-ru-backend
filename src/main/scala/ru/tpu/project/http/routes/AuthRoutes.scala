@@ -34,7 +34,7 @@ object AuthRoutes:
 
     case class CodeReq(code: String, codeVerifier: String)
     HttpRoutes
-      .of[F] {
+      .of[F]:
         case req @ POST -> Root / "auth" / "login" =>
           req.decodeAndHandle[CodeReq](c =>
             alg.login(c.code, c.codeVerifier).map(createTokenResponse)
@@ -67,7 +67,6 @@ object AuthRoutes:
                 )
               )
           )
-      }
 
   def authed[F[_]: Concurrent]: AuthedRoutes[UserId, F] =
     val dsl = new Http4sDsl[F] {}

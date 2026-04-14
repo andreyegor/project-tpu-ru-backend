@@ -40,8 +40,7 @@ object Link:
 
   inline given Decoder[Link] =
     Decoder[String].emap { s =>
-      from(s) match {
+      from(s) match
         case Right(v) => Right(v)
         case Left(err) => Left(err.toString)
-      }
     }

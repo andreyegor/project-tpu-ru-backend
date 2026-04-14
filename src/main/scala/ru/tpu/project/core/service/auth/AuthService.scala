@@ -40,7 +40,7 @@ object AuthService:
     tokenEncryptor: TokenEncryptor
   )(using Hasher
   ): AuthService[F] =
-    new AuthService[F] {
+    new AuthService[F]:
       override def login(
         code: String,
         codeVerifier: String
@@ -52,7 +52,7 @@ object AuthService:
         userData <- uniApi.getUserData(shortTermSession)
         studentData <- uniApi.getStudentData(shortTermSession)
         user <- userRepo.find(userData.userId).leftMap(identity)
-        _ <- user match {
+        _ <- user match
           case Some(u) =>
             userRepo.createOrUpdate(DtoUserUpdate.fromApiUserData(userData)) >>
               (if !studentData.isEmpty then
@@ -78,7 +78,6 @@ object AuthService:
                    .leftMap(identity)
                else EitherT.pure(0))
 
-        }
         accessToken <- EitherT.liftF(
           tokensBuilder.buildAccessToken(userData.userId)
         )
@@ -126,4 +125,3 @@ object AuthService:
         _ <- sessionRepo.create(newSession).leftMap(identity)
       } yield (access, refresh)
 
-    }

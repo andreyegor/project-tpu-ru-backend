@@ -56,14 +56,19 @@ lazy val root = (project in file("."))
     javaOptions += "-Dfile.encoding=UTF-8"
   )
 
-scalacOptions ++= Seq("-Xmax-inlines", "128")
+scalacOptions ++= Seq(
+  "-rewrite",
+  "-indent",
+  "-Xmax-inlines",
+  "128"
+)
 
 assembly / assemblyMergeStrategy := {
-  case PathList("META-INF", "MANIFEST.MF")  => MergeStrategy.discard
+  case PathList("META-INF", "MANIFEST.MF") => MergeStrategy.discard
   case PathList("META-INF", "services", _*) => MergeStrategy.concat
-  case "reference.conf"                     => MergeStrategy.concat
-  case "application.conf"                   => MergeStrategy.concat
-  case _                                    => MergeStrategy.first
+  case "reference.conf" => MergeStrategy.concat
+  case "application.conf" => MergeStrategy.concat
+  case _ => MergeStrategy.first
 }
 
 assembly / assemblyJarName := "project-tpu-ru.jar"

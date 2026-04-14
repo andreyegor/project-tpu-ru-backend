@@ -8,7 +8,7 @@ import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.user.UserId
 
 class DtoUserUpdateSpec extends FunSuite:
-  test("fromApiUserData maps fields to DTO") {
+  test("fromApiUserData maps fields to DTO"):
     val apiUserData = ApiUserData(
       UserId(42),
       Email.trust("user@example.com"),
@@ -23,4 +23,3 @@ class DtoUserUpdateSpec extends FunSuite:
     assertEquals(dto.email.map(_.toString), Some("user@example.com"))
     assertEquals(dto.meta.flatMap(_.firstName).map(_.value), Some("Alice"))
     assertEquals(dto.meta.flatMap(_.lastName).map(_.value), Some("Smith"))
-  }

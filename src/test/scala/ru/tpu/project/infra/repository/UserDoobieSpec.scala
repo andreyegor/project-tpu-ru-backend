@@ -4,8 +4,8 @@ import munit.FunSuite
 
 import ru.tpu.project.core.domain.user.roles.UserCapability
 
-class UserDoobieSpec extends FunSuite {
-  test("combineCapabilities respects excluded capabilities") {
+class UserDoobieSpec extends FunSuite:
+  test("combineCapabilities respects excluded capabilities"):
     val roles = List("Default", "Student")
     val excluded = Set(UserCapability.CanApplyOnProjectRoles)
 
@@ -24,5 +24,3 @@ class UserDoobieSpec extends FunSuite {
       !resultWithExclusion.contains(UserCapability.CanApplyOnProjectRoles),
       "Excluded capability should be removed from final set"
     )
-  }
-}

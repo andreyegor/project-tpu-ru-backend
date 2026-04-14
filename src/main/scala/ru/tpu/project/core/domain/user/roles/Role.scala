@@ -18,7 +18,7 @@ trait Role:
   def userId: UserId
 
 object Role:
-  given Encoder[Role] = Encoder.instance {
+  given Encoder[Role] = Encoder.instance:
     case student: Student => summon[Encoder[Student]].apply(student)
     case teacher: Teacher => summon[Encoder[Teacher]].apply(teacher)
     case mentor: Mentor => summon[Encoder[Mentor]].apply(mentor)
@@ -27,7 +27,6 @@ object Role:
     case curator: Curator => summon[Encoder[Curator]].apply(curator)
     case moderator: Moderator => summon[Encoder[Moderator]].apply(moderator)
     case roop: Roop => summon[Encoder[Roop]].apply(roop)
-  }
 
   given Decoder[Role] = List(
     summon[Decoder[Student]].widen,

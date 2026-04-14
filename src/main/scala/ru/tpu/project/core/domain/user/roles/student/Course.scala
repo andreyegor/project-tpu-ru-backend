@@ -17,10 +17,9 @@ enum Course(val name: String):
 
 object Course:
   private def fromStringUnsafe(name: String): Course =
-    byName.get(name) match {
+    byName.get(name) match
       case Some(school) => school
       case None => throw new IllegalArgumentException()
-    }
 
   private val byName: Map[String, Course] =
     Course.values.map(p => p.name -> p).toMap
@@ -33,8 +32,7 @@ object Course:
   given Encoder[Course] = Encoder.encodeString.contramap(_.name)
 
   given Decoder[Course] = Decoder.decodeString.emap { str =>
-    byName.get(str) match {
+    byName.get(str) match
       case Some(value) => Right(value)
       case None => Left(s"Invalid status: $str")
-    }
   }

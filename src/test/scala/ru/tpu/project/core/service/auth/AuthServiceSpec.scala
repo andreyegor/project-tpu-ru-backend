@@ -36,11 +36,10 @@ import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 class AuthServiceSpec extends CatsEffectSuite:
-  given Hasher = new Hasher {
+  given Hasher = new Hasher:
     override def hash(value: String): String = s"hashed-$value"
     override def verify(hash: String, token: String): Boolean =
       hash == s"hashed-$token"
-  }
 
   def mockTokensBuilder: TokensBuilder[IO] = new TokensBuilder[IO]:
     override def buildAccessToken(userId: UserId): IO[SessionAccessToken] =
@@ -154,7 +153,7 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def findLastByUserId(userId: UserId): EitherT[IO, RepositoryError, Option[OauthLongTermSession]] =
       EitherT.pure(None)
 
-  test("login should succeed with valid credentials") {
+  test("login should succeed with valid credentials"):
     val authService = AuthService.impl(
       mockTokensBuilder,
       mockOAuthSuccess,
@@ -172,9 +171,8 @@ class AuthServiceSpec extends CatsEffectSuite:
         assertEquals(refreshToken.value, "mock-refresh-token")
       case Left(error) =>
         fail(s"Expected Right but got Left: $error")
-  }
 
-  test("login should fail when OAuth returns error") {
+  test("login should fail when OAuth returns error"):
     val authService = AuthService.impl(
       mockTokensBuilder,
       mockOAuthFailure,
@@ -187,9 +185,8 @@ class AuthServiceSpec extends CatsEffectSuite:
     val result = authService.login("invalid-code", "invalid-verifier").value.unsafeRunSync()
 
     assert(result.isLeft)
-  }
 
-  test("logout should succeed with valid session") {
+  test("logout should succeed with valid session"):
     val authService = AuthService.impl(
       mockTokensBuilder,
       mockOAuthSuccess,
@@ -203,9 +200,8 @@ class AuthServiceSpec extends CatsEffectSuite:
     val result = authService.logout(refreshToken).value.unsafeRunSync()
 
     assertEquals(result, Right(()))
-  }
 
-  test("logout should fail when session not found") {
+  test("logout should fail when session not found"):
     val mockSessionRepo = new SessionRepository[IO]:
       override def create(session: Session): EitherT[IO, RepositoryError, Int] =
         EitherT.pure(1)
@@ -227,9 +223,8 @@ class AuthServiceSpec extends CatsEffectSuite:
     val result = authService.logout(refreshToken).value.unsafeRunSync()
 
     assert(result.isLeft)
-  }
 
-  test("refresh should succeed with valid session") {
+  test("refresh should succeed with valid session"):
     val authService = AuthService.impl(
       mockTokensBuilder,
       mockOAuthSuccess,
@@ -248,9 +243,8 @@ class AuthServiceSpec extends CatsEffectSuite:
         assertEquals(newRefreshToken.value, "mock-refresh-token")
       case Left(error) =>
         fail(s"Expected Right but got Left: $error")
-  }
 
-  test("refresh should fail with expired session") {
+  test("refresh should fail with expired session"):
     val mockSessionRepo = new SessionRepository[IO]:
       override def create(session: Session): EitherT[IO, RepositoryError, Int] =
         EitherT.pure(1)
@@ -281,4 +275,3 @@ class AuthServiceSpec extends CatsEffectSuite:
     val result = authService.refresh(refreshToken).value.unsafeRunSync()
 
     assert(result.isLeft)
-  }

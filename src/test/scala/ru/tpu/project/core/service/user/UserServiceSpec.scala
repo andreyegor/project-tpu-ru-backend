@@ -55,7 +55,7 @@ class UserServiceSpec extends CatsEffectSuite:
     override def deleteRole(r: Role): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
     override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] = EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
-  test("getUserProfile should return full data for Student") {
+  test("getUserProfile should return full data for Student"):
     val repoMock = new BaseMockUserRepository:
       override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
         EitherT.pure(Some(mockUser.copy(roles = Set(mockStudent))))
@@ -72,9 +72,8 @@ class UserServiceSpec extends CatsEffectSuite:
         assertEquals(studentRole.get.course, Course.First)
       case Left(error) =>
         fail(s"Expected Right but got Left: $error")
-  }
 
-  test("getUserProfile should return data without student info for Default user") {
+  test("getUserProfile should return data without student info for Default user"):
     val repoMock = new BaseMockUserRepository:
       override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
         EitherT.pure(Some(mockUser))
@@ -89,9 +88,8 @@ class UserServiceSpec extends CatsEffectSuite:
         assertEquals(studentRole, None)
       case Left(error) =>
         fail(s"Expected Right but got Left: $error")
-  }
 
-  test("getUserProfile should fail with NotFound when user doesn't exist") {
+  test("getUserProfile should fail with NotFound when user doesn't exist"):
     val repoMock = new BaseMockUserRepository:
       override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
         EitherT.pure(None)
@@ -104,9 +102,8 @@ class UserServiceSpec extends CatsEffectSuite:
     result match
       case Left(err: RepositoryError.NotFound) => assert(true)
       case _ => fail("Expected RepositoryError.NotFound")
-  }
 
-  test("updateProfileMeta should update ONLY provided fields and keep old ones (PATCH semantics)") {
+  test("updateProfileMeta should update ONLY provided fields and keep old ones (PATCH semantics)"):
 
     // Обновляется только поле bio
     val newBio = SafeString.unsafe[0, 512]("Новая биография тестового пользователя! 12345")
@@ -136,9 +133,8 @@ class UserServiceSpec extends CatsEffectSuite:
     val result = userService.updateProfileMeta(mockUserId, updateReq).value.unsafeRunSync()
 
     assert(result.isRight)
-  }
 
-  test("updateProfileMeta should update ALL fields if provided") {
+  test("updateProfileMeta should update ALL fields if provided"):
     val newBio = SafeString.unsafe[0, 512]("Новое био")
     val newSkills = SafeString.unsafe[0, 256]("Новые скиллы")
     val newExp = SafeString.unsafe[0, 256]("Новый очень классный")
@@ -167,9 +163,8 @@ class UserServiceSpec extends CatsEffectSuite:
     val result = userService.updateProfileMeta(mockUserId, updateReq).value.unsafeRunSync()
 
     assert(result.isRight)
-  }
 
-  test("updateProfileMeta should fail with NotFound if user doesn't exist") {
+  test("updateProfileMeta should fail with NotFound if user doesn't exist"):
     val updateReq = UpdateProfileMetaRequest(bio = Some(SafeString.unsafe[0, 512]("Неважно")))
 
     val repoMock = new BaseMockUserRepository:
@@ -186,9 +181,8 @@ class UserServiceSpec extends CatsEffectSuite:
     result match
       case Left(err: RepositoryError.NotFound) => assert(true)
       case _ => fail("Expected RepositoryError.NotFound")
-  }
 
-  test("updateProfileMeta should fail with MISSING_CAPABILITY if user lacks capability") {
+  test("updateProfileMeta should fail with MISSING_CAPABILITY if user lacks capability"):
     val updateReq = UpdateProfileMetaRequest(bio = Some(SafeString.unsafe[0, 512]("Hack")))
 
     val repoMock = new BaseMockUserRepository:
@@ -205,4 +199,3 @@ class UserServiceSpec extends CatsEffectSuite:
     val result = userService.updateProfileMeta(mockUserId, updateReq).value.unsafeRunSync()
 
     assert(result.isLeft)
-  }

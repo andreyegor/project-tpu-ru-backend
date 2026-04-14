@@ -10,7 +10,7 @@ import ru.tpu.project.core.domain.session.SessionRefreshToken
 
 object SecurityCookiesProvider:
   def productionImpl(accessPath: Option[String], refreshPath: Option[String]): ru.tpu.project.core.algebra.http.SecurityCookiesProvider =
-    new SecurityCookiesProvider {
+    new SecurityCookiesProvider:
       def createAccessCookie(token: SessionAccessToken): ResponseCookie =
         createSecureCookie(
           accessCookieName,
@@ -47,9 +47,8 @@ object SecurityCookiesProvider:
         refreshPath,
         Some(0)
       )
-    }
 
-  def developmentImpl: ru.tpu.project.core.algebra.http.SecurityCookiesProvider = new SecurityCookiesProvider {
+  def developmentImpl: ru.tpu.project.core.algebra.http.SecurityCookiesProvider = new SecurityCookiesProvider:
     def createAccessCookie(token: SessionAccessToken): ResponseCookie =
       createDevelopmentCookie(
         accessCookieName,
@@ -88,7 +87,6 @@ object SecurityCookiesProvider:
         None,
         Some(0)
       )
-  }
   private val accessCookieName = "accessToken"
   private val refreshCookieName = "refreshToken"
   private def createSecureCookie(
