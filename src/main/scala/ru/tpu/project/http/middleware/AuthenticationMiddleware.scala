@@ -27,11 +27,11 @@ object AuthenticationMiddleware:
           token <- EitherT.fromOption[F](
             cookiesProvider
               .findAccessCookie(req),
-            AuthorizationFailed()
+            AuthorizationFailed("AUTHORIZATION_FAILED", "Refresh token cookie is missing or invalid. Authorization failed")
           )
           resp <- tokensBuilder
             .decodeAccessToken(token)
-            .toRight(AuthorizationFailed(errMsg))
+            .toRight(AuthorizationFailed("AUTHORIZATION_FAILED", errMsg))
         } yield resp).value
       }
 

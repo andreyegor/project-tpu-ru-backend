@@ -27,15 +27,15 @@ private[repository] object RunDoobie:
                 e.getSQLState match {
                   case "23505" =>
                     M.pure(
-                      Left(RepositoryError.Conflict(): RepositoryError)
+                      Left(RepositoryError.Conflict("CONFLICT", "Entity already exists or unique constraint violated"): RepositoryError)
                     )
                   case "23503" =>
                     M.pure(
-                      Left(RepositoryError.NotFound(): RepositoryError)
+                      Left(RepositoryError.NotFound("NOT_FOUND", "Referenced entity does not exist"): RepositoryError)
                     )
                   case "23502" => // полукостыль для KeyWord, TODO - описать в логике
                     M.pure(
-                      Left(RepositoryError.NotFound(): RepositoryError)
+                      Left(RepositoryError.NotFound("NOT_FOUND", "Required database field is missing (NOT NULL constraint violated)"): RepositoryError)
                     )
                   case _ => M.raiseError(e)
                 }

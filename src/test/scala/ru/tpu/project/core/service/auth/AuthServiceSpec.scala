@@ -102,15 +102,15 @@ class AuthServiceSpec extends CatsEffectSuite:
 
   def mockOAuthFailure: UniversityApi[IO] = new UniversityApi[IO]:
     override def login(code: String, codeVerifier: String): EitherT[IO, ClientError, OauthShortTermSession] =
-      EitherT.leftT(ClientError.AuthFailed())
+      EitherT.leftT(ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked login failure"))
     override def refresh(session: OauthLongTermSession): EitherT[IO, ClientError, OauthShortTermSession] =
-      EitherT.leftT(ClientError.AuthFailed())
+      EitherT.leftT(ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked refresh failure"))
     override def logout(session: OauthShortTermSession): EitherT[IO, ClientError, Unit] =
       EitherT.pure(())
     override def getUserData(session: OauthShortTermSession): EitherT[IO, ClientError, ApiUserData] =
-      EitherT.leftT(ClientError.AuthFailed())
+      EitherT.leftT(ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked getUserData failure"))
     override def getStudentData(session: OauthShortTermSession): EitherT[IO, ClientError, Option[ApiStudentData]] =
-      EitherT.leftT(ClientError.AuthFailed())
+      EitherT.leftT(ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked getStudentData failure"))
 
   def mockUserRepositorySuccess: UserRepository[IO] = new UserRepository[IO]:
     override def find(userId: UserId): EitherT[IO, RepositoryError, Option[User]] =

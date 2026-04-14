@@ -37,9 +37,9 @@ object UserDoobie:
     excluded: Set[UserCapability]
   ): Set[UserCapability] =
     roleNames.foldLeft(Set.empty[UserCapability]) { case (acc, roleName) =>
-      val roleCapabilities = roleName.toLowerCase match {
-        case "default" => Default.capabilities
-        case "student" => Student.capabilities
+      val roleCapabilities = roleName match {
+        case "Default" => Default.capabilities
+        case "Student" => Student.capabilities
         case "Mentor" => Mentor.capabilities
         case "Teacher" => Teacher.capabilities
         case "Moderator" => Moderator.capabilities

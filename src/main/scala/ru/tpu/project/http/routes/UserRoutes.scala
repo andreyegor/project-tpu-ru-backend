@@ -42,7 +42,7 @@ object UserRoutes:
       req.decodeAndHandle[T] { payload =>
         userService.assignRole(adminId, payload.toRole(targetId)).map(_ => NoContent())
       }(
-        EitherT.leftT[F, F[Response[F]]](ValidationError.Invalid("Empty request body"))
+        EitherT.leftT[F, F[Response[F]]](ValidationError.Invalid("INVALID_REQ", "Empty request body"))
       )
 
     def handlersByRole(adminId: UserId, targetId: UserId): Map[RoleObject, RolePayloadHandler] =
@@ -72,11 +72,12 @@ object UserRoutes:
             Ok()
           }
         }(
-          EitherT.leftT[F, F[Response[F]]](ValidationError.Invalid("Empty request body"))
+          EitherT.leftT[F, F[Response[F]]](ValidationError.Invalid("INVALID_REQUEST", "Empty request body")
+          )
         )
 
       case req @ PUT -> Root / "users" / IntVar(targetId) / "roles" / roleNameStr as adminId =>
-        Try(Role.fromName(roleNameStr)).toOption match {
+        Role.fromName(roleNameStr) match {
           case None =>
             ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role").toResponse
 
@@ -88,7 +89,7 @@ object UserRoutes:
         }
 
       case DELETE -> Root / "users" / IntVar(targetId) / "roles" / roleNameStr as adminId =>
-        Try(Role.fromName(roleNameStr)).toOption match {
+        Role.fromName(roleNameStr) match {
           case None => ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role").toResponse
           case Some(role) =>
             handleAppError(userService.revokeRole(adminId, UserId(targetId), role).map(_ => NoContent()))
