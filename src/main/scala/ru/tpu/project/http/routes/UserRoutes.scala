@@ -71,7 +71,7 @@ object UserRoutes:
             Ok()
           }
         }(
-          EitherT.leftT[F, F[Response[F]]](ValidationError.Invalid("INVALID_REQ", "Empty request body")
+          EitherT.leftT[F, F[Response[F]]](ValidationError.Invalid("INVALID_REQUEST", "Empty request body")
           )
         )
 
