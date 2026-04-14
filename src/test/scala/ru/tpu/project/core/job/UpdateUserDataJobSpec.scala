@@ -7,6 +7,9 @@ import org.scalamock.stubs.Stub
 import org.scalamock.stubs.Stubs
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
+
+import java.time.Instant
+
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.algebra.repository.OauthSessionRepository
@@ -20,8 +23,8 @@ import ru.tpu.project.core.domain.uniapi.ApiStudentData
 import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
-import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
+import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role
@@ -30,8 +33,6 @@ import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
-
-import java.time.Instant
 
 class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
 

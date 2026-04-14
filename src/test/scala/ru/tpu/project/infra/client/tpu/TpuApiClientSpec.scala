@@ -13,8 +13,8 @@ import java.time.Instant
 
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.domain.error.ClientError
-import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.uniapi.ApiStudentData
+import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken

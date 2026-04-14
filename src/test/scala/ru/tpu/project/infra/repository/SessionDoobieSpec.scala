@@ -1,14 +1,15 @@
 package ru.tpu.project.infra.repository
 
 import munit.FunSuite
+
+import java.time.Instant
+
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.domain.session.Session
 import ru.tpu.project.core.domain.session.SessionId
 import ru.tpu.project.core.domain.session.SessionRefreshToken
 import ru.tpu.project.core.domain.session.SessionRefreshTokenHash
 import ru.tpu.project.core.domain.user.UserId
-
-import java.time.Instant
 
 class SessionDoobieSpec extends FunSuite:
   given Hasher = new Hasher:

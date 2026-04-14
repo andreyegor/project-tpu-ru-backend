@@ -5,6 +5,7 @@ import cats.effect.IO
 import munit.CatsEffectSuite
 import org.scalamock.stubs.Stub
 import org.scalamock.stubs.Stubs
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
