@@ -124,4 +124,3 @@ object AuthService:
         newSession = Session.create(session.userId, refresh, now)
         _ <- sessionRepo.create(newSession).leftMap(identity).leftWiden[AppError]
       } yield (access, refresh)
-

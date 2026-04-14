@@ -19,4 +19,3 @@ trait UserRepository[F[_]]:
   ): EitherT[F, RepositoryError, Int]
   def findCapabilities(u: UserId): EitherT[F, RepositoryError, Set[UserCapability]]
   def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[F, RepositoryError, Int]
-

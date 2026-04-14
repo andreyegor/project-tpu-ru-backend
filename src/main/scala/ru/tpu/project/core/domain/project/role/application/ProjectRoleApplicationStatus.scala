@@ -26,11 +26,10 @@ object ProjectRoleApplicationStatus:
   given Encoder[ProjectRoleApplicationStatus] =
     Encoder.encodeString.contramap(_.name)
 
-  given Decoder[ProjectRoleApplicationStatus] = Decoder.decodeString.emap:
-    str =>
-      byName.get(str) match
-        case Some(value) => Right(value)
-        case None => Left(s"Invalid status: $str")
+  given Decoder[ProjectRoleApplicationStatus] = Decoder.decodeString.emap: str =>
+    byName.get(str) match
+      case Some(value) => Right(value)
+      case None => Left(s"Invalid status: $str")
 
   given QueryParamDecoder[ProjectRoleApplicationStatus] =
     QueryParamDecoder[String].emap { str =>

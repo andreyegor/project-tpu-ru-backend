@@ -41,7 +41,6 @@ object LimitedString:
         )
       )
 
-
   inline def unsafe[Min <: Int & Singleton, Max <: Int & Singleton](
     s: String
   ): LimitedString[Min, Max] =
