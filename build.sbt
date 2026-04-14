@@ -14,6 +14,7 @@ val FlywayVersion = "11.10.5"
 val PostgresqlVersion = "42.7.7"
 val JnanoidVersion = "2.0.0"
 val ChimneyVersion = "1.8.2"
+val ScalaMockVersion = "7.5.5"
 
 inThisBuild(
   List(
@@ -46,6 +47,7 @@ lazy val root = (project in file("."))
       "de.mkammerer" % "argon2-jvm" % Argon2JvmVersion,
       "org.scalameta" %% "munit" % MunitVersion % Test,
       "org.typelevel" %% "munit-cats-effect" % MunitCatsEffectVersion % Test,
+      "org.scalamock" %% "scalamock" % ScalaMockVersion % Test,
       "ch.qos.logback" % "logback-classic" % LogbackVersion,
       "org.fusesource.jansi" % "jansi" % JansiVersion,
       "org.flywaydb" % "flyway-core" % FlywayVersion,
@@ -58,14 +60,19 @@ lazy val root = (project in file("."))
     javaOptions += "-Dfile.encoding=UTF-8"
   )
 
-scalacOptions ++= Seq("-Xmax-inlines", "128")
+scalacOptions ++= Seq(
+  // "-rewrite",
+  // "-indent",
+  "-Xmax-inlines",
+  "128"
+)
 
 assembly / assemblyMergeStrategy := {
-  case PathList("META-INF", "MANIFEST.MF")  => MergeStrategy.discard
+  case PathList("META-INF", "MANIFEST.MF") => MergeStrategy.discard
   case PathList("META-INF", "services", _*) => MergeStrategy.concat
-  case "reference.conf"                     => MergeStrategy.concat
-  case "application.conf"                   => MergeStrategy.concat
-  case _                                    => MergeStrategy.first
+  case "reference.conf" => MergeStrategy.concat
+  case "application.conf" => MergeStrategy.concat
+  case _ => MergeStrategy.first
 }
 
 assembly / assemblyJarName := "project-tpu-ru.jar"

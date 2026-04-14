@@ -15,6 +15,7 @@ import ru.tpu.project.core.algebra.repository.SessionRepository
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
+import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.session.Session
@@ -37,11 +38,16 @@ import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 class AuthServiceSpec extends CatsEffectSuite:
-  given Hasher = new Hasher {
+  private def expectRight[A](result: Either[AppError, A]): A =
+    result.fold(
+      error => fail(s"Expected Right but got Left: $error"),
+      identity
+    )
+
+  given Hasher = new Hasher:
     override def hash(value: String): String = s"hashed-$value"
     override def verify(hash: String, token: String): Boolean =
       hash == s"hashed-$token"
-  }
 
   def mockTokensBuilder: TokensBuilder[IO] = new TokensBuilder[IO]:
     override def buildAccessToken(userId: UserId): IO[SessionAccessToken] =
@@ -92,7 +98,7 @@ class AuthServiceSpec extends CatsEffectSuite:
       EitherT.pure(Some(ApiStudentData(
         course = Course.First,
         school = School.ISHE,
-        group = LimitedString.unsafe[0, 63]("IT-21")
+        group = LimitedString.unsafe[0, 63]("1а11")
       )))
 
   def mockOAuthFailure: UniversityApi[IO] = new UniversityApi[IO]:
@@ -157,7 +163,7 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def findLastByUserId(userId: UserId): EitherT[IO, RepositoryError, Option[OauthLongTermSession]] =
       EitherT.pure(None)
 
-  test("login should succeed with valid credentials") {
+  test("login should succeed with valid credentials"):
     val authService = AuthService.impl(
       mockTokensBuilder,
       mockOAuthSuccess,
@@ -167,17 +173,13 @@ class AuthServiceSpec extends CatsEffectSuite:
       mockTokenEncryptor
     )
 
-    val result = authService.login("auth-code-123", "code-verifier-456").value.unsafeRunSync()
+    authService.login("auth-code-123", "code-verifier-456").value.map { result =>
+      val (accessToken, refreshToken) = expectRight(result)
+      assertEquals(accessToken.value, "mock-access-token")
+      assertEquals(refreshToken.value, "mock-refresh-token")
+    }
 
-    result match
-      case Right((accessToken, refreshToken)) =>
-        assertEquals(accessToken.value, "mock-access-token")
-        assertEquals(refreshToken.value, "mock-refresh-token")
-      case Left(error) =>
-        fail(s"Expected Right but got Left: $error")
-  }
-
-  test("login should fail when OAuth returns error") {
+  test("login should fail when OAuth returns error"):
     val authService = AuthService.impl(
       mockTokensBuilder,
       mockOAuthFailure,
@@ -187,12 +189,11 @@ class AuthServiceSpec extends CatsEffectSuite:
       mockTokenEncryptor
     )
 
-    val result = authService.login("invalid-code", "invalid-verifier").value.unsafeRunSync()
+    authService.login("invalid-code", "invalid-verifier").value.map { result =>
+      assert(result.isLeft)
+    }
 
-    assert(result.isLeft)
-  }
-
-  test("logout should succeed with valid session") {
+  test("logout should succeed with valid session"):
     val authService = AuthService.impl(
       mockTokensBuilder,
       mockOAuthSuccess,
@@ -203,17 +204,16 @@ class AuthServiceSpec extends CatsEffectSuite:
     )
 
     val refreshToken = SessionRefreshToken("mock-refresh-token")
-    val result = authService.logout(refreshToken).value.unsafeRunSync()
+    authService.logout(refreshToken).value.map { result =>
+      assertEquals(result, Right(()))
+    }
 
-    assertEquals(result, Right(()))
-  }
-
-  test("logout should fail when session not found") {
+  test("logout should fail when session not found"):
     val mockSessionRepo = new SessionRepository[IO]:
       override def create(session: Session): EitherT[IO, RepositoryError, Int] =
         EitherT.pure(1)
       override def findAndRevoke(hash: SessionRefreshTokenHash): EitherT[IO, RepositoryError, Option[Session]] =
-        EitherT.pure(None) // Сессия не найдена
+        EitherT.pure(None)
       override def revokeAll(userId: UserId): EitherT[IO, RepositoryError, Int] =
         EitherT.pure(0)
 
@@ -227,12 +227,11 @@ class AuthServiceSpec extends CatsEffectSuite:
     )
 
     val refreshToken = SessionRefreshToken("invalid-token")
-    val result = authService.logout(refreshToken).value.unsafeRunSync()
+    authService.logout(refreshToken).value.map { result =>
+      assert(result.isLeft)
+    }
 
-    assert(result.isLeft)
-  }
-
-  test("refresh should succeed with valid session") {
+  test("refresh should succeed with valid session"):
     val authService = AuthService.impl(
       mockTokensBuilder,
       mockOAuthSuccess,
@@ -243,17 +242,13 @@ class AuthServiceSpec extends CatsEffectSuite:
     )
 
     val refreshToken = SessionRefreshToken("mock-refresh-token")
-    val result = authService.refresh(refreshToken).value.unsafeRunSync()
+    authService.refresh(refreshToken).value.map { result =>
+      val (accessToken, newRefreshToken) = expectRight(result)
+      assertEquals(accessToken.value, "mock-access-token")
+      assertEquals(newRefreshToken.value, "mock-refresh-token")
+    }
 
-    result match
-      case Right((accessToken, newRefreshToken)) =>
-        assertEquals(accessToken.value, "mock-access-token")
-        assertEquals(newRefreshToken.value, "mock-refresh-token")
-      case Left(error) =>
-        fail(s"Expected Right but got Left: $error")
-  }
-
-  test("refresh should fail with expired session") {
+  test("refresh should fail with expired session"):
     val mockSessionRepo = new SessionRepository[IO]:
       override def create(session: Session): EitherT[IO, RepositoryError, Int] =
         EitherT.pure(1)
@@ -281,7 +276,6 @@ class AuthServiceSpec extends CatsEffectSuite:
     )
 
     val refreshToken = SessionRefreshToken("expired-token")
-    val result = authService.refresh(refreshToken).value.unsafeRunSync()
-
-    assert(result.isLeft)
-  }
+    authService.refresh(refreshToken).value.map { result =>
+      assert(result.isLeft)
+    }
