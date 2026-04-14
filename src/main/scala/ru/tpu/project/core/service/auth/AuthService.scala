@@ -89,7 +89,7 @@ object AuthService:
         _ <- sessionRepo.create(session).leftMap(identity)
 
         longTermSession = OauthLongTermSession.fromShortTerm(shortTermSession, userData.userId)(tokenEncryptor)
-        _ <- oauthSessionRepo.create(longTermSession).leftMap(identity)
+        _ <- oauthSessionRepo.create(longTermSession).leftMap(identity).leftWiden[AppError]
       } yield (accessToken, refreshToken)
 
       override def logout(
@@ -100,11 +100,11 @@ object AuthService:
         )
         session <- EitherT.fromOption(
           maybeSession,
-          NotValid(): AppError
+          NotValid("SESSION_NOT_FOUND", "The provided refresh token is invalid or unrecognized"): AppError
         )
         now <- EitherT.liftF(Clock[F].realTimeInstant)
         _ <- EitherT
-          .cond[F](session.isValid(now), (), NotValid(): AppError)
+          .cond[F](session.isValid(now), (), NotValid("SESSION_EXPIRED", "The session has expired and can no longer be used"): AppError)
       } yield ()
 
       override def refresh(
@@ -115,15 +115,15 @@ object AuthService:
         )
         session <- EitherT.fromOption(
           maybeSession,
-          NotValid(): AppError
+          NotValid("SESSION_NOT_FOUND", "The provided refresh token is invalid or unrecognized"): AppError
         )
         now <- EitherT.liftF(Clock[F].realTimeInstant)
         _ <- EitherT
-          .cond[F](session.isValid(now), (), NotValid(): AppError)
+          .cond[F](session.isValid(now), (), NotValid("SESSION_EXPIRED", "The session has expired and can no longer be used"): AppError)
         access <- EitherT.liftF(tokensBuilder.buildAccessToken(session.userId))
         refresh = tokensBuilder.buildRefreshToken
         newSession = Session.create(session.userId, refresh, now)
-        _ <- sessionRepo.create(newSession).leftMap(identity)
+        _ <- sessionRepo.create(newSession).leftMap(identity).leftWiden[AppError]
       } yield (access, refresh)
 
     }

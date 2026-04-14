@@ -17,5 +17,5 @@ object DecodeValidate:
         req
           .attemptAs[A]
           .value
-          .map(_.leftMap(e => ValidationError.Invalid(e.getMessage)))
+          .map(_.leftMap(e => ValidationError.Invalid("VALIDATION_ERROR", e.getMessage)))
       )

@@ -69,7 +69,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     }
 
     val fakeUniApi = new UniversityApi[IO] {
-      override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
+      override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked login failure (Uni API)"))
       override def refresh(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now)): Either[ru.tpu.project.core.domain.error.ClientError, OauthShortTermSession])
       override def logout(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(()): Either[ru.tpu.project.core.domain.error.ClientError, Unit])
       override def getUserData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(ApiUserData(userId, Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B"))): Either[ru.tpu.project.core.domain.error.ClientError, ApiUserData])
@@ -120,8 +120,8 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     }
 
     val fakeUniApi = new UniversityApi[IO] {
-      override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
-      override def refresh(session: OauthLongTermSession) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
+      override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked login failure (Uni API)"))
+      override def refresh(session: OauthLongTermSession) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked refresh failure (Uni API)"))
       override def logout(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(()): Either[ru.tpu.project.core.domain.error.ClientError, Unit])
       override def getUserData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(ApiUserData(userId, Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B"))): Either[ru.tpu.project.core.domain.error.ClientError, ApiUserData])
       override def getStudentData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(None): Either[ru.tpu.project.core.domain.error.ClientError, Option[ApiStudentData]])
@@ -168,10 +168,10 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     }
 
     val fakeUniApi = new UniversityApi[IO] {
-      override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
+      override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked login failure (Uni API)"))
       override def refresh(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now)): Either[ru.tpu.project.core.domain.error.ClientError, OauthShortTermSession])
       override def logout(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(()): Either[ru.tpu.project.core.domain.error.ClientError, Unit])
-      override def getUserData(session: OauthShortTermSession) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.BadRequest("getUserData failed"))
+      override def getUserData(session: OauthShortTermSession) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.BadRequest("MOCK_BAD_REQUEST", "getUserData failed"))
       override def getStudentData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(None): Either[ru.tpu.project.core.domain.error.ClientError, Option[ApiStudentData]])
     }
 
@@ -216,11 +216,11 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     }
 
     val fakeUniApi = new UniversityApi[IO] {
-      override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
+      override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked login failure (Uni API)"))
       override def refresh(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now)): Either[ru.tpu.project.core.domain.error.ClientError, OauthShortTermSession])
       override def logout(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(()): Either[ru.tpu.project.core.domain.error.ClientError, Unit])
       override def getUserData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(ApiUserData(userId, Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B"))): Either[ru.tpu.project.core.domain.error.ClientError, ApiUserData])
-      override def getStudentData(session: OauthShortTermSession) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.BadRequest("getStudentData failed"))
+      override def getStudentData(session: OauthShortTermSession) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.BadRequest("BAD_REQUEST", "getStudentData failed"))
     }
 
     val tokenEncryptor = new TokenEncryptor {
@@ -267,7 +267,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     }
 
     val fakeUniApi = new UniversityApi[IO] {
-      override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
+      override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked login failure (Uni API)"))
       override def refresh(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now)): Either[ru.tpu.project.core.domain.error.ClientError, OauthShortTermSession])
       override def logout(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(()): Either[ru.tpu.project.core.domain.error.ClientError, Unit])
       override def getUserData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(ApiUserData(userId, Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B"))): Either[ru.tpu.project.core.domain.error.ClientError, ApiUserData])
@@ -317,7 +317,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite:
     }
 
     val fakeUniApi = new UniversityApi[IO] {
-      override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed())
+      override def login(code: String, codeVerifier: String) = EitherT.leftT(ru.tpu.project.core.domain.error.ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked login failure (Uni API)"))
       override def refresh(session: OauthLongTermSession) = EitherT.fromEither[IO](Right(OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now)): Either[ru.tpu.project.core.domain.error.ClientError, OauthShortTermSession])
       override def logout(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(()): Either[ru.tpu.project.core.domain.error.ClientError, Unit])
       override def getUserData(session: OauthShortTermSession) = EitherT.fromEither[IO](Right(ApiUserData(UserId(1), Email.trust("u@t.ru"), Some(LimitedString.trust[0, 2047]("pururu")), LimitedString.trust[1, 128]("A"), LimitedString.trust[1, 128]("B"))): Either[ru.tpu.project.core.domain.error.ClientError, ApiUserData])
