@@ -61,8 +61,8 @@ lazy val root = (project in file("."))
   )
 
 scalacOptions ++= Seq(
-  // "-rewrite",
-  // "-indent",
+  "-rewrite",
+  "-indent",
   "-Xmax-inlines",
   "128"
 )
