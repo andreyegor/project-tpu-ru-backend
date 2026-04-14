@@ -6,7 +6,6 @@ import io.circe.Decoder
 import org.http4s._
 import org.http4s.circe.CirceEntityEncoder._
 import org.http4s.dsl.Http4sDsl
-import scala.util.Try
 
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.user.UserId

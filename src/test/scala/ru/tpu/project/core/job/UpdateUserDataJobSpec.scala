@@ -137,7 +137,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
 
     env.oauthSessionRepo.findNewestOlderThanAndRevoke.returnsWith(repoOk(List((userId, env.oldSession))))
 
-    env.uniApi.refresh.returnsWith(clientFail(ClientError.AuthFailed()))
+    env.uniApi.refresh.returnsWith(clientFail(ClientError.AuthFailed("UPSTREAM_AUTH_FAILED", "Authentication with the university API failed")))
 
     env.sessionRepo.revokeAll.returnsWith(repoOk(1))
 
@@ -156,7 +156,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
     env.oauthSessionRepo.findNewestOlderThanAndRevoke.returnsWith(repoOk(List((userId, env.oldSession))))
 
     env.uniApi.refresh.returnsWith(clientOk(env.shortTerm))
-    env.uniApi.getUserData.returnsWith(clientFail(ClientError.BadRequest("getUserData failed")))
+    env.uniApi.getUserData.returnsWith(clientFail(ClientError.BadRequest("UPSTREAM_BAD_REQUEST", "Invalid request sent to the university API")))
 
     env.sessionRepo.revokeAll.returnsWith(repoOk(1))
 
@@ -176,7 +176,7 @@ class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
 
     env.uniApi.refresh.returnsWith(clientOk(env.shortTerm))
     env.uniApi.getUserData.returnsWith(clientOk(env.userData))
-    env.uniApi.getStudentData.returnsWith(clientFail(ClientError.BadRequest("getStudentData failed")))
+    env.uniApi.getStudentData.returnsWith(clientFail(ClientError.BadRequest("UPSTREAM_BAD_REQUEST", "Invalid request sent to the university API")))
 
     env.sessionRepo.revokeAll.returnsWith(repoOk(1))
 
