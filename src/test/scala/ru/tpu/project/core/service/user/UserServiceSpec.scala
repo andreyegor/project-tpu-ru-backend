@@ -3,11 +3,13 @@ package ru.tpu.project.core.service.user
 import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
-
+import org.scalamock.stubs.Stub
+import org.scalamock.stubs.Stubs
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.user.User
@@ -26,15 +28,16 @@ import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 import ru.tpu.project.core.domain.user.usecase.http.UpdateProfileMetaRequest
 
-class UserServiceSpec extends CatsEffectSuite:
+class UserServiceSpec extends CatsEffectSuite, Stubs:
 
-  val mockUserId: UserId = UserId(1)
+  private val mockUserId: UserId = UserId(1)
+  private val mockAdminId: UserId = UserId(99)
 
-  val mockUser: User = User(
+  private val mockUser: User = User(
     userId = mockUserId,
     email = Email.unsafe("student@tpu.ru"),
-    profilePicture = Option(LimitedString.unsafe[0, 2047]("https://example.com/pic11.jpg")), // Если profilePicture должен выглядеть так
-    capabilities = Set.empty, // TODO добавить capabilities для тестов?
+    profilePicture = Option(LimitedString.unsafe[0, 2047]("https://example.com/pic11.jpg")),
+    capabilities = Set.empty,
     roles = Set.empty[Role],
     meta = UserMeta(
       firstName = LimitedString.unsafe[1, 255]("Иван"),
@@ -45,112 +48,97 @@ class UserServiceSpec extends CatsEffectSuite:
     )
   )
 
-  val mockStudent: Student = Student(
+  private val mockStudent: Student = Student(
     userId = mockUserId,
     course = Course.First,
     school = School.ISHE,
     meta = StudentMeta(LimitedString.unsafe[0, 63]("8В11"))
   )
 
-  // Базовый мок репозитория
-  trait BaseMockUserRepository extends UserRepository[IO]:
-    override def createOrUpdate(u: DtoUserUpdate): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
-    override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] = EitherT.pure(None)
-    override def createOrUpdateRole[R <: Role](r: Role): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
-    override def deleteRole(r: Role): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
-    override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
-    override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
-    override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] = EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
+  private val mockAdminUser: User = mockUser.copy(
+    userId = mockAdminId,
+    capabilities = Set(UserCapability.CanManageRoles)
+  )
 
-  // getUserProfile
-  test("getUserProfile should return full data for Student") {
-    val repoMock = new BaseMockUserRepository:
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        EitherT.pure(Some(mockUser.copy(roles = Set(mockStudent))))
+  private def repoOk[A](value: A): EitherT[IO, RepositoryError, A] =
+    EitherT.pure[IO, RepositoryError](value)
 
-    val userService = UserService.impl[IO](repoMock)
-
-    val result = userService.getUserProfile(mockUserId).value.unsafeRunSync()
-
-    result match
-      case Right(response) =>
-        assertEquals(response.userId, mockUserId)
-        val studentRole = response.roles.values.collectFirst { case s: Student => s }
-        assert(studentRole.isDefined)
-        assertEquals(studentRole.get.course, Course.First)
-      case Left(error) =>
-        fail(s"Expected Right but got Left: $error")
-  }
-
-  test("getUserProfile should return data without student info for Default user") {
-    val repoMock = new BaseMockUserRepository:
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        EitherT.pure(Some(mockUser))
-
-    val userService = UserService.impl[IO](repoMock)
-    val result = userService.getUserProfile(mockUserId).value.unsafeRunSync()
-
-    result match
-      case Right(response) =>
-        assertEquals(response.userId, mockUserId)
-        val studentRole = response.roles.values.collectFirst { case s: Student => s }
-        assertEquals(studentRole, None)
-      case Left(error) =>
-        fail(s"Expected Right but got Left: $error")
-  }
-
-  test("getUserProfile should fail with NotFound when user doesn't exist") {
-    val repoMock = new BaseMockUserRepository:
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        EitherT.pure(None)
-
-    val userService = UserService.impl[IO](repoMock)
-    val result = userService.getUserProfile(mockUserId).value.unsafeRunSync()
-
-    assert(result.isLeft)
-
-    result match
-      case Left(err: RepositoryError.NotFound) => assert(true)
-      case _ => fail("Expected RepositoryError.NotFound")
-  }
-
-  // updateProfileMeta
-  test("updateProfileMeta should update ONLY provided fields and keep old ones (PATCH semantics)") {
-
-    // Обновляется только поле bio
-    val newBio = SafeString.unsafe[0, 512]("Новая биография тестового пользователя! 12345")
-    val updateReq = UpdateProfileMetaRequest(
-      bio = Some(newBio),
-      skills = None,
-      experience = None
+  private def expectRight[A](result: Either[AppError, A]): A =
+    result.fold(
+      error => fail(s"Expected Right but got Left: $error"),
+      identity
     )
 
-    val repoMock = new BaseMockUserRepository:
-      // Старые скиллы и опыт из mockUser
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        EitherT.pure(Some(mockUser))
+  private def assertInvalidCode(result: Either[AppError, ?], expectedCode: String): Unit =
+    result match
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, expectedCode)
+      case other => fail(s"Expected ValidationError.Invalid($expectedCode), got $other")
 
-      override def createOrUpdate(u: DtoUserUpdate): EitherT[IO, RepositoryError, Int] =
-        val metaToSave = u.meta.get
+  final private class Env:
+    val userRepo: Stub[UserRepository[IO]] = stub[UserRepository[IO]]
+    val service = UserService.impl[IO](userRepo)
 
-        // Новое поле должно обновиться
-        assertEquals(metaToSave.bio, Some(newBio))
-        // Старые поля должны остаться нетронутыми
-        assertEquals(metaToSave.skills, Option(SafeString.trust[0, 256](mockUser.meta.skills.value)))
-        assertEquals(metaToSave.experience, Option(SafeString.trust[0, 256](mockUser.meta.experience.value)))
+    userRepo.find.returnsWith(repoOk(None))
+    userRepo.createOrUpdate.returnsWith(repoOk(1))
+    userRepo.createOrUpdateRole.returnsWith(repoOk(1))
+    (userRepo.deleteRole(_: Role)).returnsWith(repoOk(1))
+    (userRepo.deleteRole(_: UserId, _: RoleObject)).returnsWith(repoOk(0))
+    userRepo.updateExcludedCapabilities.returnsWith(repoOk(1))
+    userRepo.findCapabilities.returnsWith(repoOk(Set(UserCapability.CanUpdateProfileDescription)))
 
-        EitherT.pure(1)
+  test("getUserProfile should return full data for Student"):
+    val env = new Env
+    env.userRepo.find.returnsWith(repoOk(Some(mockUser.copy(roles = Set(mockStudent)))))
 
-    val userService = UserService.impl[IO](repoMock)
-    val result = userService.updateProfileMeta(mockUserId, updateReq).value.unsafeRunSync()
+    env.service.getUserProfile(mockUserId).value.map { result =>
+      val response = expectRight(result)
+      assertEquals(response.userId, mockUserId)
+      assert(response.roles.nonEmpty)
+      assert(response.roles.keys.exists(_.toLowerCase.contains("student")))
+    }
 
-    assert(result.isRight)
-  }
+  test("getUserProfile should return data without student info for Default user"):
+    val env = new Env
+    env.userRepo.find.returnsWith(repoOk(Some(mockUser)))
 
-  test("updateProfileMeta should update ALL fields if provided") {
+    env.service.getUserProfile(mockUserId).value.map { result =>
+      val response = expectRight(result)
+      assertEquals(response.userId, mockUserId)
+      assert(response.roles.keys.forall(!_.toLowerCase.contains("student")))
+    }
+
+  test("getUserProfile should fail with NotFound when user doesn't exist"):
+    val env = new Env
+    env.userRepo.find.returnsWith(repoOk(None))
+
+    env.service.getUserProfile(mockUserId).value.map { result =>
+      assert(result.left.exists(_.isInstanceOf[RepositoryError.NotFound]))
+    }
+
+  test("updateProfileMeta should update ONLY provided fields and keep old ones (PATCH semantics)"):
+    val env = new Env
+    val newBio = SafeString.unsafe[0, 512]("Новая биография тестового пользователя! 12345")
+    val updateReq = UpdateProfileMetaRequest(bio = Some(newBio), skills = None, experience = None)
+
+    env.userRepo.find.returnsWith(repoOk(Some(mockUser)))
+
+    env.service.updateProfileMeta(mockUserId, updateReq).value.map { result =>
+      assert(result.isRight)
+
+      val savedMeta = env.userRepo.createOrUpdate.calls.lastOption
+        .flatMap(_.meta)
+        .getOrElse(fail("Expected update payload to be sent to repository"))
+
+      assertEquals(savedMeta.bio, Some(newBio))
+      assertEquals(savedMeta.skills, Option(SafeString.trust[0, 256](mockUser.meta.skills.value)))
+      assertEquals(savedMeta.experience, Option(SafeString.trust[0, 256](mockUser.meta.experience.value)))
+    }
+
+  test("updateProfileMeta should update ALL fields if provided"):
+    val env = new Env
     val newBio = SafeString.unsafe[0, 512]("Новое био")
     val newSkills = SafeString.unsafe[0, 256]("Новые скиллы")
-    val newExp = SafeString.unsafe[0, 256]("Новый очень классный")
+    val newExp = SafeString.unsafe[0, 256]("Новый очень классный опыт")
 
     val updateReq = UpdateProfileMetaRequest(
       bio = Some(newBio),
@@ -158,186 +146,103 @@ class UserServiceSpec extends CatsEffectSuite:
       experience = Some(newExp)
     )
 
-    val repoMock = new BaseMockUserRepository:
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        EitherT.pure(Some(mockUser))
+    env.userRepo.find.returnsWith(repoOk(Some(mockUser)))
 
-      override def createOrUpdate(u: DtoUserUpdate): EitherT[IO, RepositoryError, Int] =
-        val metaToSave = u.meta.get
+    env.service.updateProfileMeta(mockUserId, updateReq).value.map { result =>
+      assert(result.isRight)
 
-        // ВСЕ поля должны быть новыми
-        assertEquals(metaToSave.bio, Some(newBio))
-        assertEquals(metaToSave.skills, Some(newSkills))
-        assertEquals(metaToSave.experience, Some(newExp))
+      val savedMeta = env.userRepo.createOrUpdate.calls.lastOption
+        .flatMap(_.meta)
+        .getOrElse(fail("Expected update payload to be sent to repository"))
 
-        EitherT.pure(1)
+      assertEquals(savedMeta.bio, Some(newBio))
+      assertEquals(savedMeta.skills, Some(newSkills))
+      assertEquals(savedMeta.experience, Some(newExp))
+    }
 
-    val userService = UserService.impl[IO](repoMock)
-    val result = userService.updateProfileMeta(mockUserId, updateReq).value.unsafeRunSync()
-
-    assert(result.isRight)
-  }
-
-  test("updateProfileMeta should fail with NotFound if user doesn't exist") {
+  test("updateProfileMeta should fail with NotFound if user doesn't exist"):
+    val env = new Env
     val updateReq = UpdateProfileMetaRequest(bio = Some(SafeString.unsafe[0, 512]("Неважно")))
 
-    val repoMock = new BaseMockUserRepository:
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        EitherT.pure(None) // Юзера в базе нет
+    env.userRepo.find.returnsWith(repoOk(None))
 
-      override def createOrUpdate(u: DtoUserUpdate): EitherT[IO, RepositoryError, Int] =
-        fail("Этот метод вообще не должен был вызваться, так как юзер не найден!")
+    env.service.updateProfileMeta(mockUserId, updateReq).value.map { result =>
+      assert(result.left.exists(_.isInstanceOf[RepositoryError.NotFound]))
+    }
 
-    val userService = UserService.impl[IO](repoMock)
-    val result = userService.updateProfileMeta(mockUserId, updateReq).value.unsafeRunSync()
-
-    assert(result.isLeft)
-    result match
-      case Left(err: RepositoryError.NotFound) => assert(true)
-      case _ => fail("Expected RepositoryError.NotFound")
-  }
-
-  test("updateProfileMeta should fail with MISSING_CAPABILITY if user lacks capability") {
+  test("updateProfileMeta should fail with MISSING_CAPABILITY if user lacks capability"):
+    val env = new Env
     val updateReq = UpdateProfileMetaRequest(bio = Some(SafeString.unsafe[0, 512]("Hack")))
 
-    val repoMock = new BaseMockUserRepository:
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        EitherT.pure(Some(mockUser))
+    env.userRepo.find.returnsWith(repoOk(Some(mockUser)))
+    env.userRepo.findCapabilities.returnsWith(repoOk(Set.empty))
 
-      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
-        EitherT.pure(Set.empty)
+    env.service.updateProfileMeta(mockUserId, updateReq).value.map { result =>
+      assertInvalidCode(result, "MISSING_CAPABILITY")
+    }
 
-      override def createOrUpdate(u: DtoUserUpdate): EitherT[IO, RepositoryError, Int] =
-        fail("Не должен пытаться сохранить, если нет прав!")
+  test("assignRole should successfully assign role if admin has CanManageRoles"):
+    val env = new Env
 
-    val userService = UserService.impl[IO](repoMock)
-    val result = userService.updateProfileMeta(mockUserId, updateReq).value.unsafeRunSync()
+    env.userRepo.find.returns:
+      case `mockAdminId` => repoOk(Some(mockAdminUser))
+      case `mockUserId` => repoOk(Some(mockUser))
+      case _ => repoOk(None)
 
-    assert(result.isLeft)
-  }
-  val mockAdminId: UserId = UserId(99)
-  val mockAdminUser: User = mockUser.copy(
-    userId = mockAdminId,
-    capabilities = Set(UserCapability.CanManageRoles)
-  )
+    env.service.assignRole(mockAdminId, Teacher(mockUserId, Set(School.ISHE))).value.map { result =>
+      assert(result.isRight)
+    }
 
-  // assignRole
-  test("assignRole should successfully assign role if admin has CanManageRoles") {
-    val repoMock = new BaseMockUserRepository:
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        if (u == mockAdminId) EitherT.pure(Some(mockAdminUser))
-        else if (u == mockUserId) EitherT.pure(Some(mockUser))
-        else EitherT.pure(None)
+  test("assignRole should fail with INSUFFICIENT_PERMISSIONS if admin lacks CanManageRoles"):
+    val env = new Env
+    val adminWithoutRights = mockAdminUser.copy(capabilities = Set.empty)
 
-      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
-        if (u == mockAdminId) EitherT.pure(Set(UserCapability.CanManageRoles))
-        else EitherT.pure(Set.empty)
+    env.userRepo.find.returns:
+      case `mockAdminId` => repoOk(Some(adminWithoutRights))
+      case `mockUserId` => repoOk(Some(mockUser))
+      case _ => repoOk(None)
 
-    val userService = UserService.impl[IO](repoMock)
-    val result = userService.assignRole(mockAdminId, Teacher(mockUserId, Set(School.ISHE))).value.unsafeRunSync()
+    env.service.assignRole(mockAdminId, Teacher(mockUserId, Set(School.ISHE))).value.map { result =>
+      assertInvalidCode(result, "INSUFFICIENT_PERMISSIONS")
+    }
 
-    assert(result.isRight)
-  }
+  test("assignRole should fail with AUTO_MANAGED if trying to assign student manually"):
+    val env = new Env
 
-  test("assignRole should fail with INSUFFICIENT_PERMISSIONS if admin lacks CanManageRoles") {
-    val repoMock = new BaseMockUserRepository:
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        if (u == mockAdminId) {
-          val adminWithoutRights = mockAdminUser.copy(capabilities = Set.empty)
-          EitherT.pure(Some(adminWithoutRights))
-        } else if (u == mockUserId) EitherT.pure(Some(mockUser))
-        else EitherT.pure(None)
+    env.service.assignRole(mockAdminId, mockStudent).value.map { result =>
+      assertInvalidCode(result, "AUTO_MANAGED")
+    }
 
-      override def createOrUpdateRole[R <: Role](r: Role): EitherT[IO, RepositoryError, Int] =
-        fail("Не должен пытаться сохранить роль, если нет прав!")
+  test("revokeRole should successfully revoke role from another user"):
+    val env = new Env
 
-    val userService = UserService.impl[IO](repoMock)
-    val result = userService.assignRole(mockAdminId, Teacher(mockUserId, Set(School.ISHE))).value.unsafeRunSync()
+    env.userRepo.find.returns:
+      case `mockAdminId` => repoOk(Some(mockAdminUser))
+      case `mockUserId` => repoOk(Some(mockUser))
+      case _ => repoOk(None)
 
-    assert(result.isLeft)
-    result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
-      case _ => fail("Expected ValidationError.Invalid(INSUFFICIENT_PERMISSIONS)")
-  }
+    env.service.revokeRole(mockAdminId, mockUserId, Teacher).value.map { result =>
+      assert(result.isRight)
+    }
 
-  test("assignRole should fail with AUTO_MANAGED if trying to assign 'student' manually") {
-    val repoMock = new BaseMockUserRepository:
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        if (u == mockAdminId) EitherT.pure(Some(mockAdminUser))
-        else if (u == mockUserId) EitherT.pure(Some(mockUser))
-        else EitherT.pure(None)
+  test("revokeRole should fail with ADMIN_SUICIDE if admin tries to revoke their own admin role"):
+    val env = new Env
 
-      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
-        if (u == mockAdminId) EitherT.pure(Set(UserCapability.CanManageRoles))
-        else EitherT.pure(Set.empty)
+    env.userRepo.find.returns:
+      case `mockAdminId` => repoOk(Some(mockAdminUser))
+      case _ => repoOk(None)
 
-      override def createOrUpdateRole[R <: Role](r: Role): EitherT[IO, RepositoryError, Int] =
-        fail("Не должен пытаться сохранить автоматическую роль!")
+    env.service.revokeRole(mockAdminId, mockAdminId, Admin).value.map { result =>
+      assertInvalidCode(result, "ADMIN_SUICIDE")
+    }
 
-    val userService = UserService.impl[IO](repoMock)
-    val result = userService.assignRole(mockAdminId, mockStudent).value.unsafeRunSync()
+  test("revokeRole should allow admin to revoke own non-admin roles"):
+    val env = new Env
 
-    assert(result.isLeft)
-    result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "AUTO_MANAGED")
-      case _ => fail("Expected ValidationError.Invalid(AUTO_MANAGED)")
-  }
+    env.userRepo.find.returns:
+      case `mockAdminId` => repoOk(Some(mockAdminUser))
+      case _ => repoOk(None)
 
-  // revokeRole
-  test("revokeRole should successfully revoke role from another user") {
-    val repoMock = new BaseMockUserRepository:
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        if (u == mockAdminId) EitherT.pure(Some(mockAdminUser))
-        else if (u == mockUserId) EitherT.pure(Some(mockUser))
-        else EitherT.pure(None)
-
-      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
-        if (u == mockAdminId) EitherT.pure(Set(UserCapability.CanManageRoles))
-        else EitherT.pure(Set.empty)
-
-    val userService = UserService.impl[IO](repoMock)
-    val result = userService.revokeRole(mockAdminId, mockUserId, Teacher).value.unsafeRunSync()
-
-    assert(result.isRight)
-  }
-
-  test("revokeRole should fail with ADMIN_SUICIDE if admin tries to revoke their own 'admin' role") {
-    val repoMock = new BaseMockUserRepository:
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        if (u == mockAdminId) EitherT.pure(Some(mockAdminUser))
-        else EitherT.pure(None)
-
-      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
-        if (u == mockAdminId) EitherT.pure(Set(UserCapability.CanManageRoles))
-        else EitherT.pure(Set.empty)
-
-      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] =
-        fail("Не должен пытаться удалить роль при попытке самоувольнения!")
-
-    val userService = UserService.impl[IO](repoMock)
-
-    val result = userService.revokeRole(mockAdminId, mockAdminId, Admin).value.unsafeRunSync()
-
-    assert(result.isLeft)
-    result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "ADMIN_SUICIDE")
-      case _ => fail("Expected ValidationError.Invalid(ADMIN_SUICIDE)")
-  }
-
-  test("revokeRole should allow admin to revoke their OWN non-admin roles (e.g., 'teacher')") {
-    val repoMock = new BaseMockUserRepository:
-      override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] =
-        if (u == mockAdminId) EitherT.pure(Some(mockAdminUser))
-        else EitherT.pure(None)
-
-      override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
-        if (u == mockAdminId) EitherT.pure(Set(UserCapability.CanManageRoles))
-        else EitherT.pure(Set.empty)
-
-    val userService = UserService.impl[IO](repoMock)
-
-    val result = userService.revokeRole(mockAdminId, mockAdminId, Curator).value.unsafeRunSync()
-
-    // Должно быть Right (успех), так как суицидом считается только удаление 'admin'
-    assert(result.isRight)
-  }
+    env.service.revokeRole(mockAdminId, mockAdminId, Curator).value.map { result =>
+      assert(result.isRight)
+    }

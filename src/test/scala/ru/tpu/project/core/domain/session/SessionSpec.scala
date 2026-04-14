@@ -8,16 +8,15 @@ import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.domain.user.UserId
 
 class SessionSpec extends FunSuite:
-  given Hasher = new Hasher {
+  given Hasher = new Hasher:
     override def hash(value: String): String = s"hashed-$value"
     override def verify(hash: String, token: String): Boolean =
       hash == s"hashed-$token"
-  }
 
   private val tokenHash =
     SessionRefreshTokenHash(SessionRefreshToken("token"))
 
-  test("isValid returns true when not revoked and not expired") {
+  test("isValid returns true when not revoked and not expired"):
     val now = Instant.parse("2024-01-01T00:00:00Z")
     val session = Session(
       SessionId.random,
@@ -29,9 +28,8 @@ class SessionSpec extends FunSuite:
     )
 
     assert(session.isValid(now))
-  }
 
-  test("isValid returns false when revoked") {
+  test("isValid returns false when revoked"):
     val now = Instant.parse("2024-01-01T00:00:00Z")
     val session = Session(
       SessionId.random,
@@ -43,9 +41,8 @@ class SessionSpec extends FunSuite:
     )
 
     assert(!session.isValid(now))
-  }
 
-  test("isValid returns false when expired") {
+  test("isValid returns false when expired"):
     val now = Instant.parse("2024-01-01T00:00:00Z")
     val session = Session(
       SessionId.random,
@@ -57,4 +54,3 @@ class SessionSpec extends FunSuite:
     )
 
     assert(!session.isValid(now))
-  }
