@@ -19,7 +19,7 @@ private[tpu] case class ApiInfoStudyData(
   study: ApiInfoStudyData.Study
 ):
   lazy val group: String = gruppa.title
-  lazy val course: Option[Course] = study.current.course match {
+  lazy val course: Option[Course] = study.current.course match
     case 1 if study.quantity.course == 2 => Some(Course.FirstMag)
     case 2 if study.quantity.course == 2 => Some(Course.FirstMag)
     case 1 => Some(Course.First)
@@ -29,7 +29,6 @@ private[tpu] case class ApiInfoStudyData(
     case 5 => Some(Course.Fifth)
     case 6 => Some(Course.Sixth)
     case _ => None
-  }
 
   def isGraduated(now: Instant): Boolean =
     val graduation = LocalDateTime

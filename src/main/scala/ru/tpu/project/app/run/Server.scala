@@ -65,13 +65,12 @@ object ShowcasebackendServer:
   )(using
     logger: Logger[F]
   ): F[String] =
-    sys.env.get(name) match {
+    sys.env.get(name) match
       case Some(value) => Async[F].pure(value)
       case None =>
         logger
           .warn(s"ATTENTION you are using DEFAULT value for $name: $default")
           .as(default)
-    }
 
   private def envOrFail[F[_]: Async](name: String): F[String] =
     sys.env.get(name) match

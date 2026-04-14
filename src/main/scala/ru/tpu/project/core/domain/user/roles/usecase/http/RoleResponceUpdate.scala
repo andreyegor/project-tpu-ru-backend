@@ -37,7 +37,7 @@ object RoleResponceUpdate:
   given Encoder[StudentUseCase] = deriveEncoder
   given Encoder[TeacherUseCase] = deriveEncoder
 
-  given Encoder[RoleResponceUpdate] = Encoder.instance {
+  given Encoder[RoleResponceUpdate] = Encoder.instance:
     case role: AdminUseCase => summon[Encoder[AdminUseCase]].apply(role)
     case role: CuratorUseCase => summon[Encoder[CuratorUseCase]].apply(role)
     case role: DefaultUseCase => summon[Encoder[DefaultUseCase]].apply(role)
@@ -46,7 +46,6 @@ object RoleResponceUpdate:
     case role: RoopUseCase => summon[Encoder[RoopUseCase]].apply(role)
     case role: StudentUseCase => summon[Encoder[StudentUseCase]].apply(role)
     case role: TeacherUseCase => summon[Encoder[TeacherUseCase]].apply(role)
-  }
 
   def fromRole(role: Role): RoleResponceUpdate =
     role match

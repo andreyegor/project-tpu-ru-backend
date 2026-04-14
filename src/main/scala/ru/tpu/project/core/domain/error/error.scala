@@ -17,7 +17,7 @@ sealed trait AppError extends Throwable with Product with Serializable:
     import org.http4s.circe.CirceEntityEncoder.*
     val payload = ErrorPayload(this.code, this.msg)
 
-    this match {
+    this match
       case _: RepositoryError.NotFound => UnprocessableEntity(payload)
       case _: RepositoryError.Conflict => Conflict(payload)
       case _: UserError.Conflict => Conflict(payload)
@@ -27,7 +27,6 @@ sealed trait AppError extends Throwable with Product with Serializable:
       case _: AccessError.AuthorizationFailed => Forbidden(payload)
       case _: ClientError.Timeout => GatewayTimeout(payload)
       case _: ClientError => BadGateway(payload)
-    }
 
 case class ErrorPayload(code: String, msg: String)
 

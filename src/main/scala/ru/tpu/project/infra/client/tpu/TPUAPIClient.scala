@@ -37,7 +37,7 @@ object TPUAPIClient:
     httpClient: Client[F],
     tokenEncryptor: TokenEncryptor
   )(using logger: org.typelevel.log4cats.Logger[F]
-  ): UniversityApi[F] = new UniversityApi[F] {
+  ): UniversityApi[F] = new UniversityApi[F]:
     override def login(
       code: String,
       codeVerifier: String
@@ -150,7 +150,7 @@ object TPUAPIClient:
           case Left(other) => Left(other)
         })
         now <- EitherT.liftF(Clock[F].realTimeInstant)
-      } yield {
+      } yield
         for {
           study <- studyOpt.map(_.data.studies)
           short <- shortOpt.map(_.data.studies)
@@ -169,7 +169,6 @@ object TPUAPIClient:
             school,
             LimitedString.unsafe[0, 63](group)
           )
-      }
 
     private def autoRun[D: Decoder](
       req: Request[F]
@@ -182,7 +181,7 @@ object TPUAPIClient:
       httpClient
         .run(req)
         .use { resp =>
-          resp.status match {
+          resp.status match
             case Status.Ok =>
               resp.as[D].map(Right(_))
 
@@ -201,9 +200,8 @@ object TPUAPIClient:
               val error = ClientError.UnexpectedStatus("UPSTREAM_UNEXPECTED_STATUS", "The university API returned an unexpected HTTP status")
               logger.error(error)(s"Unexpected status for ${req.method} ${req.uri}, status=${other}") >>
                 Sync[F].pure(Left(error))
-          }
         }
-        .handleErrorWith {
+        .handleErrorWith:
           case _: TimeoutException | _: SocketTimeoutException | _: SocketException =>
             val error = ClientError.Timeout("UPSTREAM_TIMEOUT", "Connection to the university API timed out or was refused")
             logger.error(error)(s"Timeout/Connection error for ${req.method} ${req.uri}") >>
@@ -215,7 +213,6 @@ object TPUAPIClient:
           case e =>
             logger.error(e)(s"Error executing request ${req.method} ${req.uri}") >>
               Sync[F].raiseError(e)
-        }
 
     private def retryWithBackoff[A](
       fa: F[Either[ClientError, A]],
@@ -225,7 +222,7 @@ object TPUAPIClient:
       def go(retriesLeft: Int): F[Either[ClientError, A]] =
         if retriesLeft <= 0 then fa
         else
-          fa.flatMap {
+          fa.flatMap:
             case result @ Right(_) => Sync[F].pure(result)
             case error @ Left(
                 _: ClientError.Timeout | _: ClientError.UnexpectedStatus
@@ -234,7 +231,5 @@ object TPUAPIClient:
                 cats.effect.Temporal[F].sleep(delay) >> go(retriesLeft - 1)
               else Sync[F].pure(error)
             case error => Sync[F].pure(error)
-          }
 
       go(maxRetries)
-  }

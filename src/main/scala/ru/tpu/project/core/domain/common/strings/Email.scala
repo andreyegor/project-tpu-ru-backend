@@ -8,7 +8,7 @@ import ru.tpu.project.core.domain.error.ValidationError
 
 opaque type Email = LimitedString[3, 254]
 
-object Email {
+object Email:
   private val emailPattern: Regex =
     """^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$""".r
 
@@ -52,9 +52,7 @@ object Email {
 
   inline given Decoder[Email] =
     Decoder[String].emap { s =>
-      from(s) match {
+      from(s) match
         case Right(v) => Right(v)
         case Left(err) => Left(err.toString)
-      }
     }
-}

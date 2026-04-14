@@ -14,17 +14,17 @@ private[repository] trait RunTransaction[F[_], DTO[_]]:
 
 private[repository] object RunDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): RunTransaction[F, ConnectionIO] =
-    new RunTransaction[F, ConnectionIO] {
+    new RunTransaction[F, ConnectionIO]:
       override def apply[A](
         tx: ConnectionIO[A]
-      ): EitherT[F, RepositoryError, A] = {
+      ): EitherT[F, RepositoryError, A] =
         val M = MonadThrow[ConnectionIO]
         val handeled =
           tx.attempt
-            .flatMap {
+            .flatMap:
               case Right(value) => M.pure(Right(value))
               case Left(e: java.sql.SQLException) =>
-                e.getSQLState match {
+                e.getSQLState match
                   case "23505" =>
                     M.pure(
                       Left(RepositoryError.Conflict("CONFLICT", "Entity already exists or unique constraint violated"): RepositoryError)
@@ -38,12 +38,8 @@ private[repository] object RunDoobie:
                       Left(RepositoryError.NotFound("NOT_FOUND", "Required database field is missing (NOT NULL constraint violated)"): RepositoryError)
                     )
                   case _ => M.raiseError(e)
-                }
 
               case Left(other) =>
                 M.raiseError(other)
-            }
             .transact(xa)
         EitherT(handeled)
-      }
-    }

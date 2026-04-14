@@ -69,7 +69,7 @@ object UserService:
           _ <- userRepo.createOrUpdate(updateDto).leftWiden[AppError]
         } yield ()
 
-      override def assignRole(adminId: UserId, role: Role): EitherT[F, AppError, Unit] = {
+      override def assignRole(adminId: UserId, role: Role): EitherT[F, AppError, Unit] =
         for {
           _ <- EitherT.cond[F](
             !role.typeMeta.managedAutomatically,
@@ -85,9 +85,8 @@ object UserService:
           _ <- ensureUserExists(role.userId)
           _ <- userRepo.createOrUpdateRole(role).leftWiden[AppError]
         } yield ()
-      }
 
-      override def revokeRole(adminId: UserId, targetId: UserId, role: RoleObject): EitherT[F, AppError, Unit] = {
+      override def revokeRole(adminId: UserId, targetId: UserId, role: RoleObject): EitherT[F, AppError, Unit] =
         for {
           _ <- EitherT.cond[F](
             !role.managedAutomatically,
@@ -110,4 +109,3 @@ object UserService:
           _ <- userRepo.deleteRole(targetId, role).leftWiden[AppError]
 
         } yield ()
-      }
