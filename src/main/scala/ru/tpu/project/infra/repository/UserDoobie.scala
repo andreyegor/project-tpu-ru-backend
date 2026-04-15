@@ -8,6 +8,7 @@ import doobie.implicits._
 import doobie.postgres.implicits._
 
 import ru.tpu.project.core.algebra.repository.UserRepository
+import ru.tpu.project.core.algebra.repository.user.DtoUserUpdate
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
@@ -28,7 +29,6 @@ import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
-import ru.tpu.project.core.algebra.repository.user.DtoUserUpdate
 
 object UserDoobie:
 

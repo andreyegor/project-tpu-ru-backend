@@ -2,8 +2,8 @@ package ru.tpu.project.app.domain
 
 import ru.tpu.project._
 import ru.tpu.project.core._
-import ru.tpu.project.core.algebra.repository.session.SessionRepository
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
+import ru.tpu.project.core.algebra.repository.session.SessionRepository
 
 final case class Modules[F[_]](
   tokensBuilder: algebra.crypto.TokensBuilder[F],

@@ -9,16 +9,16 @@ import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
+import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
-import ru.tpu.project.core.algebra.repository.UserRepository
+import ru.tpu.project.core.algebra.repository.user.DtoUserUpdate
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.SecurityError.NotValid
 import ru.tpu.project.core.domain.session._
 import ru.tpu.project.core.domain.uniapi.oauth._
 import ru.tpu.project.core.domain.user.roles.default.Default
 import ru.tpu.project.core.domain.user.roles.student._
-import ru.tpu.project.core.algebra.repository.user.DtoUserUpdate
 
 trait AuthService[F[_]]:
   def login(
