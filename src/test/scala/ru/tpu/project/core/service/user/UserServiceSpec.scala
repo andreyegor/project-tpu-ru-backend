@@ -26,8 +26,7 @@ import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
-import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
-import ru.tpu.project.core.domain.user.usecase.http.UpdateProfileMetaRequest
+import ru.tpu.project.core.algebra.repository.user.DtoUserUpdate
 
 class UserServiceSpec extends CatsEffectSuite, Stubs:
 

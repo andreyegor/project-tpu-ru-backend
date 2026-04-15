@@ -19,9 +19,9 @@ import ru.tpu.project.core.domain.user.roles.moderator.Moderator
 import ru.tpu.project.core.domain.user.roles.roop.Roop
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
-import ru.tpu.project.core.domain.user.roles.usecase.http.RoleResponceUpdate
-import ru.tpu.project.core.domain.user.roles.usecase.http.RoleResponceUpdate._
-import ru.tpu.project.core.domain.user.usecase.http._
+import ru.tpu.project.core.service.user.RoleResponceUpdate
+import ru.tpu.project.core.service.user.RoleResponceUpdate._
+import ru.tpu.project.core.service.user.*
 import ru.tpu.project.core.http.AppHttpHandler.decodeAndHandle
 import ru.tpu.project.core.http.AppHttpHandler.handleAppError
 import ru.tpu.project.core.service.user.UserService

@@ -2,15 +2,17 @@ package ru.tpu.project.app.domain
 
 import ru.tpu.project._
 import ru.tpu.project.core._
+import ru.tpu.project.core.algebra.repository.session.SessionRepository
+import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 
 final case class Modules[F[_]](
   tokensBuilder: algebra.crypto.TokensBuilder[F],
   authServise: service.auth.AuthService[F],
   userService: service.user.UserService[F],
   securityCookiesProvider: algebra.http.SecurityCookiesProvider,
-  oauthSessionRepo: algebra.repository.OauthSessionRepository[F],
+  oauthSessionRepo: algebra.repository.oauthSession.OauthSessionRepository[F],
   userRepo: algebra.repository.UserRepository[F],
-  sessionRepo: algebra.repository.SessionRepository[F],
+  sessionRepo: algebra.repository.session.SessionRepository[F],
   uniApiClient: algebra.client.university.UniversityApi[F],
   tokenEncryptor: algebra.crypto.TokenEncryptor
 )

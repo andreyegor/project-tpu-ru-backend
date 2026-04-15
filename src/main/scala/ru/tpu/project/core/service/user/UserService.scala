@@ -15,9 +15,8 @@ import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.admin.Admin
-import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
-import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdateMeta
-import ru.tpu.project.core.domain.user.usecase.http._
+import ru.tpu.project.core.algebra.repository.user.DtoUserUpdate
+import ru.tpu.project.core.algebra.repository.user.DtoUserUpdateMeta
 
 trait UserService[F[_]]:
   def getUserProfile(userId: UserId): EitherT[F, AppError, UserResponse]

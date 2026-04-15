@@ -1,8 +1,9 @@
-package ru.tpu.project.core.domain.user.usecase.dto
+package ru.tpu.project.core.algebra.repository.user
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.user._
+import ru.tpu.project.core.algebra.repository.user.DtoUserUpdateMeta
 
 case class DtoUserUpdate(
   userID: UserId,

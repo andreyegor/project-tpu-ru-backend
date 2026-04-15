@@ -1,4 +1,4 @@
-package ru.tpu.project.core.algebra.repository
+package ru.tpu.project.core.algebra.repository.session
 
 import cats.data.EitherT
 

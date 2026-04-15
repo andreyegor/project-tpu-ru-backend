@@ -1,4 +1,4 @@
-package ru.tpu.project.core.domain.user.usecase.http
+package ru.tpu.project.core.service.user
 
 import io.circe.Decoder
 import io.circe.generic.semiauto.deriveDecoder
