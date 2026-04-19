@@ -15,20 +15,21 @@ import sttp.tapir.generic.auto._
 import sttp.tapir.json.circe._
 import sttp.tapir.server.http4s.Http4sServerInterpreter
 
-import UserErrors.assignRoleErrorOutput
-import UserErrors.getUserErrorOutput
-import UserErrors.revokeRoleErrorOutput
-import UserErrors.updateProfileErrorOutput
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.http.AppHttpHandler.handleAppError
-import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
 import ru.tpu.project.core.service.user.RoleResponceUpdate
 import ru.tpu.project.core.service.user.RoleResponceUpdate._
 import ru.tpu.project.core.service.user.UpdateProfileMetaRequest
 import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService
+import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
+
+import UserErrors.assignRoleErrorOutput
+import UserErrors.getUserErrorOutput
+import UserErrors.revokeRoleErrorOutput
+import UserErrors.updateProfileErrorOutput
 
 object UserRoutes:
   private val getUserByIdEndpoint = endpoint.get

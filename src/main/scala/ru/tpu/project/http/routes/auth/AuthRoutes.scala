@@ -1,9 +1,5 @@
 package ru.tpu.project.http.routes.auth
 
-import AuthOpenApiSchemas.CodeReq
-import AuthErrors.loginErrorOutput
-import AuthErrors.refreshErrorOutput
-import AuthErrors.logoutErrorOutput
 import cats.data.EitherT
 import cats.effect.Async
 import cats.effect.Concurrent
@@ -12,15 +8,6 @@ import io.circe.generic.auto._
 import org.http4s._
 import org.http4s.circe.CirceEntityEncoder._
 import org.http4s.dsl.Http4sDsl
-import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
-import ru.tpu.project.core.domain.error.AccessError
-import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.session.SessionAccessToken
-import ru.tpu.project.core.domain.session.SessionRefreshToken
-import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.auth.AuthService
-import ru.tpu.project.http.openapi.OpenApiCommon.*
-import ru.tpu.project.http.openapi.OpenApiHeader
 import sttp.apispec.openapi.circe.yaml._
 import sttp.model.Header
 import sttp.tapir._
@@ -28,6 +15,21 @@ import sttp.tapir.docs.openapi.OpenAPIDocsInterpreter
 import sttp.tapir.generic.auto._
 import sttp.tapir.json.circe._
 import sttp.tapir.server.http4s.Http4sServerInterpreter
+
+import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
+import ru.tpu.project.core.domain.error.AccessError
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.session.SessionAccessToken
+import ru.tpu.project.core.domain.session.SessionRefreshToken
+import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.service.auth.AuthService
+import ru.tpu.project.http.openapi.OpenApiCommon._
+import ru.tpu.project.http.openapi.OpenApiHeader
+
+import AuthErrors.loginErrorOutput
+import AuthErrors.logoutErrorOutput
+import AuthErrors.refreshErrorOutput
+import AuthOpenApiSchemas.CodeReq
 
 object AuthRoutes:
   private val RefreshCookieName = "refreshToken"

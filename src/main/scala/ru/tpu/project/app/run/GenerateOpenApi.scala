@@ -2,6 +2,9 @@ package ru.tpu.project.app.run
 
 import cats.effect.IO
 import cats.effect.IOApp
+import sttp.apispec.openapi.Server
+import sttp.apispec.openapi.circe.yaml._
+import sttp.tapir.docs.openapi.OpenAPIDocsInterpreter
 
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -10,9 +13,6 @@ import java.nio.file.Path
 import ru.tpu.project.http.openapi.OpenApiHeader
 import ru.tpu.project.http.routes.auth.AuthRoutes
 import ru.tpu.project.http.routes.user.UserRoutes
-import sttp.apispec.openapi.Server
-import sttp.apispec.openapi.circe.yaml._
-import sttp.tapir.docs.openapi.OpenAPIDocsInterpreter
 
 object GenerateOpenApi extends IOApp.Simple:
   def run: IO[Unit] =

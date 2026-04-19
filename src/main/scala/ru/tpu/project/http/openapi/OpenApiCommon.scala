@@ -1,12 +1,13 @@
 package ru.tpu.project.http.openapi
 
 import io.circe.generic.auto._
-import ru.tpu.project.core.domain.error
-import ru.tpu.project.core.domain.error.ErrorPayload
 import sttp.model.StatusCode
 import sttp.tapir._
 import sttp.tapir.generic.auto._
 import sttp.tapir.json.circe._
+
+import ru.tpu.project.core.domain.error
+import ru.tpu.project.core.domain.error.ErrorPayload
 
 object OpenApiCommon:
   def fixedStatusError(

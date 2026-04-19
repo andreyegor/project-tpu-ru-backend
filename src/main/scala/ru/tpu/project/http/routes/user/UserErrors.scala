@@ -1,12 +1,13 @@
 package ru.tpu.project.http.routes.user
 
 import io.circe.generic.auto._
-import ru.tpu.project.core.domain.error.ErrorPayload
-import ru.tpu.project.http.openapi.OpenApiCommon._
 import sttp.model.StatusCode
 import sttp.tapir._
 import sttp.tapir.generic.auto._
 import sttp.tapir.json.circe._
+
+import ru.tpu.project.core.domain.error.ErrorPayload
+import ru.tpu.project.http.openapi.OpenApiCommon._
 
 object UserErrors:
   private val userNotFoundExample = ErrorPayload(
