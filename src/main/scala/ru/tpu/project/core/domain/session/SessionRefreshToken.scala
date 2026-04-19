@@ -2,6 +2,9 @@ package ru.tpu.project.core.domain.session
 
 import io.circe.Decoder
 import io.circe.Encoder
+import sttp.tapir.Codec
+import sttp.tapir.CodecFormat.TextPlain
+import sttp.tapir.DecodeResult
 
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.domain.session.SessionRefreshTokenHash
@@ -18,3 +21,6 @@ object SessionRefreshToken:
     Decoder.decodeString.map(SessionRefreshToken(_))
   given Encoder[SessionRefreshToken] =
     Encoder.encodeString.contramap(_.value.toString)
+
+  given Codec[String, SessionRefreshToken, TextPlain] =
+    Codec.string.mapDecode(token => DecodeResult.Value(SessionRefreshToken(token)))(_.value)

@@ -21,6 +21,15 @@ paths:
       responses:
         '200':
           description: ''
+          headers:
+            'Set-Cookie: accessToken=':
+              required: true
+              schema:
+                type: string
+            'Set-Cookie: refreshToken=':
+              required: true
+              schema:
+                type: string
         '400':
           description: Ошибка валидации запроса. Убедись, что все обязательные поля
             (code, codeVerifier) ​​заполнены и не пусты.
@@ -61,6 +70,11 @@ paths:
       - auth
       operationId: postAuthRefresh
       parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
       - name: refreshToken
         in: cookie
         required: false
@@ -69,6 +83,15 @@ paths:
       responses:
         '200':
           description: ''
+          headers:
+            'Set-Cookie: accessToken=':
+              required: true
+              schema:
+                type: string
+            'Set-Cookie: refreshToken=':
+              required: true
+              schema:
+                type: string
         '403':
           description: Рефреш токен отсутствует или невалиден. Нужно залогиниться.
           content:
@@ -117,6 +140,11 @@ paths:
       - auth
       operationId: postAuthLogout
       parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
       - name: refreshToken
         in: cookie
         required: false
@@ -125,6 +153,15 @@ paths:
       responses:
         '200':
           description: ''
+          headers:
+            'Set-Cookie: accessToken=':
+              required: true
+              schema:
+                type: string
+            'Set-Cookie: refreshToken=':
+              required: true
+              schema:
+                type: string
         '403':
           description: Отсутствует или недействителен рефреш токен. Запрос на выход
             отклонен. (что? да!)
@@ -182,11 +219,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /auth/status:
+    get:
+      tags:
+      - auth
+      operationId: getAuthStatus
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      - name: refreshToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserIDResp'
   /users/me:
     get:
       tags:
       - user
       operationId: getUsersMe
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      - name: refreshToken
+        in: cookie
+        required: false
+        schema:
+          type: string
       responses:
         '200':
           description: Профиль текущего пользователя. Поле roles содержит структуры
@@ -214,6 +285,17 @@ paths:
       tags:
       - user
       operationId: patchUsersMe
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      - name: refreshToken
+        in: cookie
+        required: false
+        schema:
+          type: string
       requestBody:
         description: Поля профиля для частичного обновления
         content:
@@ -266,6 +348,16 @@ paths:
       - name: roleName
         in: path
         required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      - name: refreshToken
+        in: cookie
+        required: false
         schema:
           type: string
       requestBody:
@@ -321,6 +413,16 @@ paths:
       - name: roleName
         in: path
         required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      - name: refreshToken
+        in: cookie
+        required: false
         schema:
           type: string
       responses:
@@ -484,6 +586,15 @@ components:
           type: string
         experience:
           type: string
+    UserIDResp:
+      title: UserIDResp
+      type: object
+      required:
+      - userID
+      properties:
+        userID:
+          type: integer
+          format: int32
     UserMeta:
       title: UserMeta
       type: object

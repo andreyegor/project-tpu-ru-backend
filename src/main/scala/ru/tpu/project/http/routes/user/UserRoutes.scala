@@ -1,19 +1,17 @@
 package ru.tpu.project.http.routes.user
 
+import UserErrors.assignRoleErrorOutput
+import UserErrors.getUserErrorOutput
+import UserErrors.revokeRoleErrorOutput
+import UserErrors.updateProfileErrorOutput
 import cats.effect.Async
 import cats.syntax.all._
 import io.circe.Decoder
 import io.circe.generic.auto._
 import org.http4s._
-import org.http4s.dsl.Http4sDsl
-import sttp.model.StatusCode
-import sttp.tapir.AnyEndpoint
-import sttp.tapir._
-import sttp.tapir.generic.auto._
-import sttp.tapir.json.circe._
-import sttp.tapir.server.http4s.Http4sServerInterpreter
-
+import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.service.user.RoleResponceUpdate
@@ -21,34 +19,39 @@ import ru.tpu.project.core.service.user.RoleResponceUpdate._
 import ru.tpu.project.core.service.user.UpdateProfileMetaRequest
 import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService
+import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
-
-import UserErrors.assignRoleErrorOutput
-import UserErrors.getUserErrorOutput
-import UserErrors.revokeRoleErrorOutput
-import UserErrors.updateProfileErrorOutput
+import sttp.model.StatusCode
+import sttp.tapir._
+import sttp.tapir.AnyEndpoint
+import sttp.tapir.generic.auto._
+import sttp.tapir.json.circe._
+import sttp.tapir.server.http4s.Http4sServerInterpreter
 
 object UserRoutes:
-  private val getUserByIdEndpoint = endpoint.get
+  private val accessCookieInput =
+    cookie[Option[SessionAccessToken]]("accessToken")
+
+  private val getUserByIdPublicEndpoint = endpoint.get
     .in("users")
     .in(path[Int]("targetId"))
     .out(jsonBody[UserResponse].description("Профиль пользователя. Поле roles содержит структуры разных ролей."))
     .errorOut(getUserErrorOutput)
 
-  private val getMeEndpoint = endpoint.get
+  private val getMeAuthedEndpoint = endpoint.get
     .in("users")
     .in("me")
     .out(jsonBody[UserResponse].description("Профиль текущего пользователя. Поле roles содержит структуры разных ролей."))
     .errorOut(getUserErrorOutput)
 
-  private val updateProfileEndpoint = endpoint.patch
+  private val updateProfileAuthedEndpoint = endpoint.patch
     .in("users")
     .in("me")
     .in(jsonBody[UpdateProfileMetaRequest].description("Поля профиля для частичного обновления"))
     .out(statusCode(StatusCode.Ok).description("Профиль обновлен"))
     .errorOut(updateProfileErrorOutput)
 
-  private val assignRoleEndpoint = endpoint.put
+  private val assignRoleAuthedEndpoint = endpoint.put
     .in("users")
     .in(path[Int]("targetId"))
     .in("roles")
@@ -57,7 +60,7 @@ object UserRoutes:
     .out(statusCode(StatusCode.NoContent).description("Роль назначена"))
     .errorOut(assignRoleErrorOutput)
 
-  private val revokeRoleEndpoint = endpoint.delete
+  private val revokeRoleAuthedEndpoint = endpoint.delete
     .in("users")
     .in(path[Int]("targetId"))
     .in("roles")
@@ -65,67 +68,45 @@ object UserRoutes:
     .out(statusCode(StatusCode.NoContent).description("Роль отозвана"))
     .errorOut(revokeRoleErrorOutput)
 
-  def publicEndpoints: List[AnyEndpoint] =
+  def authedEndpoints: List[AnyEndpoint] =
     List(
-      getUserByIdEndpoint,
-      getMeEndpoint,
-      updateProfileEndpoint,
-      assignRoleEndpoint,
-      revokeRoleEndpoint
+      getMeAuthedEndpoint,
+      updateProfileAuthedEndpoint,
+      assignRoleAuthedEndpoint,
+      revokeRoleAuthedEndpoint
     ).map(_.tag("user"))
 
-  def authed[F[_]: Async](userService: UserService[F]): AuthedRoutes[UserId, F] =
-    val dsl = new Http4sDsl[F] {}
-    import dsl.*
+  def publicEndpoints: List[AnyEndpoint] =
+    List(getUserByIdPublicEndpoint).map(_.tag("user"))
 
-    val getMeAuthedEndpoint = endpoint.get
-      .in("users")
-      .in("me")
-      .out(jsonBody[UserResponse].description("Профиль текущего пользователя"))
-      .errorOut(getUserErrorOutput)
-
-    val updateProfileAuthedEndpoint = endpoint.patch
-      .in("users")
-      .in("me")
-      .in(jsonBody[UpdateProfileMetaRequest].description("Поля профиля для частичного обновления"))
-      .out(statusCode(StatusCode.Ok).description("Профиль обновлен"))
-      .errorOut(updateProfileErrorOutput)
-
-    val assignRoleAuthedEndpoint = endpoint.put
-      .in("users")
-      .in(path[Int]("targetId"))
-      .in("roles")
-      .in(path[String]("roleName"))
-      .in(jsonBody[RoleResponceUpdate].description("Тело запроса зависит от роли (oneOf: Admin/Curator/Default/Mentor/Moderator/Roop/Student/Teacher)."))
-      .out(statusCode(StatusCode.NoContent).description("Роль назначена"))
-      .errorOut(assignRoleErrorOutput)
-
-    val revokeRoleAuthedEndpoint = endpoint.delete
-      .in("users")
-      .in(path[Int]("targetId"))
-      .in("roles")
-      .in(path[String]("roleName"))
-      .out(statusCode(StatusCode.NoContent).description("Роль отозвана"))
-      .errorOut(revokeRoleErrorOutput)
-
-    AuthedRoutes.of { authedReq =>
-      val userId = authedReq.context
-
-      val getMeServer = getMeAuthedEndpoint.serverLogic { (_: Unit) =>
+  def authed[F[_]: Async](
+    userService: UserService[F],
+    tokensBuilder: TokensBuilder[F]
+  ): HttpRoutes[F] =
+    val getMeServer = getMeAuthedEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { userId => (_: Unit) =>
         userService
           .getUserProfile(userId)
           .value
           .map(_.leftMap(appErrorToTapir))
       }
 
-      val updateProfileServer = updateProfileAuthedEndpoint.serverLogic { (payload: UpdateProfileMetaRequest) =>
+    val updateProfileServer = updateProfileAuthedEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { userId => (payload: UpdateProfileMetaRequest) =>
         userService
           .updateProfileMeta(userId, payload)
           .value
           .map(_.leftMap(appErrorToTapir))
       }
 
-      val assignRoleServer = assignRoleAuthedEndpoint.serverLogic { (input: (Int, String, RoleResponceUpdate)) =>
+    val assignRoleServer = assignRoleAuthedEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { userId => (input: (Int, String, RoleResponceUpdate)) =>
         val (targetId, roleNameStr, payload) = input
         Role.fromName(roleNameStr) match
           case None =>
@@ -139,7 +120,10 @@ object UserRoutes:
               .map(_.leftMap(appErrorToTapir))
       }
 
-      val revokeRoleServer = revokeRoleAuthedEndpoint.serverLogic { (input: (Int, String)) =>
+    val revokeRoleServer = revokeRoleAuthedEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { userId => (input: (Int, String)) =>
         val (targetId, roleNameStr) = input
         Role.fromName(roleNameStr) match
           case None =>
@@ -151,21 +135,12 @@ object UserRoutes:
               .map(_.leftMap(appErrorToTapir))
       }
 
-      val authedTapirRoutes = Http4sServerInterpreter[F]().toRoutes(
-        List(getMeServer, updateProfileServer, assignRoleServer, revokeRoleServer)
-      )
-
-      authedTapirRoutes.run(authedReq.req).getOrElseF(NotFound())
-    }
+    Http4sServerInterpreter[F]().toRoutes(
+      List(getMeServer, updateProfileServer, assignRoleServer, revokeRoleServer)
+    )
 
   def public[F[_]: Async](userService: UserService[F]): HttpRoutes[F] =
-    val getUserPublicEndpoint = endpoint.get
-      .in("users")
-      .in(path[Int]("userId"))
-      .out(jsonBody[UserResponse].description("Профиль пользователя. Поле roles содержит структуры разных ролей."))
-      .errorOut(getUserErrorOutput)
-
-    val getUserPublicServer = getUserPublicEndpoint.serverLogic: (userId: Int) =>
+    val getUserPublicServer = getUserByIdPublicEndpoint.serverLogic: (userId: Int) =>
       userService
         .getUserProfile(UserId(userId))
         .value

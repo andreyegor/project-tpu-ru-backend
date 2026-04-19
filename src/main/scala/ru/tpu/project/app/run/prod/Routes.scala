@@ -5,7 +5,6 @@ import cats.syntax.all.toSemigroupKOps
 import org.http4s.HttpRoutes
 
 import ru.tpu.project.app.domain.Modules
-import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.auth.AuthRoutes
 import ru.tpu.project.http.routes.user.UserRoutes
 
@@ -16,10 +15,7 @@ object Routes:
       modules.securityCookiesProvider
     ) <+> UserRoutes.public(modules.userService)
 
-    val authed = UserRoutes.authed(modules.userService) <+>
-      AuthRoutes.authed
+    val authed = UserRoutes.authed(modules.userService, modules.tokensBuilder) <+>
+      AuthRoutes.authed(modules.tokensBuilder)
 
-    val AuthMidImpl = AuthenticationMiddleware
-      .impl[F](modules.tokensBuilder, modules.securityCookiesProvider)
-
-    public <+> AuthMidImpl(authed)
+    public <+> authed
