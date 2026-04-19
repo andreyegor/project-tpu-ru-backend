@@ -3,6 +3,7 @@ package ru.tpu.project.app.run.prod
 import cats.effect.ExitCode
 import cats.effect.IO
 import cats.effect.IOApp
+
 import ru.tpu.project.app.run.prod.ShowcasebackendServer
 
 object Main extends IOApp:
