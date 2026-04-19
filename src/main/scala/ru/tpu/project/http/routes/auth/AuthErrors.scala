@@ -10,6 +10,11 @@ import ru.tpu.project.core.domain.error.ErrorPayload
 import ru.tpu.project.http.openapi.OpenApiCommon._
 
 object AuthErrors:
+  private val authorizationFailedExample = ErrorPayload(
+    "AUTHORIZATION_FAILED",
+    "Access token cookie is missing or invalid. Authorization failed"
+  )
+
   private val sessionNotFoundExample = ErrorPayload(
     "SESSION_NOT_FOUND",
     "Session not found or expired"
@@ -112,6 +117,21 @@ object AuthErrors:
         invalidCookieExample
       )) {
         case (status: StatusCode, _) => status == StatusCode.Forbidden
+        case _ => false
+      },
+      oneOfDefaultVariant(
+        statusCode.and(jsonBody[ErrorPayload])
+      ),
+    )
+
+  val statusErrorOutput: EndpointOutput[(StatusCode, ErrorPayload)] =
+    oneOf[(StatusCode, ErrorPayload)](
+      oneOfVariantValueMatcher(fixedStatusError(
+        StatusCode.Forbidden,
+        "Отсутствует или недействителен access token. Требуется авторизация.",
+        authorizationFailedExample
+      )) {
+        case (_, payload: ErrorPayload) => payload.code == "AUTHORIZATION_FAILED"
         case _ => false
       },
       oneOfDefaultVariant(

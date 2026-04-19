@@ -230,11 +230,6 @@ paths:
         required: false
         schema:
           type: string
-      - name: refreshToken
-        in: cookie
-        required: false
-        schema:
-          type: string
       responses:
         '200':
           description: ''
@@ -242,6 +237,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserIDResp'
+        '403':
+          description: Отсутствует или недействителен access token. Требуется авторизация.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTHORIZATION_FAILED
+                msg: Access token cookie is missing or invalid. Authorization failed
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /users/me:
     get:
       tags:
@@ -249,11 +259,6 @@ paths:
       operationId: getUsersMe
       parameters:
       - name: accessToken
-        in: cookie
-        required: false
-        schema:
-          type: string
-      - name: refreshToken
         in: cookie
         required: false
         schema:
@@ -266,6 +271,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserResponse'
+        '403':
+          description: Отсутствует или недействителен access token. Требуется авторизация.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTHORIZATION_FAILED
+                msg: Access token cookie is missing or invalid. Authorization failed
         '422':
           description: Пользователь не найден.
           content:
@@ -287,11 +301,6 @@ paths:
       operationId: patchUsersMe
       parameters:
       - name: accessToken
-        in: cookie
-        required: false
-        schema:
-          type: string
-      - name: refreshToken
         in: cookie
         required: false
         schema:
@@ -318,6 +327,15 @@ paths:
               example:
                 code: INVALID_REQUEST
                 msg: Empty request body
+        '403':
+          description: Отсутствует или недействителен access token. Требуется авторизация.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTHORIZATION_FAILED
+                msg: Access token cookie is missing or invalid. Authorization failed
         '422':
           description: Пользователь не найден.
           content:
@@ -355,11 +373,6 @@ paths:
         required: false
         schema:
           type: string
-      - name: refreshToken
-        in: cookie
-        required: false
-        schema:
-          type: string
       requestBody:
         description: 'Тело запроса зависит от роли (oneOf: Admin/Curator/Default/Mentor/Moderator/Roop/Student/Teacher).'
         content:
@@ -384,6 +397,15 @@ paths:
                 code: AUTO_MANAGED
                 msg: Role {роль} is managed automatically by the system and cannot
                   be set manually
+        '403':
+          description: Отсутствует или недействителен access token. Требуется авторизация.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTHORIZATION_FAILED
+                msg: Access token cookie is missing or invalid. Authorization failed
         '422':
           description: Пользователь не найден.
           content:
@@ -420,11 +442,6 @@ paths:
         required: false
         schema:
           type: string
-      - name: refreshToken
-        in: cookie
-        required: false
-        schema:
-          type: string
       responses:
         '204':
           description: Роль отозвана
@@ -442,6 +459,15 @@ paths:
               example:
                 code: ADMIN_SUICIDE
                 msg: You cannot revoke your own administrator capabilities
+        '403':
+          description: Отсутствует или недействителен access token. Требуется авторизация.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTHORIZATION_FAILED
+                msg: Access token cookie is missing or invalid. Authorization failed
         '422':
           description: Пользователь не найден.
           content:

@@ -14,7 +14,6 @@ import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.error.ErrorPayload
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.session.SessionRefreshToken
 import ru.tpu.project.core.domain.user.UserId
@@ -25,6 +24,7 @@ import ru.tpu.project.http.openapi.OpenApiCommon._
 import AuthErrors.loginErrorOutput
 import AuthErrors.logoutErrorOutput
 import AuthErrors.refreshErrorOutput
+import AuthErrors.statusErrorOutput
 import AuthOpenApiSchemas.CodeReq
 
 object AuthRoutes:
@@ -71,7 +71,7 @@ object AuthRoutes:
     .in("auth")
     .in("status")
     .out(jsonBody[UserIDResp])
-    .errorOut(statusCode.and(jsonBody[ErrorPayload]))
+    .errorOut(statusErrorOutput)
 
   def publicEndpoints: List[AnyEndpoint] =
     List(loginPublicEndpoint, refreshPublicEndpoint, logoutPublicEndpoint).map(_.tag("auth"))

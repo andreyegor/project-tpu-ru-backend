@@ -1,9 +1,10 @@
 package ru.tpu.project.http.routes.user
 
-import UserErrors.assignRoleErrorOutput
+import UserErrors.assignRoleAuthedErrorOutput
+import UserErrors.getMeErrorOutput
 import UserErrors.getUserErrorOutput
-import UserErrors.revokeRoleErrorOutput
-import UserErrors.updateProfileErrorOutput
+import UserErrors.revokeRoleAuthedErrorOutput
+import UserErrors.updateProfileAuthedErrorOutput
 import cats.effect.Async
 import cats.syntax.all._
 import io.circe.Decoder
@@ -42,14 +43,14 @@ object UserRoutes:
     .in("users")
     .in("me")
     .out(jsonBody[UserResponse].description("Профиль текущего пользователя. Поле roles содержит структуры разных ролей."))
-    .errorOut(getUserErrorOutput)
+    .errorOut(getMeErrorOutput)
 
   private val updateProfileAuthedEndpoint = endpoint.patch
     .in("users")
     .in("me")
     .in(jsonBody[UpdateProfileMetaRequest].description("Поля профиля для частичного обновления"))
     .out(statusCode(StatusCode.Ok).description("Профиль обновлен"))
-    .errorOut(updateProfileErrorOutput)
+    .errorOut(updateProfileAuthedErrorOutput)
 
   private val assignRoleAuthedEndpoint = endpoint.put
     .in("users")
@@ -58,7 +59,7 @@ object UserRoutes:
     .in(path[String]("roleName"))
     .in(jsonBody[RoleResponceUpdate].description("Тело запроса зависит от роли (oneOf: Admin/Curator/Default/Mentor/Moderator/Roop/Student/Teacher)."))
     .out(statusCode(StatusCode.NoContent).description("Роль назначена"))
-    .errorOut(assignRoleErrorOutput)
+    .errorOut(assignRoleAuthedErrorOutput)
 
   private val revokeRoleAuthedEndpoint = endpoint.delete
     .in("users")
@@ -66,7 +67,7 @@ object UserRoutes:
     .in("roles")
     .in(path[String]("roleName"))
     .out(statusCode(StatusCode.NoContent).description("Роль отозвана"))
-    .errorOut(revokeRoleErrorOutput)
+    .errorOut(revokeRoleAuthedErrorOutput)
 
   def authedEndpoints: List[AnyEndpoint] =
     List(
