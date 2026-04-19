@@ -1,35 +1,30 @@
 package ru.tpu.project.http.routes.user
 
+import UserErrors.assignRoleErrorOutput
+import UserErrors.getUserErrorOutput
+import UserErrors.revokeRoleErrorOutput
+import UserErrors.updateProfileErrorOutput
 import cats.effect.Async
-import cats.effect.Concurrent
 import cats.syntax.all._
 import io.circe.Decoder
 import io.circe.generic.auto._
 import org.http4s._
-import org.http4s.circe.CirceEntityEncoder._
 import org.http4s.dsl.Http4sDsl
-import sttp.model.StatusCode
-import sttp.tapir.AnyEndpoint
-import sttp.tapir._
-import sttp.tapir.generic.auto._
-import sttp.tapir.json.circe._
-import sttp.tapir.server.http4s.Http4sServerInterpreter
-
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.http.AppHttpHandler.handleAppError
 import ru.tpu.project.core.service.user.RoleResponceUpdate
 import ru.tpu.project.core.service.user.RoleResponceUpdate._
 import ru.tpu.project.core.service.user.UpdateProfileMetaRequest
 import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService
 import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
-
-import UserErrors.assignRoleErrorOutput
-import UserErrors.getUserErrorOutput
-import UserErrors.revokeRoleErrorOutput
-import UserErrors.updateProfileErrorOutput
+import sttp.model.StatusCode
+import sttp.tapir._
+import sttp.tapir.AnyEndpoint
+import sttp.tapir.generic.auto._
+import sttp.tapir.json.circe._
+import sttp.tapir.server.http4s.Http4sServerInterpreter
 
 object UserRoutes:
   private val getUserByIdEndpoint = endpoint.get
@@ -161,13 +156,18 @@ object UserRoutes:
       authedTapirRoutes.run(authedReq.req).getOrElseF(NotFound())
     }
 
-  def public[F[_]: Concurrent](userService: UserService[F]): HttpRoutes[F] =
-    val dsl = new Http4sDsl[F] {}
-    import dsl.*
+  def public[F[_]: Async](userService: UserService[F]): HttpRoutes[F] =
+    val getUserPublicEndpoint = endpoint.get
+      .in("users")
+      .in(path[Int]("userId"))
+      .out(jsonBody[UserResponse].description("Профиль пользователя. Поле roles содержит структуры разных ролей."))
+      .errorOut(getUserErrorOutput)
 
-    HttpRoutes.of:
+    val getUserPublicServer = getUserPublicEndpoint.serverLogic:
+      (userId: Int) =>
+        userService
+          .getUserProfile(UserId(userId))
+          .value
+              .map(_.leftMap(appErrorToTapir))
 
-      case GET -> Root / "users" / IntVar(targetId) =>
-        handleAppError(
-          userService.getUserProfile(UserId(targetId)).map(userResp => Ok(userResp))
-        )
+    Http4sServerInterpreter[F]().toRoutes(List(getUserPublicServer))

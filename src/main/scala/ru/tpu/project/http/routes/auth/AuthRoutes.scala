@@ -2,12 +2,9 @@ package ru.tpu.project.http.routes.auth
 
 import cats.data.EitherT
 import cats.effect.Async
-import cats.effect.Concurrent
 import cats.syntax.all._
 import io.circe.generic.auto._
 import org.http4s._
-import org.http4s.circe.CirceEntityEncoder._
-import org.http4s.dsl.Http4sDsl
 import sttp.apispec.openapi.circe.yaml._
 import sttp.model.Header
 import sttp.tapir._
@@ -54,6 +51,11 @@ object AuthRoutes:
     .in(cookie[Option[String]](RefreshCookieName))
     .out(AuthOpenApiSchemas.successWithCookies)
     .errorOut(logoutErrorOutput)
+
+  private val statusEndpoint = endpoint.get
+    .in("auth")
+    .in("status")
+    .out(jsonBody[UserIDResp])
 
   def publicEndpoints: List[AnyEndpoint] =
     List(loginEndpoint, refreshEndpoint, logoutEndpoint).map(_.tag("auth"))
@@ -122,12 +124,20 @@ object AuthRoutes:
 
     Http4sServerInterpreter[F]().toRoutes(List(login, refresh, logout))
 
-  def authed[F[_]: Concurrent]: AuthedRoutes[UserId, F] =
-    val dsl = new Http4sDsl[F] {}
+  def authed[F[_]: Async]: AuthedRoutes[UserId, F] =
+    val dsl = new org.http4s.dsl.Http4sDsl[F] {}
     import dsl.*
-    AuthedRoutes
-      .of { case GET -> Root / "auth" / "status" as userID =>
-        Ok(UserIDResp(userID))
+
+    AuthedRoutes.of { authedReq =>
+      val userID = authedReq.context
+
+      val statusServer = statusEndpoint.serverLogicSuccess { (_: Unit) =>
+        UserIDResp(userID).pure[F]
       }
+      
+      val authedTapirRoutes = Http4sServerInterpreter[F]().toRoutes(statusServer)
+
+      authedTapirRoutes.run(authedReq.req).getOrElseF(NotFound())
+    }
 
   case class UserIDResp(userID: UserId)
