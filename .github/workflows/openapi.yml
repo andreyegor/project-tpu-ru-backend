@@ -1,4 +1,4 @@
-name: format
+name: openapi
 
 on:
   pull_request:
@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 jobs:
-  format:
+  openapi-gen:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -25,9 +25,9 @@ jobs:
           java-version: '25'
       - name: Setup sbt
         uses: sbt/setup-sbt@v1
-      - name: Compute openapi docs
+      - name: Generate openapi docs
         run: sbt "runMain ru.tpu.project.app.run.GenerateOpenApi"
-      - name: Commit and push formatting changes
+      - name: Commit and push docs
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
