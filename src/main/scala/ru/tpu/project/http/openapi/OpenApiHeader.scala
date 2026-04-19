@@ -4,7 +4,7 @@ object OpenApiHeader:
   val Title = "Апи бекенда витрины проектов тпу"
   val Version = "0.0.1"
   val ServerUrls = List(
-    "http://localhost:8080",
-    "https://project.tpuadmin.ru",
-    "https://project.tpu.ru"
+    "http://localhost:8080/api",
+    "https://project.tpuadmin.ru/api",
+    "https://project.tpu.ru/api"
   )

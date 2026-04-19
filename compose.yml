@@ -12,6 +12,13 @@ services:
     command: ["postgres", "-c", "shared_preload_libraries=pg_cron", "-c", "cron.database_name=mydb"]
     ports:
       - "5432:5432"
+  api-reference:
+    image: scalarapi/api-reference:latest
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./openapi.yaml:/docs/openapi.yaml
+    restart: always
   dbgate:
     image: dbgate/dbgate:7.0.6
     depends_on:

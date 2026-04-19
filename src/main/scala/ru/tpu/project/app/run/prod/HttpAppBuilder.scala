@@ -25,7 +25,6 @@ object HttpAppBuilder:
   ): F[HttpApp[F]] =
 
     val allowedOrigins = Set(
-      Origin.Host(Uri.Scheme.https, Uri.RegName("project.tpuadmin.ru")),
       Origin.Host(Uri.Scheme.https, Uri.RegName("project.tpu.ru"))
     )
 
@@ -51,7 +50,7 @@ object HttpAppBuilder:
 
     val withLogger = Http4sLogger.httpApp(
       logHeaders = false,
-      logBody = true,
+      logBody = false,
       logAction = Some((msg: String) => L.info(msg))
     )(baseApp)
 
