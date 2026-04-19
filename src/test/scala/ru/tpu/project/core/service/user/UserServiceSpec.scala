@@ -7,7 +7,6 @@ import org.scalamock.stubs.Stub
 import org.scalamock.stubs.Stubs
 
 import ru.tpu.project.core.algebra.repository.UserRepository
-import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
@@ -27,6 +26,7 @@ import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
+import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 class UserServiceSpec extends CatsEffectSuite, Stubs:
 

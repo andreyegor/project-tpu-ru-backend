@@ -13,10 +13,10 @@ import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
-import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.user.roles.student.Student
+import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 object UpdateUserDataJob:
   def run[F[_]: Async: Clock](
