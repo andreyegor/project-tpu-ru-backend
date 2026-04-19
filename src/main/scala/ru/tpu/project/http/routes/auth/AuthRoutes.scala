@@ -134,7 +134,7 @@ object AuthRoutes:
       val statusServer = statusEndpoint.serverLogicSuccess { (_: Unit) =>
         UserIDResp(userID).pure[F]
       }
-      
+
       val authedTapirRoutes = Http4sServerInterpreter[F]().toRoutes(statusServer)
 
       authedTapirRoutes.run(authedReq.req).getOrElseF(NotFound())

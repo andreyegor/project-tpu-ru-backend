@@ -1,15 +1,18 @@
 package ru.tpu.project.http.routes.user
 
-import UserErrors.assignRoleErrorOutput
-import UserErrors.getUserErrorOutput
-import UserErrors.revokeRoleErrorOutput
-import UserErrors.updateProfileErrorOutput
 import cats.effect.Async
 import cats.syntax.all._
 import io.circe.Decoder
 import io.circe.generic.auto._
 import org.http4s._
 import org.http4s.dsl.Http4sDsl
+import sttp.model.StatusCode
+import sttp.tapir.AnyEndpoint
+import sttp.tapir._
+import sttp.tapir.generic.auto._
+import sttp.tapir.json.circe._
+import sttp.tapir.server.http4s.Http4sServerInterpreter
+
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role
@@ -19,12 +22,11 @@ import ru.tpu.project.core.service.user.UpdateProfileMetaRequest
 import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService
 import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
-import sttp.model.StatusCode
-import sttp.tapir._
-import sttp.tapir.AnyEndpoint
-import sttp.tapir.generic.auto._
-import sttp.tapir.json.circe._
-import sttp.tapir.server.http4s.Http4sServerInterpreter
+
+import UserErrors.assignRoleErrorOutput
+import UserErrors.getUserErrorOutput
+import UserErrors.revokeRoleErrorOutput
+import UserErrors.updateProfileErrorOutput
 
 object UserRoutes:
   private val getUserByIdEndpoint = endpoint.get
@@ -163,11 +165,10 @@ object UserRoutes:
       .out(jsonBody[UserResponse].description("Профиль пользователя. Поле roles содержит структуры разных ролей."))
       .errorOut(getUserErrorOutput)
 
-    val getUserPublicServer = getUserPublicEndpoint.serverLogic:
-      (userId: Int) =>
-        userService
-          .getUserProfile(UserId(userId))
-          .value
-              .map(_.leftMap(appErrorToTapir))
+    val getUserPublicServer = getUserPublicEndpoint.serverLogic: (userId: Int) =>
+      userService
+        .getUserProfile(UserId(userId))
+        .value
+        .map(_.leftMap(appErrorToTapir))
 
     Http4sServerInterpreter[F]().toRoutes(List(getUserPublicServer))
