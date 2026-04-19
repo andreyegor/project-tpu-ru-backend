@@ -1,0 +1,10 @@
+package ru.tpu.project.http.openapi
+
+object OpenApiHeader:
+  val Title = "Апи бекенда витрины проектов тпу"
+  val Version = "0.0.1"
+  val ServerUrls = List(
+    "http://localhost:8080",
+    "https://project.tpuadmin.ru",
+    "https://project.tpu.ru"
+  )

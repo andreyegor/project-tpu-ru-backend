@@ -1,4 +1,4 @@
-package ru.tpu.project.app.prod
+package ru.tpu.project.app.run.prod
 
 import cats.effect.Async
 import cats.syntax.all.toSemigroupKOps
@@ -6,7 +6,8 @@ import org.http4s.HttpRoutes
 
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
-import ru.tpu.project.http.routes._
+import ru.tpu.project.http.routes.auth.AuthRoutes
+import ru.tpu.project.http.routes.user.UserRoutes
 
 object Routes:
   def make[F[_]: Async](modules: Modules[F]): HttpRoutes[F] =

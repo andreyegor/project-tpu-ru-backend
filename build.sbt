@@ -15,6 +15,7 @@ val PostgresqlVersion = "42.7.7"
 val JnanoidVersion = "2.0.0"
 val ChimneyVersion = "1.8.2"
 val ScalaMockVersion = "7.5.5"
+val TapirVersion = "1.13.15"
 
 inThisBuild(
   List(
@@ -34,6 +35,11 @@ lazy val root = (project in file("."))
       "org.http4s" %% "http4s-ember-client" % Http4sVersion,
       "org.http4s" %% "http4s-circe" % Http4sVersion,
       "org.http4s" %% "http4s-dsl" % Http4sVersion,
+      "com.softwaremill.sttp.tapir" %% "tapir-core" % TapirVersion,
+      "com.softwaremill.sttp.tapir" %% "tapir-http4s-server" % TapirVersion,
+      "com.softwaremill.sttp.tapir" %% "tapir-json-circe" % TapirVersion,
+      "com.softwaremill.sttp.tapir" %% "tapir-openapi-docs" % TapirVersion,
+      "com.softwaremill.sttp.apispec" %% "openapi-circe-yaml" % "0.11.8",
       "io.circe" %% "circe-core" % CirceVersion,
       "io.circe" %% "circe-parser" % CirceVersion,
       "io.circe" %% "circe-generic" % CirceVersion,

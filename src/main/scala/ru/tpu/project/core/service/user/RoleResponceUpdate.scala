@@ -1,6 +1,7 @@
 package ru.tpu.project.core.service.user
 
 import io.circe.Encoder
+import io.circe.Decoder
 import io.circe.derivation.Configuration
 import io.circe.derivation.ConfiguredDecoder
 import io.circe.generic.semiauto.deriveEncoder
@@ -46,6 +47,16 @@ object RoleResponceUpdate:
     case role: RoopUseCase => summon[Encoder[RoopUseCase]].apply(role)
     case role: StudentUseCase => summon[Encoder[StudentUseCase]].apply(role)
     case role: TeacherUseCase => summon[Encoder[TeacherUseCase]].apply(role)
+
+  given Decoder[RoleResponceUpdate] =
+    summon[Decoder[AdminUseCase]].map(identity[RoleResponceUpdate])
+      .or(summon[Decoder[CuratorUseCase]].map(identity[RoleResponceUpdate]))
+      .or(summon[Decoder[DefaultUseCase]].map(identity[RoleResponceUpdate]))
+      .or(summon[Decoder[MentorUseCase]].map(identity[RoleResponceUpdate]))
+      .or(summon[Decoder[ModeratorUseCase]].map(identity[RoleResponceUpdate]))
+      .or(summon[Decoder[RoopUseCase]].map(identity[RoleResponceUpdate]))
+      .or(summon[Decoder[StudentUseCase]].map(identity[RoleResponceUpdate]))
+      .or(summon[Decoder[TeacherUseCase]].map(identity[RoleResponceUpdate]))
 
   def fromRole(role: Role): RoleResponceUpdate =
     role match

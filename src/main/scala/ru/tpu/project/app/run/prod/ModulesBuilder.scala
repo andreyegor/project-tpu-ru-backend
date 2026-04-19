@@ -1,4 +1,4 @@
-package ru.tpu.project.app.prod
+package ru.tpu.project.app.run.prod
 
 import cats.effect.Async
 import cats.effect.kernel.Resource
