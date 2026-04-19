@@ -1,4 +1,4 @@
-package ru.tpu.project.core.domain.user.usecase.http
+package ru.tpu.project.core.service.user
 
 import io.circe.Encoder
 import io.circe.generic.semiauto._
@@ -9,7 +9,6 @@ import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
 import ru.tpu.project.core.domain.user.roles.UserCapability
-import ru.tpu.project.core.domain.user.roles.usecase.http.RoleResponceUpdate
 // DTO для ответа клиенту, содержит основную информацию о пользователе.
 case class UserResponse(
   userId: UserId,

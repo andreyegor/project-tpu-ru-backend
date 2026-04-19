@@ -8,7 +8,7 @@ import doobie.postgres.implicits._
 
 import java.time.Instant
 
-import ru.tpu.project.core.algebra.repository.OauthSessionRepository
+import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.user.UserId

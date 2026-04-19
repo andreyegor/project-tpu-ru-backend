@@ -6,7 +6,7 @@ import doobie._
 import doobie.implicits._
 import doobie.postgres.implicits._
 
-import ru.tpu.project.core.algebra.repository.SessionRepository
+import ru.tpu.project.core.algebra.repository.session.SessionRepository
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.session.Session
 import ru.tpu.project.core.domain.session.SessionRefreshTokenHash

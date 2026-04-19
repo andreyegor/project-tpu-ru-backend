@@ -1,4 +1,4 @@
-package ru.tpu.project.core.algebra.repository
+package ru.tpu.project.core.algebra.repository.oauthSession
 
 import cats.data.EitherT
 

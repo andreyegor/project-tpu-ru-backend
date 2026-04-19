@@ -9,9 +9,9 @@ import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
-import ru.tpu.project.core.algebra.repository.OauthSessionRepository
-import ru.tpu.project.core.algebra.repository.SessionRepository
 import ru.tpu.project.core.algebra.repository.UserRepository
+import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
+import ru.tpu.project.core.algebra.repository.session.SessionRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.SecurityError.NotValid
 import ru.tpu.project.core.domain.session._

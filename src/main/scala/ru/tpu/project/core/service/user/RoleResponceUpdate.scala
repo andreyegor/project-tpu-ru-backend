@@ -1,4 +1,4 @@
-package ru.tpu.project.core.domain.user.roles.usecase.http
+package ru.tpu.project.core.service.user
 
 import io.circe.Encoder
 import io.circe.derivation.Configuration
