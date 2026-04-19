@@ -1,4 +1,4 @@
-package ru.tpu.project.core.algebra.repository.user
+package ru.tpu.project.core.domain.user.usecase.dto
 
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString

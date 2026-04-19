@@ -5,8 +5,8 @@ import cats.effect.Sync
 import cats.implicits.toBifunctorOps
 
 import ru.tpu.project.core.algebra.repository.UserRepository
-import ru.tpu.project.core.algebra.repository.user.DtoUserUpdate
-import ru.tpu.project.core.algebra.repository.user.DtoUserUpdateMeta
+import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdateMeta
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError

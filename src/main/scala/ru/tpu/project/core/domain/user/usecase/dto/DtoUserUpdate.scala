@@ -1,5 +1,5 @@
-package ru.tpu.project.core.algebra.repository.user
-import ru.tpu.project.core.algebra.repository.user.DtoUserUpdateMeta
+package ru.tpu.project.core.domain.user.usecase.dto
+import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdateMeta
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.uniapi.ApiUserData
