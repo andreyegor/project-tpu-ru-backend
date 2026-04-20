@@ -4,8 +4,7 @@ import cats.effect.Async
 import cats.syntax.all._
 import org.http4s.HttpApp
 import org.http4s._
-import org.http4s.headers.Origin
-import org.http4s.implicits._
+// import org.http4s.implicits._
 import org.http4s.server.Router
 import org.http4s.server.middleware.CORS
 import org.http4s.server.middleware.ErrorAction
@@ -23,19 +22,17 @@ object HttpAppBuilder:
   )(using
     L: Logger[F]
   ): F[HttpApp[F]] =
-    // Keep local CORS practical for common frontend dev setups.
-    val allowedHosts = List("localhost", "127.0.0.1", "host.docker.internal")
-    val allowedPorts = List(3000, 5173, 8081)
-    val allowedOrigins =
-      (for
-        scheme <- List(Uri.Scheme.http, Uri.Scheme.https)
-        host <- allowedHosts
-        port <- allowedPorts
-      yield Origin.Host(scheme, Uri.RegName(host), Some(port))).toSet
+    // val allowedHosts = List("localhost", "127.0.0.1", "host.docker.internal")
+    // val allowedPorts = List(3000, 5173, 8081)
+    // val allowedOrigins =
+    //   (for
+    //     scheme <- List(Uri.Scheme.http, Uri.Scheme.https)
+    //     host <- allowedHosts
+    //     port <- allowedPorts
+    //   yield Origin.Host(scheme, Uri.RegName(host), Some(port))).toSet
 
     val corsMiddleware = CORS.policy
-      .withAllowOriginHost(allowedOrigins)
-      .withAllowCredentials(true)
+      .withAllowOriginAll
       .withMaxAge(1.day)
 
     val routes = Routes.make(modules)

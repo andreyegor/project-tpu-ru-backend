@@ -4,6 +4,7 @@ info:
   version: 0.0.1
 servers:
 - url: http://localhost:8080/api
+- url: http://localhost:8081/api
 - url: https://project.tpuadmin.ru/api
 - url: https://project.tpu.ru/api
 paths:
@@ -22,11 +23,7 @@ paths:
         '200':
           description: ''
           headers:
-            'Set-Cookie: accessToken=':
-              required: true
-              schema:
-                type: string
-            'Set-Cookie: refreshToken=':
+            Set-Cookie:
               required: true
               schema:
                 type: string
@@ -84,11 +81,7 @@ paths:
         '200':
           description: ''
           headers:
-            'Set-Cookie: accessToken=':
-              required: true
-              schema:
-                type: string
-            'Set-Cookie: refreshToken=':
+            Set-Cookie:
               required: true
               schema:
                 type: string
@@ -154,11 +147,7 @@ paths:
         '200':
           description: ''
           headers:
-            'Set-Cookie: accessToken=':
-              required: true
-              schema:
-                type: string
-            'Set-Cookie: refreshToken=':
+            Set-Cookie:
               required: true
               schema:
                 type: string

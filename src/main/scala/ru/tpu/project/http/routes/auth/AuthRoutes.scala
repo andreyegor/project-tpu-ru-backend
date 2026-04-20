@@ -36,10 +36,10 @@ object AuthRoutes:
     cookie[Option[SessionRefreshToken]]("refreshToken")
 
   private val setAccessCookieOutput =
-    sttp.tapir.header[String]("Set-Cookie: accessToken=")
+    sttp.tapir.header[String]("Set-Cookie")
 
   private val setRefreshCookieOutput =
-    sttp.tapir.header[String]("Set-Cookie: refreshToken=")
+    sttp.tapir.header[String]("Set-Cookie")
 
   private val loginPublicEndpoint = endpoint.post
     .in("auth")
