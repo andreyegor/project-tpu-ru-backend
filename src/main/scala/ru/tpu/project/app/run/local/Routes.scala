@@ -10,12 +10,13 @@ import ru.tpu.project.http.routes.user.UserRoutes
 
 object Routes:
   def make[F[_]: Async](modules: Modules[F]): HttpRoutes[F] =
+    val authed = UserRoutes.authed(modules.userService, modules.tokensBuilder) <+>
+      AuthRoutes.authed(modules.tokensBuilder)
+
     val public = AuthRoutes.public(
       modules.authServise,
       modules.securityCookiesProvider
     ) <+> UserRoutes.public(modules.userService)
 
-    val authed = UserRoutes.authed(modules.userService, modules.tokensBuilder) <+>
-      AuthRoutes.authed(modules.tokensBuilder)
+    authed <+> public
 
-    public <+> authed
