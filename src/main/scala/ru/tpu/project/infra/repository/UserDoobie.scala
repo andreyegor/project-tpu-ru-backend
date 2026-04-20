@@ -265,9 +265,18 @@ object UserDoobie:
         r match
           case student: Student =>
             for {
+              _ <- deleteRoleSchools(r.userId, roleId)
+              schoolId <- sql"""
+                SELECT school_id FROM schools_catalog WHERE school_name = ${student.school.name}
+              """.query[Int].unique
               courseId <- sql"""
                 SELECT course_id FROM courses_catalog WHERE course_name = ${student.course.name}
               """.query[Int].unique
+              _ <- sql"""
+                INSERT INTO user_roles_schools (user_id, role_id, school_id)
+                VALUES (${r.userId.value}, $roleId, $schoolId)
+                ON CONFLICT (user_id, role_id, school_id) DO NOTHING
+              """.update.run
               result <- sql"""
                 INSERT INTO user_student_details (user_id, course_id, study_group)
                 VALUES (${r.userId.value}, $courseId, ${student.meta.group.value})
@@ -317,6 +326,25 @@ object UserDoobie:
             else
               ().pure[ConnectionIO]
 
+          studentSchoolOpt <-
+            if (roleNames.contains("Student"))
+              sql"""
+                SELECT sc.school_name
+                FROM user_roles_schools urs
+                JOIN schools_catalog sc ON urs.school_id = sc.school_id
+                JOIN user_roles_catalog urc ON urs.role_id = urc.role_id
+                WHERE urs.user_id = $userId AND urc.role_name = 'Student'
+                LIMIT 1
+              """.query[String].option
+            else
+              None.pure[ConnectionIO]
+
+          _ <-
+            if (roleNames.contains("Student") && studentSchoolOpt.isEmpty)
+              new Exception("Student school data not found").raiseError[ConnectionIO, Unit]
+            else
+              ().pure[ConnectionIO]
+
           schoolsRows <- sql"""
             SELECT urc.role_name, sc.school_name
             FROM user_roles_schools urs
@@ -331,7 +359,9 @@ object UserDoobie:
             case "Student" =>
               val (group, courseName) = studentOpt.get
               val course = Course.values.find(_.name == courseName).getOrElse(Course.First)
-              val school = School.BS
+              val school = School.values
+                .find(_.name == studentSchoolOpt.get)
+                .getOrElse(School.BS)
               val groupStr = LimitedString.from[0, 63](group).getOrElse(LimitedString.from[0, 63]("").toOption.get)
               Student(
                 userId = UserId(userId),
