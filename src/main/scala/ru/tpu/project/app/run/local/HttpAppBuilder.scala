@@ -4,7 +4,6 @@ import cats.effect.Async
 import cats.syntax.all._
 import org.http4s.HttpApp
 import org.http4s._
-// import org.http4s.implicits._
 import org.http4s.server.Router
 import org.http4s.server.middleware.CORS
 import org.http4s.server.middleware.ErrorAction

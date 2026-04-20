@@ -76,7 +76,7 @@ object AuthRoutes:
   def publicEndpoints: List[AnyEndpoint] =
     List(loginPublicEndpoint, refreshPublicEndpoint, logoutPublicEndpoint).map(_.tag("auth"))
 
-  def authedEndpoints: List[AnyEndpoint] = 
+  def authedEndpoints: List[AnyEndpoint] =
     List(statusAuthedEndpoint).map(_.tag("auth"))
 
   private def tokenHeaders(

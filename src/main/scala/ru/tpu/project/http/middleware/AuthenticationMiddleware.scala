@@ -3,6 +3,7 @@ package ru.tpu.project.http.middleware
 import cats.data.EitherT
 import cats.effect.Concurrent
 import cats.syntax.all._
+import sttp.model.StatusCode
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.error.AccessError.AuthorizationFailed
@@ -10,7 +11,6 @@ import ru.tpu.project.core.domain.error.ErrorPayload
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
-import sttp.model.StatusCode
 
 object AuthenticationMiddleware:
   def securityLogic[F[_]: Concurrent](
