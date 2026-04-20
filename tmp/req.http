@@ -1,3 +1,0 @@
-GET http://localhost:8080/api/users/me
-
-Cookie: accessToken=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIyODMyNDQiLCJleHAiOjE3NzY3MDc0OTAsImlhdCI6MTc3NjcwMzg5MH0.1W4_f_H00RavsOJai9gB9yjymTO_jP5hmCaFApoenOU
