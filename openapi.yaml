@@ -3,9 +3,9 @@ info:
   title: Апи бекенда витрины проектов тпу
   version: 0.0.1
 servers:
-- url: http://localhost:8080/api
-- url: https://project.tpuadmin.ru/api
+- url: https://project.tpu.ru/dev/api
 - url: https://project.tpu.ru/api
+- url: http://localhost:8080/api
 paths:
   /auth/login:
     post:
