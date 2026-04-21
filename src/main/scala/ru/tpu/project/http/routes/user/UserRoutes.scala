@@ -1,15 +1,17 @@
 package ru.tpu.project.http.routes.user
 
-import UserErrors.assignRoleAuthedErrorOutput
-import UserErrors.getMeErrorOutput
-import UserErrors.getUserErrorOutput
-import UserErrors.revokeRoleAuthedErrorOutput
-import UserErrors.updateProfileAuthedErrorOutput
 import cats.effect.Async
 import cats.syntax.all._
 import io.circe.Decoder
 import io.circe.generic.auto._
 import org.http4s._
+import sttp.model.StatusCode
+import sttp.tapir.AnyEndpoint
+import sttp.tapir._
+import sttp.tapir.generic.auto._
+import sttp.tapir.json.circe._
+import sttp.tapir.server.http4s.Http4sServerInterpreter
+
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.session.SessionAccessToken
@@ -22,12 +24,12 @@ import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
-import sttp.model.StatusCode
-import sttp.tapir._
-import sttp.tapir.AnyEndpoint
-import sttp.tapir.generic.auto._
-import sttp.tapir.json.circe._
-import sttp.tapir.server.http4s.Http4sServerInterpreter
+
+import UserErrors.assignRoleAuthedErrorOutput
+import UserErrors.getMeErrorOutput
+import UserErrors.getUserErrorOutput
+import UserErrors.revokeRoleAuthedErrorOutput
+import UserErrors.updateProfileAuthedErrorOutput
 
 object UserRoutes:
   private val accessCookieInput =
