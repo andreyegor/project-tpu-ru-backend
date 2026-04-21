@@ -19,4 +19,3 @@ object Routes:
     ) <+> UserRoutes.public(modules.userService)
 
     authed <+> public
-
