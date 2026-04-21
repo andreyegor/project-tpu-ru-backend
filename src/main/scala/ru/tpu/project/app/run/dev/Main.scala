@@ -1,4 +1,4 @@
-package ru.tpu.project.app.run.local
+package ru.tpu.project.app.run.dev
 
 import cats.effect.ExitCode
 import cats.effect.IO

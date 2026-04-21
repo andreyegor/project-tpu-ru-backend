@@ -39,7 +39,7 @@ services:
     working_dir: /app
     volumes:
       - ../:/app
-    command: sbt "~runMain ru.tpu.project.app.run.local.Main"
+    command: sbt "~runMain ru.tpu.project.app.run.dev.Main"
     ports:
       - 8080:8080
     env_file:
