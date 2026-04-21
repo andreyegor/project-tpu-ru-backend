@@ -9,6 +9,7 @@ import io.circe.KeyDecoder
 import io.circe.KeyEncoder
 import org.http4s.ParseFailure
 import org.http4s.QueryParamDecoder
+import sttp.tapir.Schema
 
 opaque type UserId = Int
 
@@ -40,3 +41,5 @@ object UserId:
         case _: IllegalArgumentException =>
           Left(ParseFailure("Invalid UserID", s"'$str' is not a valid Int"))
     }
+
+  given Schema[UserId] = Schema.schemaForInt.map(i => Some(UserId(i)))(_.value)

@@ -4,6 +4,7 @@ import doobie.postgres.implicits._
 import doobie.util.meta.Meta
 import io.circe.Decoder
 import io.circe.Encoder
+import sttp.tapir.Schema
 
 enum School(val name: String):
   case ISPR extends School("ИШПР")
@@ -39,3 +40,5 @@ object School:
       case Some(value) => Right(value)
       case None => Left(s"Invalid role: $str")
   }
+
+  given Schema[School] = Schema.string

@@ -2,6 +2,7 @@ package ru.tpu.project.core.domain.common.strings
 
 import io.circe.Decoder
 import io.circe.Encoder
+import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.error.ValidationError
 
@@ -86,3 +87,5 @@ object SafeString:
         case Right(v) => Right(v)
         case Left(err) => Left(err.toString)
     }
+
+  given [Min <: Int, Max <: Int]: Schema[SafeString[Min, Max]] = Schema.string

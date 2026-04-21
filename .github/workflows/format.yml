@@ -4,7 +4,7 @@ on:
   pull_request:
 
 concurrency:
-  group: docker-cd-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -35,5 +35,18 @@ jobs:
           if ! git diff --quiet; then
             git add .
             git commit -m "ci: auto-format code"
-            git push
+            for attempt in 1 2 3; do
+              if git pull --rebase origin "${{ github.head_ref }}" && git push; then
+                break
+              fi
+
+              git rebase --abort || true
+
+              if [ "$attempt" -eq 3 ]; then
+                echo "Push failed after 3 attempts"
+                exit 1
+              fi
+
+              sleep $((attempt * 5))
+            done
           fi

@@ -4,6 +4,7 @@ import doobie.postgres.implicits._
 import doobie.util.meta.Meta
 import io.circe.Decoder
 import io.circe.Encoder
+import sttp.tapir.Schema
 
 enum Course(val name: String):
   case First extends Course("1")
@@ -36,3 +37,5 @@ object Course:
       case Some(value) => Right(value)
       case None => Left(s"Invalid status: $str")
   }
+
+  given Schema[Course] = Schema.string

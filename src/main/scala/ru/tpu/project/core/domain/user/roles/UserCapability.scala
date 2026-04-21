@@ -3,6 +3,7 @@ package ru.tpu.project.core.domain.user.roles
 import doobie.Meta
 import doobie.postgres.implicits._
 import io.circe.Encoder
+import sttp.tapir.Schema
 
 enum UserCapability:
   // User
@@ -17,6 +18,7 @@ enum UserCapability:
 
 object UserCapability:
   given Encoder[UserCapability] = Encoder.encodeString.contramap[UserCapability](_.toString)
+  given Schema[UserCapability] = Schema.string
 
   given Meta[List[UserCapability]] =
     Meta[Array[String]]

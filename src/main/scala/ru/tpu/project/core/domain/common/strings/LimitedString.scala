@@ -5,6 +5,7 @@ import io.circe.Encoder
 import scala.annotation.publicInBinary
 import scala.compiletime.constValue
 import scala.compiletime.error
+import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.error.ValidationError
 
@@ -63,3 +64,5 @@ object LimitedString:
         case Right(v) => Right(v)
         case Left(err) => Left(err.toString)
     }
+
+  given [Min <: Int, Max <: Int]: Schema[LimitedString[Min, Max]] = Schema.string
