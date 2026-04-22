@@ -5,14 +5,12 @@ import io.circe.Encoder
 import io.circe.generic.semiauto._
 
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.Control
 import ru.tpu.project.core.domain.user.roles.RoleObject
-import ru.tpu.project.core.domain.user.roles.student.School
+import ru.tpu.project.core.domain.user.roles.Role
 
 case class Roop(
-  userId: UserId,
-  schools: Set[School]
-) extends Control:
+  userId: UserId
+) extends Role:
   override val typeMeta = Roop
 
 object Roop extends RoleObject:
