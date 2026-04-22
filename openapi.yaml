@@ -476,12 +476,6 @@ components:
     AdminUseCase:
       title: AdminUseCase
       type: object
-      properties:
-        schools:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
     CodeReq:
       title: CodeReq
       type: object
@@ -496,12 +490,6 @@ components:
     CuratorUseCase:
       title: CuratorUseCase
       type: object
-      properties:
-        schools:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
     DefaultUseCase:
       title: DefaultUseCase
       type: object
@@ -524,21 +512,9 @@ components:
     MentorUseCase:
       title: MentorUseCase
       type: object
-      properties:
-        schools:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
     ModeratorUseCase:
       title: ModeratorUseCase
       type: object
-      properties:
-        schools:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
     RoleResponceUpdate:
       title: RoleResponceUpdate
       oneOf:
@@ -553,12 +529,6 @@ components:
     RoopUseCase:
       title: RoopUseCase
       type: object
-      properties:
-        schools:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
     StudentMeta:
       title: StudentMeta
       type: object
@@ -584,12 +554,6 @@ components:
     TeacherUseCase:
       title: TeacherUseCase
       type: object
-      properties:
-        schools:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
     UpdateProfileMetaRequest:
       title: UpdateProfileMetaRequest
       type: object
