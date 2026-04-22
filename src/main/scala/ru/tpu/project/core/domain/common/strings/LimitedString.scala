@@ -47,7 +47,7 @@ object LimitedString:
   ): LimitedString[Min, Max] =
     from[Min, Max](s) match
       case Right(v) => v
-      case Left(err) => throw new IllegalArgumentException(err)
+      case Left(err) => throw err
 
   inline def trust[Min <: Int & Singleton, Max <: Int & Singleton](
     s: String

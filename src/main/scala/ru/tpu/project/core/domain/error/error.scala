@@ -11,6 +11,10 @@ sealed trait AppError extends Throwable with Product with Serializable:
   val code: String
   val msg: String
 
+  final override def getMessage: String = AppError.encode(code, msg)
+
+  final override def toString: String = getMessage
+
   def toResponse[F[_]: Concurrent]: F[Response[F]] =
     val dsl = new Http4sDsl[F] {}
     import dsl.*
@@ -29,6 +33,20 @@ sealed trait AppError extends Throwable with Product with Serializable:
       case _: ClientError => BadGateway(payload)
 
 case class ErrorPayload(code: String, msg: String)
+
+object AppError:
+  private val markerPrefix = "APP_ERROR|"
+
+  def encode(code: String, msg: String): String =
+    s"$markerPrefix$code|$msg"
+
+  def decode(message: String): Option[(String, String)] =
+    if !message.startsWith(markerPrefix) then None
+    else
+      val raw = message.stripPrefix(markerPrefix)
+      val delimiterIndex = raw.indexOf('|')
+      if delimiterIndex <= 0 then None
+      else Some((raw.substring(0, delimiterIndex), raw.substring(delimiterIndex + 1)))
 
 object ErrorPayload:
   given Encoder[ErrorPayload] = deriveEncoder

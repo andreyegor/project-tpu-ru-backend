@@ -69,7 +69,7 @@ object SafeString:
   ): SafeString[Min, Max] =
     from[Min, Max](s) match
       case Right(v) => v
-      case Left(err) => throw new IllegalArgumentException(err)
+      case Left(err) => throw err
 
   def trust[Min <: Int & Singleton, Max <: Int & Singleton](
     s: String
