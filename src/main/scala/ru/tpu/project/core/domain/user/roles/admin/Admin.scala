@@ -5,9 +5,9 @@ import io.circe.Encoder
 import io.circe.generic.semiauto._
 
 import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability.CanManageRoles
-import ru.tpu.project.core.domain.user.roles.Role
 
 case class Admin(
   userId: UserId
