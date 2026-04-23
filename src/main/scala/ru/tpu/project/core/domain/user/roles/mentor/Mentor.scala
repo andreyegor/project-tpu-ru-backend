@@ -5,14 +5,12 @@ import io.circe.Encoder
 import io.circe.generic.semiauto._
 
 import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
-import ru.tpu.project.core.domain.user.roles.Supervisor
-import ru.tpu.project.core.domain.user.roles.student.School
 
 case class Mentor(
-  userId: UserId,
-  schools: Set[School]
-) extends Supervisor:
+  userId: UserId
+) extends Role:
   override val typeMeta = Mentor
 
 object Mentor extends RoleObject:
