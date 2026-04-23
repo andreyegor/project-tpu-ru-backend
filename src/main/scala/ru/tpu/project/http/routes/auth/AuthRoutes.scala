@@ -17,8 +17,8 @@ import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.session.SessionRefreshToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.auth.AuthService
-import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.common.TapirCommon._
+import ru.tpu.project.http.middleware.AuthenticationMiddleware
 
 import AuthErrors.loginErrorOutput
 import AuthErrors.logoutErrorOutput

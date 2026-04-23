@@ -21,8 +21,8 @@ import ru.tpu.project.core.service.user.RoleResponceUpdate._
 import ru.tpu.project.core.service.user.UpdateProfileMetaRequest
 import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService
-import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.common.TapirCommon._
+import ru.tpu.project.http.middleware.AuthenticationMiddleware
 
 import UserErrors.assignRoleAuthedErrorOutput
 import UserErrors.getMeErrorOutput
