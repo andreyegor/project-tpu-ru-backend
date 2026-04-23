@@ -5,7 +5,7 @@ import io.circe.Encoder
 
 import ru.tpu.project.core.domain.common.id.NanoId
 
-opaque type ProjectId = NanoId
+opaque type ProjectId = NanoId[8]
 
 object ProjectId:
 

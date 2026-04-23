@@ -2,28 +2,27 @@ package ru.tpu.project.core.domain.common.id
 
 import com.aventrix.jnanoid.jnanoid.NanoIdUtils
 
-opaque type NanoId = String
+opaque type NanoId[Len <:Int] = String
 
 object NanoId:
-  private val size = 10
   private val alphabet = NanoIdUtils.DEFAULT_ALPHABET
   private val alphabetSet = alphabet.toSet
 
-  def unsafe(s: String): NanoId =
+  def unsafe[Len <:Int](s: String)(using v: ValueOf[Len]): NanoId[Len] =
     require(isValid(s), s"Invalid NanoId: $s")
     s
 
-  def fromString(s: String): Option[NanoId] =
+  def fromString[Len <:Int](s: String)(using v: ValueOf[Len]): Option[NanoId[Len]] =
     Option.when(isValid(s))(s)
 
-  def random: NanoId =
+  def random[Len <:Int](using v: ValueOf[Len]): NanoId[Len] =
     NanoIdUtils.randomNanoId(
       NanoIdUtils.DEFAULT_NUMBER_GENERATOR,
       alphabet,
-      size
+      v.value
     )
 
-  private def isValid(s: String): Boolean =
-    s.length == size && s.forall(alphabetSet.contains)
+  private def isValid[Len <:Int](s: String)(using v: ValueOf[Len]): Boolean =
+    s.length == v.value && s.forall(alphabetSet.contains)
 
-  extension (id: NanoId) def value: String = id
+  extension [Len<:Int](id: NanoId[Len]) def value: String = id

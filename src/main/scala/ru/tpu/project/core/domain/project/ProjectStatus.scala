@@ -1,3 +1,9 @@
 package ru.tpu.project.core.domain.project
 
-case class ProjectStatus(value: String) //TODO
+
+enum ProjectStatus:
+  case Pending
+  case Active
+  case Completed
+  case Archived
+
