@@ -304,17 +304,17 @@ paths:
         '200':
           description: Профиль обновлен
         '400':
-          description: Ошибка валидации профиля, пустое тело запроса или недостаточно
-            прав.
+          description: Ошибка валидации профиля, найдена обсценная лексика
           content:
             application/json:
               schema:
                 anyOf:
                 - $ref: '#/components/schemas/ErrorPayload'
                 - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
               example:
-                code: INVALID_REQUEST
-                msg: Empty request body
+                code: КОД_ПЕНИС
+                msg: Inappropriate phrase found
         '403':
           description: Отсутствует или недействителен access token. Требуется авторизация.
           content:

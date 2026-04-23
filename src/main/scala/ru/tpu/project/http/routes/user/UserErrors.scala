@@ -41,8 +41,8 @@ object UserErrors:
   )
 
   private val invalidReqExample = ErrorPayload(
-    "INVALID_REQUEST",
-    "Empty request body"
+    "КОД_ПЕНИС",
+    "Inappropriate phrase found: ${word}"
   )
 
   private val unknownRoleExample = ErrorPayload(
@@ -130,7 +130,7 @@ object UserErrors:
       },
       oneOfVariantValueMatcher(fixedStatusError(
         StatusCode.BadRequest,
-        "Ошибка валидации профиля, пустое тело запроса или недостаточно прав.",
+        "Ошибка валидации запроса, возможные коды: КОД_ПЕНИС, INVALID_LENGTH",
         invalidReqExample
       )) {
         case (status: StatusCode, _) => status == StatusCode.BadRequest
