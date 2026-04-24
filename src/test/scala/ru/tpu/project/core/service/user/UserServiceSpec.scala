@@ -76,15 +76,15 @@ class UserServiceSpec extends CatsEffectSuite, Stubs:
 
   final private class Env:
     val userRepo: Stub[UserRepository[IO]] = stub[UserRepository[IO]]
-    val service = UserService.impl[IO](userRepo)
+    val service: UserService[IO] = UserService.impl[IO](userRepo)
 
-    userRepo.find.returnsWith(repoOk(None))
-    userRepo.createOrUpdate.returnsWith(repoOk(1))
-    userRepo.createOrUpdateRole.returnsWith(repoOk(1))
+    (userRepo.find(_: UserId)).returnsWith(repoOk(None))
+    (userRepo.createOrUpdate(_: DtoUserUpdate)).returnsWith(repoOk(1))
+    (userRepo.createOrUpdateRole(_: Role)).returnsWith(repoOk(1))
     (userRepo.deleteRole(_: Role)).returnsWith(repoOk(1))
     (userRepo.deleteRole(_: UserId, _: RoleObject)).returnsWith(repoOk(0))
-    userRepo.updateExcludedCapabilities.returnsWith(repoOk(1))
-    userRepo.findCapabilities.returnsWith(repoOk(Set(UserCapability.CanUpdateProfileDescription)))
+    (userRepo.updateExcludedCapabilities(_: UserId, _: Set[UserCapability])).returnsWith(repoOk(1))
+    (userRepo.findCapabilities(_: UserId)).returnsWith(repoOk(Set(UserCapability.CanUpdateProfileDescription)))
 
   test("getUserProfile should return full data for Student"):
     val env = new Env
@@ -189,7 +189,7 @@ class UserServiceSpec extends CatsEffectSuite, Stubs:
       case `mockUserId` => repoOk(Some(mockUser))
       case _ => repoOk(None)
 
-    env.service.assignRole(mockAdminId, Teacher(mockUserId, Set(School.ISHE))).value.map { result =>
+    env.service.assignRole(mockAdminId, Teacher(mockUserId)).value.map { result =>
       assert(result.isRight)
     }
 
@@ -202,7 +202,7 @@ class UserServiceSpec extends CatsEffectSuite, Stubs:
       case `mockUserId` => repoOk(Some(mockUser))
       case _ => repoOk(None)
 
-    env.service.assignRole(mockAdminId, Teacher(mockUserId, Set(School.ISHE))).value.map { result =>
+    env.service.assignRole(mockAdminId, Teacher(mockUserId)).value.map { result =>
       assertInvalidCode(result, "INSUFFICIENT_PERMISSIONS")
     }
 

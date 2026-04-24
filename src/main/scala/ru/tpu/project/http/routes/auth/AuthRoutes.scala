@@ -8,7 +8,6 @@ import org.http4s._
 import sttp.tapir._
 import sttp.tapir.generic.auto._
 import sttp.tapir.json.circe._
-import sttp.tapir.server.http4s.Http4sServerInterpreter
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
@@ -18,8 +17,8 @@ import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.session.SessionRefreshToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.auth.AuthService
+import ru.tpu.project.http.common.TapirCommon._
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
-import ru.tpu.project.http.openapi.OpenApiCommon._
 
 import AuthErrors.loginErrorOutput
 import AuthErrors.logoutErrorOutput
@@ -130,7 +129,7 @@ object AuthRoutes:
         action.value.map(_.leftMap(appErrorToTapir))
       }
 
-    Http4sServerInterpreter[F]().toRoutes(List(login, refresh, logout))
+    serverInterpreter[F].toRoutes(List(login, refresh, logout))
 
   def authed[F[_]: Async](
     tokensBuilder: TokensBuilder[F]
@@ -142,6 +141,6 @@ object AuthRoutes:
         UserIDResp(userID).pure[F]
       }
 
-    Http4sServerInterpreter[F]().toRoutes(statusServer)
+    serverInterpreter[F].toRoutes(statusServer)
 
   case class UserIDResp(userID: UserId)

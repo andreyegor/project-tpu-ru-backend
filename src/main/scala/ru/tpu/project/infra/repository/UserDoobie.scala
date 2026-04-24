@@ -13,7 +13,6 @@ import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.user._
-import ru.tpu.project.core.domain.user.roles.Control
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
@@ -286,23 +285,6 @@ object UserDoobie:
               """.update.run
             } yield result
 
-          case admin: Control =>
-            for {
-              _ <- deleteRoleSchools(r.userId, roleId)
-              result <- admin.schools.toList.traverse { school =>
-                for {
-                  schoolId <- sql"""
-                    SELECT school_id FROM schools_catalog WHERE school_name = ${school.name}
-                  """.query[Int].unique
-                  _ <- sql"""
-                    INSERT INTO user_roles_schools (user_id, role_id, school_id)
-                    VALUES (${r.userId.value}, $roleId, $schoolId)
-                    ON CONFLICT (user_id, role_id, school_id) DO NOTHING
-                  """.update.run
-                } yield 0
-              }
-            } yield result.sum
-
           case _: Default =>
             1.pure[ConnectionIO]
 
@@ -344,19 +326,10 @@ object UserDoobie:
               new Exception("Student school data not found").raiseError[ConnectionIO, Unit]
             else
               ().pure[ConnectionIO]
-
-          schoolsRows <- sql"""
-            SELECT urc.role_name, sc.school_name
-            FROM user_roles_schools urs
-            JOIN schools_catalog sc ON urs.school_id = sc.school_id
-            JOIN user_roles_catalog urc ON urs.role_id = urc.role_id
-            WHERE urs.user_id = $userId
-          """.query[(String, String)].to[List]
         } yield
-          val schoolsByRole: Map[String, List[String]] = schoolsRows.groupBy(_._1).map { case (k, v) => k -> v.map(_._2) }
 
           val roles = roleNames.map:
-            case "Student" =>
+            case Student.name =>
               val (group, courseName) = studentOpt.get
               val course = Course.values.find(_.name == courseName).getOrElse(Course.First)
               val school = School.values
@@ -370,31 +343,19 @@ object UserDoobie:
                 meta = StudentMeta(groupStr)
               ): Role
 
-            case "Teacher" =>
-              val schools = schoolsByRole.getOrElse("Teacher", Nil).flatMap(name => School.values.find(_.name == name)).toSet
-              Teacher(userId = UserId(userId), schools = schools): Role
-
-            case "Mentor" =>
-              val schools = schoolsByRole.getOrElse("Mentor", Nil).flatMap(name => School.values.find(_.name == name)).toSet
-              Mentor(userId = UserId(userId), schools = schools): Role
-
-            case "Admin" =>
-              val schools = schoolsByRole.getOrElse("Admin", Nil).flatMap(name => School.values.find(_.name == name)).toSet
-              Admin(userId = UserId(userId), schools = schools): Role
-
-            case "Curator" =>
-              val schools = schoolsByRole.getOrElse("Curator", Nil).flatMap(name => School.values.find(_.name == name)).toSet
-              Curator(userId = UserId(userId), schools = schools): Role
-
-            case "Moderator" =>
-              val schools = schoolsByRole.getOrElse("Moderator", Nil).flatMap(name => School.values.find(_.name == name)).toSet
-              Moderator(userId = UserId(userId), schools = schools): Role
-
-            case "Roop" =>
-              val schools = schoolsByRole.getOrElse("Roop", Nil).flatMap(name => School.values.find(_.name == name)).toSet
-              Roop(userId = UserId(userId), schools = schools): Role
-
-            case "Default" =>
+            case Teacher.name =>
+              Teacher(userId = UserId(userId)): Role
+            case Mentor.name =>
+              Mentor(userId = UserId(userId)): Role
+            case Admin.name =>
+              Admin(userId = UserId(userId)): Role
+            case Curator.name =>
+              Curator(userId = UserId(userId)): Role
+            case Moderator.name =>
+              Moderator(userId = UserId(userId)): Role
+            case Roop.name =>
+              Roop(userId = UserId(userId)): Role
+            case Default.name =>
               Default(userId = UserId(userId)): Role
 
           roles.toSet

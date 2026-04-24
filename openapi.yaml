@@ -304,8 +304,7 @@ paths:
         '200':
           description: Профиль обновлен
         '400':
-          description: Ошибка валидации профиля, пустое тело запроса или недостаточно
-            прав.
+          description: 'Ошибка валидации запроса, возможные коды: КОД_ПЕНИС, INVALID_LENGTH'
           content:
             application/json:
               schema:
@@ -313,8 +312,8 @@ paths:
                 - $ref: '#/components/schemas/ErrorPayload'
                 - $ref: '#/components/schemas/ErrorPayload'
               example:
-                code: INVALID_REQUEST
-                msg: Empty request body
+                code: КОД_ПЕНИС
+                msg: 'Inappropriate phrase found: ${word}'
         '403':
           description: Отсутствует или недействителен access token. Требуется авторизация.
           content:
@@ -476,12 +475,6 @@ components:
     AdminUseCase:
       title: AdminUseCase
       type: object
-      properties:
-        schools:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
     CodeReq:
       title: CodeReq
       type: object
@@ -496,12 +489,6 @@ components:
     CuratorUseCase:
       title: CuratorUseCase
       type: object
-      properties:
-        schools:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
     DefaultUseCase:
       title: DefaultUseCase
       type: object
@@ -524,21 +511,9 @@ components:
     MentorUseCase:
       title: MentorUseCase
       type: object
-      properties:
-        schools:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
     ModeratorUseCase:
       title: ModeratorUseCase
       type: object
-      properties:
-        schools:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
     RoleResponceUpdate:
       title: RoleResponceUpdate
       oneOf:
@@ -553,12 +528,6 @@ components:
     RoopUseCase:
       title: RoopUseCase
       type: object
-      properties:
-        schools:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
     StudentMeta:
       title: StudentMeta
       type: object
@@ -584,12 +553,6 @@ components:
     TeacherUseCase:
       title: TeacherUseCase
       type: object
-      properties:
-        schools:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
     UpdateProfileMetaRequest:
       title: UpdateProfileMetaRequest
       type: object

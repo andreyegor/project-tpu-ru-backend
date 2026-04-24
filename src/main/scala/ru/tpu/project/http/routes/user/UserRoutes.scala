@@ -10,7 +10,6 @@ import sttp.tapir.AnyEndpoint
 import sttp.tapir._
 import sttp.tapir.generic.auto._
 import sttp.tapir.json.circe._
-import sttp.tapir.server.http4s.Http4sServerInterpreter
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.error.ValidationError
@@ -22,8 +21,8 @@ import ru.tpu.project.core.service.user.RoleResponceUpdate._
 import ru.tpu.project.core.service.user.UpdateProfileMetaRequest
 import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService
+import ru.tpu.project.http.common.TapirCommon._
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
-import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
 
 import UserErrors.assignRoleAuthedErrorOutput
 import UserErrors.getMeErrorOutput
@@ -138,7 +137,7 @@ object UserRoutes:
               .map(_.leftMap(appErrorToTapir))
       }
 
-    Http4sServerInterpreter[F]().toRoutes(
+    serverInterpreter[F].toRoutes(
       List(getMeServer, updateProfileServer, assignRoleServer, revokeRoleServer)
     )
 
@@ -149,4 +148,4 @@ object UserRoutes:
         .value
         .map(_.leftMap(appErrorToTapir))
 
-    Http4sServerInterpreter[F]().toRoutes(List(getUserPublicServer))
+    serverInterpreter[F].toRoutes(List(getUserPublicServer))

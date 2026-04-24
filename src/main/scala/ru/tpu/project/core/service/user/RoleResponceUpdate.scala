@@ -77,14 +77,14 @@ object RoleResponceUpdate:
       case r: Teacher =>
         r.into[TeacherUseCase].transform
 
-  case class AdminUseCase(schools: Set[School]) extends RoleResponceUpdate derives ConfiguredDecoder:
+  case class AdminUseCase() extends RoleResponceUpdate derives ConfiguredDecoder:
     override val role: RoleObject = Admin
     override def toRole(userId: UserId): Role =
       this.into[Admin]
         .withFieldConst(_.userId, userId)
         .transform
 
-  case class CuratorUseCase(schools: Set[School]) extends RoleResponceUpdate derives ConfiguredDecoder:
+  case class CuratorUseCase() extends RoleResponceUpdate derives ConfiguredDecoder:
     override val role: RoleObject = Curator
     override def toRole(userId: UserId): Role =
       this.into[Curator]
@@ -98,21 +98,21 @@ object RoleResponceUpdate:
         .withFieldConst(_.userId, userId)
         .transform
 
-  case class MentorUseCase(schools: Set[School]) extends RoleResponceUpdate derives ConfiguredDecoder:
+  case class MentorUseCase() extends RoleResponceUpdate derives ConfiguredDecoder:
     override val role: RoleObject = Mentor
     override def toRole(userId: UserId): Role =
       this.into[Mentor]
         .withFieldConst(_.userId, userId)
         .transform
 
-  case class ModeratorUseCase(schools: Set[School]) extends RoleResponceUpdate derives ConfiguredDecoder:
+  case class ModeratorUseCase() extends RoleResponceUpdate derives ConfiguredDecoder:
     override val role: RoleObject = Moderator
     override def toRole(userId: UserId): Role =
       this.into[Moderator]
         .withFieldConst(_.userId, userId)
         .transform
 
-  case class RoopUseCase(schools: Set[School]) extends RoleResponceUpdate derives ConfiguredDecoder:
+  case class RoopUseCase() extends RoleResponceUpdate derives ConfiguredDecoder:
     override val role: RoleObject = Roop
     override def toRole(userId: UserId): Role =
       this.into[Roop]
@@ -126,7 +126,7 @@ object RoleResponceUpdate:
         .withFieldConst(_.userId, userId)
         .transform
 
-  case class TeacherUseCase(schools: Set[School]) extends RoleResponceUpdate derives ConfiguredDecoder:
+  case class TeacherUseCase() extends RoleResponceUpdate derives ConfiguredDecoder:
     override val role: RoleObject = Teacher
     override def toRole(userId: UserId): Role =
       this.into[Teacher]
