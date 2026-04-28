@@ -1,20 +1,20 @@
 package ru.tpu.project.core.service.partner
 
 import cats.data.EitherT
-import java.util.UUID
-
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
-import ru.tpu.project.core.domain.error.{AppError, ValidationError}
+import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
 import ru.tpu.project.core.domain.partner.{ProjectPartner, ProjectPartnerId}
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 
+import java.util.UUID
+
 trait PartnerService[F[_]]:
-  def findAll: EitherT[F, AppError, List[PartnerResponse]]
+  def getPartner(id: UUID): EitherT[F, AppError, PartnerResponse]
   def createPartner(adminId: UserId, req: CreatePartnerRequest): EitherT[F, AppError, PartnerResponse]
 
 object PartnerService:
@@ -23,12 +23,14 @@ object PartnerService:
             userRepo: UserRepository[F]
           ): PartnerService[F] = new PartnerService[F]:
 
-    override def findAll: EitherT[F, AppError, List[PartnerResponse]] =
-      partnerRepo.findAll().map { partnersList =>
-        partnersList.map { p =>
-          PartnerResponse(p.projectPartnerId.value, p.name.value, p.profilePicture)
-        }
-      }.leftWiden[AppError]
+    override def getPartner(id: UUID): EitherT[F, AppError, PartnerResponse] =
+      for {
+        partnerOpt <- partnerRepo.find(id).leftWiden[AppError]
+        partner <- EitherT.fromOption[F](
+          partnerOpt,
+          RepositoryError.NotFound("PARTNER_NOT_FOUND", "Partner not found"): AppError
+        )
+      } yield PartnerResponse(partner.projectPartnerId.value, partner.name.value, partner.profilePicture)
 
     override def createPartner(adminId: UserId, req: CreatePartnerRequest): EitherT[F, AppError, PartnerResponse] =
       for {

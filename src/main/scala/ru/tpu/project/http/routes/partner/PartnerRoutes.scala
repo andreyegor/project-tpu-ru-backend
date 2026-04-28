@@ -13,13 +13,15 @@ import cats.effect.Async
 import cats.implicits.{toBifunctorOps, toFunctorOps}
 import org.http4s.*
 
+import java.util.UUID
+
 object PartnerRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
 
-  // GET /api/partners
-  private val getPartnersEndpoint = endpoint.get
-    .in("api" / "partners")
-    .out(jsonBody[List[PartnerResponse]])
+  // GET /api/partners/{partnerId}
+  private val getPartnerEndpoint = endpoint.get
+    .in("api" / "partners" / path[UUID]("partnerId"))
+    .out(jsonBody[PartnerResponse])
     .errorOut(getPartnerErrorOutput)
 
   // POST /api/partners
@@ -30,11 +32,10 @@ object PartnerRoutes:
     .errorOut(createPartnerErrorOutput)
 
   def public[F[_]: Async](partnerService: PartnerService[F]): HttpRoutes[F] =
-    val getPartnersServer = getPartnersEndpoint.serverLogic { _ =>
-      partnerService.findAll.value.map(_.leftMap(appErrorToTapir))
-
+    val getPartnerServer = getPartnerEndpoint.serverLogic { partnerId =>
+      partnerService.getPartner(partnerId).value.map(_.leftMap(appErrorToTapir))
     }
-    serverInterpreter[F].toRoutes(List(getPartnersServer))
+    serverInterpreter[F].toRoutes(List(getPartnerServer))
 
   def authed[F[_]: Async](
                            partnerService: PartnerService[F],

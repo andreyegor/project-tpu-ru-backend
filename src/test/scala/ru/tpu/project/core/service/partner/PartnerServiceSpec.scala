@@ -52,7 +52,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
 
   test("createPartner should successfully create partner if user has CanManagePartners capability"):
     val mockPartnerRepo = new PartnerRepository[IO]:
-      override def findAll(): EitherT[IO, RepositoryError, List[ProjectPartner]] = ???
+      override def find(id: UUID): EitherT[IO, RepositoryError, Option[ProjectPartner]] = ???
 
       override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] =
         EitherT.pure(p)
@@ -71,7 +71,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
 
   test("createPartner should fail with INSUFFICIENT_PERMISSIONS if user lacks capability"):
     val mockPartnerRepo = new PartnerRepository[IO]:
-      override def findAll(): EitherT[IO, RepositoryError, List[ProjectPartner]] = ???
+      override def find(id: UUID): EitherT[IO, RepositoryError, Option[ProjectPartner]] = ???
 
       override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] =
         fail("Не должен вызывать репозиторий, если нет прав!")
@@ -86,21 +86,32 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
         assertEquals(code, "INSUFFICIENT_PERMISSIONS")
       case _ => fail("Expected ValidationError.Invalid")
 
-  test("findAll should return mapped list of PartnerResponse"):
+  test("getPartner should return partner if it exists"):
     val mockPartnerRepo = new PartnerRepository[IO]:
-      override def findAll(): EitherT[IO, RepositoryError, List[ProjectPartner]] =
-        EitherT.pure(List(dbPartner))
-
       override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] = ???
 
-    val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
+      override def find(id: UUID): EitherT[IO, RepositoryError, Option[ProjectPartner]] =
+        if (id == testPartnerId) EitherT.pure(Some(dbPartner))
+        else EitherT.pure(None)
 
-    val result = service.findAll.value.unsafeRunSync()
+    val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
+    val result = service.getPartner(testPartnerId).value.unsafeRunSync()
 
     assert(result.isRight)
+    // Можно добавить проверки полей
+
+  test("getPartner should fail with PARTNER_NOT_FOUND if partner does not exist") {
+    val mockPartnerRepo = new PartnerRepository[IO]:
+      override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] = ???
+
+      override def find(id: UUID): EitherT[IO, RepositoryError, Option[ProjectPartner]] =
+        EitherT.pure(None) // Имитируем, что в БД ничего нет
+
+    val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
+    val result = service.getPartner(UUID.randomUUID()).value.unsafeRunSync()
+
+    assert(result.isLeft)
     result match
-      case Right(list) =>
-        assertEquals(list.size, 1)
-        assertEquals(list.head.id, testPartnerId)
-        assertEquals(list.head.name, "Yandex")
-      case Left(_) => fail("Should be Right")
+      case Left(RepositoryError.NotFound(code, _)) => assertEquals(code, "PARTNER_NOT_FOUND")
+      case _ => fail("Expected RepositoryError.NotFound")
+  }

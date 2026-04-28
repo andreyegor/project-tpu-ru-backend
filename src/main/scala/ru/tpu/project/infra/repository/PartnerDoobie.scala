@@ -18,10 +18,11 @@ object PartnerDoobie:
 
     new PartnerRepository[F]:
 
-      override def findAll(): EitherT[F, RepositoryError, List[ProjectPartner]] =
+      override def find(id: UUID): EitherT[F, RepositoryError, Option[ProjectPartner]] =
         val query = sql"""
     SELECT partner_id, name, profile_picture_link
     FROM project_partners
+    WHERE partner_id = $id
   """.query[(UUID, String, Option[String])]
           .map { case (id, nameStr, picLinkOpt) =>
             ProjectPartner(
@@ -31,7 +32,7 @@ object PartnerDoobie:
               profilePicture = picLinkOpt.map(str => Link.trust(str))
             )
           }
-          .to[List]
+          .option
 
         runDoobie(query)
 
