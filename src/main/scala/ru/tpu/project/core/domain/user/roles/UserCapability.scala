@@ -15,6 +15,7 @@ enum UserCapability:
 
   // Admin
   case CanManageRoles
+  case CanManagePartners
 
 object UserCapability:
   given Encoder[UserCapability] = Encoder.encodeString.contramap[UserCapability](_.toString)
