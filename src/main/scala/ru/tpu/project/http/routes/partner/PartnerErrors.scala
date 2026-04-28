@@ -1,7 +1,5 @@
 package ru.tpu.project.http.routes.partner
 
-import sttp.tapir.generic.auto.*
-import io.circe.generic.auto.deriveDecoder
 import ru.tpu.project.core.domain.error.ErrorPayload
 import ru.tpu.project.http.openapi.OpenApiCommon.fixedStatusError
 import sttp.model.StatusCode

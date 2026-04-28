@@ -6,7 +6,6 @@ import io.circe.generic.semiauto.*
 import ru.tpu.project.core.domain.uniapi.ApiStudentData
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.*
-import ru.tpu.project.core.domain.user.roles.UserCapability.CanCreateProjects
 
 case class Student(
   userId: UserId,
