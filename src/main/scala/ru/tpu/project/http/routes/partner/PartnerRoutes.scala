@@ -31,6 +31,12 @@ object PartnerRoutes:
     .out(jsonBody[PartnerResponse].description("Созданный партнер"))
     .errorOut(createPartnerErrorOutput)
 
+  def publicEndpoints: List[AnyEndpoint] =
+    List(createPartnerEndpoint).map(_.tag("partner"))
+
+  def authedEndpoints: List[AnyEndpoint] =
+    List(createPartnerEndpoint).map(_.tag("partner"))
+
   def public[F[_]: Async](partnerService: PartnerService[F]): HttpRoutes[F] =
     val getPartnerServer = getPartnerEndpoint.serverLogic { partnerId =>
       partnerService.getPartner(partnerId).value.map(_.leftMap(appErrorToTapir))

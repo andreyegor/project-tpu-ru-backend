@@ -31,6 +31,12 @@ object ProjectRoutes:
     .out(jsonBody[ProjectResponse].description("Созданный проект"))
     .errorOut(createProjectErrorOutput)
 
+  def publicEndpoints: List[AnyEndpoint] =
+    List(getProjectEndpoint).map(_.tag("project"))
+
+  def authedEndpoints: List[AnyEndpoint] =
+    List(createProjectEndpoint).map(_.tag("project"))
+
   def public[F[_]: Async](projectService: ProjectService[F]): HttpRoutes[F] =
     val getProjectsServer = getProjectEndpoint.serverLogic { projectIdStr =>
       val projectId = ProjectId.unsafe(projectIdStr)
