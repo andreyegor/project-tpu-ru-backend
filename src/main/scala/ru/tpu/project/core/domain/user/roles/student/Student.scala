@@ -2,11 +2,11 @@ package ru.tpu.project.core.domain.user.roles.student
 
 import io.circe.Decoder
 import io.circe.Encoder
-import io.circe.generic.semiauto._
-
+import io.circe.generic.semiauto.*
 import ru.tpu.project.core.domain.uniapi.ApiStudentData
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles._
+import ru.tpu.project.core.domain.user.roles.*
+import ru.tpu.project.core.domain.user.roles.UserCapability.CanCreateProjects
 
 case class Student(
   userId: UserId,
@@ -18,7 +18,8 @@ case class Student(
 
 object Student extends RoleObject:
   override val capabilities: Set[UserCapability] = Set(
-    UserCapability.CanApplyOnProjectRoles
+    UserCapability.CanApplyOnProjectRoles,
+    UserCapability.CanCreateProjects
   )
   override val managedAutomatically = true
   override val name = "Student"
