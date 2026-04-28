@@ -15,7 +15,7 @@ import ru.tpu.project.core.domain.user.roles.UserCapability
 
 trait PartnerService[F[_]]:
   def findAll: EitherT[F, AppError, List[PartnerResponse]]
-  def upsertPartner(adminId: UserId, req: CreatePartnerRequest): EitherT[F, AppError, PartnerResponse]
+  def createPartner(adminId: UserId, req: CreatePartnerRequest): EitherT[F, AppError, PartnerResponse]
 
 object PartnerService:
   def impl[F[_]: Sync](
@@ -30,7 +30,7 @@ object PartnerService:
         }
       }.leftWiden[AppError]
 
-    override def upsertPartner(adminId: UserId, req: CreatePartnerRequest): EitherT[F, AppError, PartnerResponse] =
+    override def createPartner(adminId: UserId, req: CreatePartnerRequest): EitherT[F, AppError, PartnerResponse] =
       for {
         caps <- userRepo.findCapabilities(adminId).leftWiden[AppError]
         _ <- EitherT.cond[F](
@@ -46,5 +46,5 @@ object PartnerService:
           profilePicture = None
         )
 
-        saved <- partnerRepo.createOrUpdate(partner).leftWiden[AppError]
+        saved <- partnerRepo.create(partner).leftWiden[AppError]
       } yield PartnerResponse(saved.projectPartnerId.value, saved.name.value, saved.profilePicture)

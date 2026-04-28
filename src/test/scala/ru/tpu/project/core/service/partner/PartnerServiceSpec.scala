@@ -54,7 +54,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
     val mockPartnerRepo = new PartnerRepository[IO]:
       override def findAll(): EitherT[IO, RepositoryError, List[ProjectPartner]] = ???
 
-      override def createOrUpdate(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] =
+      override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] =
         EitherT.pure(p)
 
     val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
@@ -73,7 +73,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
     val mockPartnerRepo = new PartnerRepository[IO]:
       override def findAll(): EitherT[IO, RepositoryError, List[ProjectPartner]] = ???
 
-      override def createOrUpdate(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] =
+      override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] =
         fail("Не должен вызывать репозиторий, если нет прав!")
 
     val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
@@ -91,7 +91,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
       override def findAll(): EitherT[IO, RepositoryError, List[ProjectPartner]] =
         EitherT.pure(List(dbPartner))
 
-      override def createOrUpdate(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] = ???
+      override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] = ???
 
     val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
 

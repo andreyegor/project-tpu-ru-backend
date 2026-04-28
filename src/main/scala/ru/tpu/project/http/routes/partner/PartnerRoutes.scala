@@ -46,7 +46,7 @@ object PartnerRoutes:
         .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
       .serverLogic { (adminId: UserId) => payload =>
         partnerService
-          .upsertPartner(adminId, payload)
+          .createPartner(adminId, payload)
           .value
           .map(_.leftMap(appErrorToTapir))
       }

@@ -35,7 +35,7 @@ object PartnerDoobie:
 
         runDoobie(query)
 
-      override def createOrUpdate(p: ProjectPartner): EitherT[F, RepositoryError, ProjectPartner] = {
+      override def create(p: ProjectPartner): EitherT[F, RepositoryError, ProjectPartner] = {
         val query = sql"""
           INSERT INTO project_partners (partner_id, name, profile_picture_link)
           VALUES (${p.projectPartnerId.value}, ${p.name.value}, ${p.profilePicture.map(_.value)})

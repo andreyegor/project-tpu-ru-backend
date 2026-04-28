@@ -6,4 +6,4 @@ import ru.tpu.project.core.domain.partner.ProjectPartner
 
 trait PartnerRepository[F[_]]:
   def findAll(): EitherT[F, RepositoryError, List[ProjectPartner]]
-  def createOrUpdate(p: ProjectPartner): EitherT[F, RepositoryError, ProjectPartner]
+  def create(p: ProjectPartner): EitherT[F, RepositoryError, ProjectPartner]
