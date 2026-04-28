@@ -4,7 +4,6 @@ import cats.effect.Async
 import cats.syntax.all.*
 import org.http4s.HttpRoutes
 import sttp.tapir.*
-//import sttp.tapir.generic.auto.*
 import sttp.tapir.json.circe.jsonBody
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
