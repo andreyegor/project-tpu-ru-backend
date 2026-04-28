@@ -59,7 +59,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
 
     val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
 
-    val result = service.upsertPartner(adminId, createReq).value.unsafeRunSync()
+    val result = service.createPartner(adminId, createReq).value.unsafeRunSync()
 
     assert(result.isRight)
     result match
@@ -78,7 +78,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
 
     val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
 
-    val result = service.upsertPartner(hackerId, createReq).value.unsafeRunSync()
+    val result = service.createPartner(hackerId, createReq).value.unsafeRunSync()
 
     assert(result.isLeft)
     result match
