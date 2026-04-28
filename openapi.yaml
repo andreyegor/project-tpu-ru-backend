@@ -207,6 +207,91 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /api/partners:
+    post:
+      tags:
+      - partner
+      operationId: postApiPartners
+      requestBody:
+        description: Данные для создания партнера
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePartnerRequest'
+        required: true
+      responses:
+        '200':
+          description: Созданный партнер
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerResponse'
+        '400':
+          description: Ошибка валидации партнёра или неверный формат тела запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: КОД_ПЕНИС
+                msg: Inappropriate phrase found
+        '403':
+          description: Недостаточно прав на создание нового партнёра. Нужна роль Admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: Only admin can manage partners
+        '422':
+          description: Указанный партнёр не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PARTNER_NOT_FOUND
+                msg: Partner not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /api/projects/{projectId}:
+    get:
+      tags:
+      - project
+      operationId: getApiProjectsProjectid
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /auth/status:
     get:
       tags:
@@ -470,11 +555,132 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /api/projects:
+    post:
+      tags:
+      - project
+      operationId: postApiProjects
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания проекта
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+        required: true
+      responses:
+        '200':
+          description: Созданный проект
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
 components:
   schemas:
     AdminUseCase:
       title: AdminUseCase
       type: object
+    CasePrdMeta:
+      title: CasePrdMeta
+      type: object
+      required:
+      - problem
+      - context
+      - audience
+      properties:
+        problem:
+          type: string
+        context:
+          type: string
+        audience:
+          type: string
+        requirements:
+          type: array
+          items:
+            type: string
+        mvp:
+          type: array
+          items:
+            type: string
+    CaseProjectRequest:
+      title: CaseProjectRequest
+      type: object
+      required:
+      - ownerId
+      - partnerId
+      - meta
+      - prdMeta
+      properties:
+        ownerId:
+          type: integer
+          format: int32
+        partnerId:
+          $ref: '#/components/schemas/ProjectPartnerId'
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        prdMeta:
+          $ref: '#/components/schemas/CasePrdMeta'
+    CaseProjectResponse:
+      title: CaseProjectResponse
+      type: object
+      required:
+      - id
+      - ownerId
+      - partnerId
+      - status
+      - meta
+      - prdMeta
+      properties:
+        id:
+          description: Уникальный идентификатор проекта (NanoId, 8 символов)
+          type: string
+          format: nanoid
+        ownerId:
+          type: integer
+          format: int32
+        partnerId:
+          $ref: '#/components/schemas/ProjectPartnerId'
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        prdMeta:
+          $ref: '#/components/schemas/CasePrdMeta'
     CodeReq:
       title: CodeReq
       type: object
@@ -486,6 +692,22 @@ components:
           type: string
         codeVerifier:
           type: string
+    CreatePartnerRequest:
+      title: CreatePartnerRequest
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+        profilePicture:
+          type: string
+    CreateProjectRequest:
+      title: CreateProjectRequest
+      oneOf:
+      - $ref: '#/components/schemas/CaseProjectRequest'
+      - $ref: '#/components/schemas/RealProjectRequest'
+      - $ref: '#/components/schemas/StudyProjectRequest'
     CuratorUseCase:
       title: CuratorUseCase
       type: object
@@ -514,6 +736,129 @@ components:
     ModeratorUseCase:
       title: ModeratorUseCase
       type: object
+    PartnerResponse:
+      title: PartnerResponse
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        profilePicture:
+          type: string
+    ProjectMeta:
+      title: ProjectMeta
+      type: object
+      required:
+      - title
+      - description
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+    ProjectPartnerId:
+      title: ProjectPartnerId
+      type: object
+      required:
+      - value
+      properties:
+        value:
+          type: string
+          format: uuid
+        verbose:
+          type: string
+    ProjectResponse:
+      title: ProjectResponse
+      oneOf:
+      - $ref: '#/components/schemas/CaseProjectResponse'
+      - $ref: '#/components/schemas/RealProjectResponse'
+      - $ref: '#/components/schemas/StudyProjectResponse'
+    ProjectStatus:
+      title: ProjectStatus
+      type: string
+      enum:
+      - Active
+      - Archived
+      - Completed
+      - Pending
+    RealPrdMeta:
+      title: RealPrdMeta
+      type: object
+      required:
+      - productVision
+      - projectGoal
+      - businessGoal
+      - audience
+      properties:
+        productVision:
+          type: string
+        projectGoal:
+          type: string
+        businessGoal:
+          type: string
+        metrics:
+          type: array
+          items:
+            type: string
+        audience:
+          type: string
+        requirements:
+          type: array
+          items:
+            type: string
+    RealProjectRequest:
+      title: RealProjectRequest
+      type: object
+      required:
+      - ownerId
+      - partnerId
+      - now
+      - meta
+      - prdMeta
+      properties:
+        ownerId:
+          type: integer
+          format: int32
+        partnerId:
+          $ref: '#/components/schemas/ProjectPartnerId'
+        now:
+          type: string
+          format: date-time
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        prdMeta:
+          $ref: '#/components/schemas/RealPrdMeta'
+    RealProjectResponse:
+      title: RealProjectResponse
+      type: object
+      required:
+      - id
+      - ownerId
+      - partnerId
+      - status
+      - meta
+      - prdMeta
+      properties:
+        id:
+          description: Уникальный идентификатор проекта (NanoId, 8 символов)
+          type: string
+          format: nanoid
+        ownerId:
+          type: integer
+          format: int32
+        partnerId:
+          $ref: '#/components/schemas/ProjectPartnerId'
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        prdMeta:
+          $ref: '#/components/schemas/RealPrdMeta'
     RoleResponceUpdate:
       title: RoleResponceUpdate
       oneOf:
@@ -550,6 +895,65 @@ components:
           type: string
         meta:
           $ref: '#/components/schemas/StudentMeta'
+    StudyPrdMeta:
+      title: StudyPrdMeta
+      type: object
+      required:
+      - problem
+      - goal
+      properties:
+        problem:
+          type: string
+        goal:
+          type: string
+        mvp:
+          type: array
+          items:
+            type: string
+    StudyProjectRequest:
+      title: StudyProjectRequest
+      type: object
+      required:
+      - ownerId
+      - partnerId
+      - meta
+      - prdMeta
+      properties:
+        ownerId:
+          type: integer
+          format: int32
+        partnerId:
+          $ref: '#/components/schemas/ProjectPartnerId'
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        prdMeta:
+          $ref: '#/components/schemas/StudyPrdMeta'
+    StudyProjectResponse:
+      title: StudyProjectResponse
+      type: object
+      required:
+      - id
+      - ownerId
+      - partnerId
+      - status
+      - meta
+      - prdMeta
+      properties:
+        id:
+          description: Уникальный идентификатор проекта (NanoId, 8 символов)
+          type: string
+          format: nanoid
+        ownerId:
+          type: integer
+          format: int32
+        partnerId:
+          $ref: '#/components/schemas/ProjectPartnerId'
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        prdMeta:
+          $ref: '#/components/schemas/StudyPrdMeta'
     TeacherUseCase:
       title: TeacherUseCase
       type: object
