@@ -2,11 +2,9 @@ package ru.tpu.project.core.domain.user.roles.curator
 
 import io.circe.Decoder
 import io.circe.Encoder
-import io.circe.generic.semiauto._
-
+import io.circe.generic.semiauto.*
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.RoleObject
+import ru.tpu.project.core.domain.user.roles.{Role, RoleObject, UserCapability}
 
 case class Curator(
   userId: UserId
@@ -14,7 +12,9 @@ case class Curator(
   override val typeMeta = Curator
 
 object Curator extends RoleObject:
-  override val capabilities = Set()
+  override val capabilities = Set(
+    UserCapability.CanCreateProjects
+  )
   override val managedAutomatically = false
   override val name = "Curator"
   given Encoder[Curator] = deriveEncoder

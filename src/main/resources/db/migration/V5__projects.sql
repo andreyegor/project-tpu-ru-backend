@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS projects (
+CREATE TABLE projects (
                                         project_id VARCHAR(10) PRIMARY KEY,
     project_type VARCHAR(31) NOT NULL, -- 'study', 'case', 'real'
     owner_id INT NOT NULL REFERENCES users(user_id) ON DELETE RESTRICT,

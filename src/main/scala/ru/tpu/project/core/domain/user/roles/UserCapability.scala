@@ -12,6 +12,8 @@ enum UserCapability:
   case CanUpdateProfileDescription
   // Student
   case CanApplyOnProjectRoles
+
+  // Manager
   case CanCreateProjects
 
   // Admin

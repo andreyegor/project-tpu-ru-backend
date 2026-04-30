@@ -18,7 +18,6 @@ case class Student(
 object Student extends RoleObject:
   override val capabilities: Set[UserCapability] = Set(
     UserCapability.CanApplyOnProjectRoles,
-    UserCapability.CanCreateProjects
   )
   override val managedAutomatically = true
   override val name = "Student"

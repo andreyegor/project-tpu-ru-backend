@@ -26,6 +26,6 @@ object ProjectId:
     Encoder.encodeString.contramap(_.value)
 
   given Schema[ProjectId] = Schema.string
-    .description("Уникальный идентификатор проекта (NanoId, 8 символов)")
-    //.encodedExample("")
+    .description("Уникальный идентификатор проекта (NanoId, 8 символов, " +
+      "алфавит: \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-\")\")")
     .format("nanoid")
