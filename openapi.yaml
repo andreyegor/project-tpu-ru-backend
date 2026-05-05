@@ -220,6 +220,7 @@ paths:
           default: 0
           type: integer
           format: int32
+          minimum: 0
       - name: limit
         in: query
         required: false
@@ -227,6 +228,8 @@ paths:
           default: 20
           type: integer
           format: int32
+          minimum: 1
+          maximum: 50
       - name: query
         in: query
         required: true
