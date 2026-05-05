@@ -33,7 +33,7 @@ object PartnerRoutes:
     .errorOut(createPartnerErrorOutput)
 
   def publicEndpoints: List[AnyEndpoint] =
-    List(createPartnerEndpoint).map(_.tag("partner"))
+    List(getPartnerEndpoint).map(_.tag("partner"))
 
   def authedEndpoints: List[AnyEndpoint] =
     List(createPartnerEndpoint).map(_.tag("partner"))
