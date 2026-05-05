@@ -1,10 +1,10 @@
 package ru.tpu.project.core.service.partner
 
-import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
+import io.circe.generic.semiauto.deriveDecoder
 import io.circe.{Decoder, Encoder}
-import ru.tpu.project.core.domain.common.id.NanoId
 import sttp.tapir.Schema
 
+import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.strings.{Link, SafeString}
 import ru.tpu.project.core.domain.partner.ProjectPartner
 
@@ -14,7 +14,15 @@ case class PartnerResponse(
   profilePicture: Option[Link]
 )
 object PartnerResponse:
-  given Encoder[PartnerResponse] = deriveEncoder
+
+  given Encoder[PartnerResponse] = Encoder.forProduct3("id", "name", "profilePicture") { p =>
+    (
+      p.id.asInstanceOf[String],
+      p.name,
+      p.profilePicture
+    )
+  }
+
   given Decoder[PartnerResponse] = deriveDecoder
 
   given Schema[PartnerResponse] = Schema.derived

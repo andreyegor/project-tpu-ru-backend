@@ -39,10 +39,9 @@ object NanoId:
 
   given [L <: Int](using ValueOf[L]): Codec[String, NanoId[L], CodecFormat.TextPlain] =
     Codec.string.mapDecode { str =>
-      fromString[L](str) match {
+      fromString[L](str) match
         case Some(id) => DecodeResult.Value(id)
         case None => DecodeResult.Error(str, new IllegalArgumentException(s"Invalid NanoId in URL: $str"))
-      }
     }(id => id)
 
   given [L <: Int]: Meta[NanoId[L]] =

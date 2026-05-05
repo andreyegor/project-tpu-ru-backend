@@ -2,12 +2,12 @@ package ru.tpu.project.core.service.partner
 
 import io.circe.{Decoder, Encoder}
 import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
-import ru.tpu.project.core.domain.common.strings.LimitedString
+import ru.tpu.project.core.domain.common.strings.{Link, SafeString}
 import sttp.tapir.Schema
 
 case class CreatePartnerRequest(
-  name: String,
-  profilePicture: Option[LimitedString[0,255]]
+  name: SafeString[0, 127],
+  profilePicture: Option[Link]
 )
 
 object CreatePartnerRequest:

@@ -32,7 +32,7 @@ object ProjectService:
 
           newId = ProjectId.random
 
-          newProject = req.toProject(newId, ProjectStatus.Pending, now)
+          newProject <- EitherT.fromEither[F](req.toProject(newId, ProjectStatus.Pending, now))
 
           saved <- projectRepo.create(newProject).leftWiden[AppError]
         } yield ProjectResponse.fromProject(saved)

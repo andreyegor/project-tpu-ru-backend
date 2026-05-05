@@ -8,9 +8,7 @@ import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.partner.{ProjectPartner, ProjectPartnerId}
 import doobie.implicits.*
 import ru.tpu.project.core.domain.common.strings.{Link, SafeString}
-import doobie.postgres.implicits.*
-
-import java.util.UUID
+import ru.tpu.project.core.domain.common.id.NanoId
 
 object PartnerDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): PartnerRepository[F] =
@@ -18,12 +16,12 @@ object PartnerDoobie:
 
     new PartnerRepository[F]:
 
-      override def find(id: UUID): EitherT[F, RepositoryError, Option[ProjectPartner]] =
+      override def find(id: NanoId[16]): EitherT[F, RepositoryError, Option[ProjectPartner]] =
         val query = sql"""
     SELECT partner_id, name, profile_picture_link
     FROM project_partners
     WHERE partner_id = $id
-  """.query[(UUID, String, Option[String])]
+  """.query[(NanoId[16], String, Option[String])]
           .map { case (id, nameStr, picLinkOpt) =>
             ProjectPartner(
               projectPartnerId = ProjectPartnerId(id, None),
