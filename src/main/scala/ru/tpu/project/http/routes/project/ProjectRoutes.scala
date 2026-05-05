@@ -20,13 +20,13 @@ object ProjectRoutes:
 
   // GET /api/projects/{projectId}
   private val getProjectEndpoint = endpoint.get
-    .in("api" / "projects" / path[String]("projectId"))
+    .in("projects" / path[String]("projectId"))
     .out(jsonBody[ProjectResponse])
     .errorOut(getProjectErrorOutput)
 
   // POST /api/projects
   private val createProjectEndpoint = endpoint.post
-    .in("api" / "projects")
+    .in("projects")
     .in(jsonBody[CreateProjectRequest].description("Данные для создания проекта"))
     .out(jsonBody[ProjectResponse].description("Созданный проект"))
     .errorOut(createProjectErrorOutput)

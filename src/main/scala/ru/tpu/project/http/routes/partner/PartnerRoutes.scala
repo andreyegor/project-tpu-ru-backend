@@ -21,13 +21,13 @@ object PartnerRoutes:
 
   // GET /api/partners/{partnerId}
   private val getPartnerEndpoint = endpoint.get
-    .in("api" / "partners" / path[NanoId[16]]("partnerId"))
+    .in("partners" / path[NanoId[16]]("partnerId"))
     .out(jsonBody[PartnerResponse])
     .errorOut(getPartnerErrorOutput)
 
   // POST /api/partners
   private val createPartnerEndpoint = endpoint.post
-    .in("api" / "partners")
+    .in("partners")
     .in(jsonBody[CreatePartnerRequest].description("Данные для создания партнера"))
     .out(jsonBody[CreatePartnerResponse].description("Созданный партнер"))
     .errorOut(createPartnerErrorOutput)
