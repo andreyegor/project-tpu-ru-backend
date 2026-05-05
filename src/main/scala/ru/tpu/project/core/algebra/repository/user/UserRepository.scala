@@ -11,6 +11,7 @@ import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 trait UserRepository[F[_]]:
   def createOrUpdate(u: DtoUserUpdate): EitherT[F, RepositoryError, Int]
   def find(u: UserId): EitherT[F, RepositoryError, Option[User]]
+  def find(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, List[User]]
   def createOrUpdateRole[R <: Role](r: Role): EitherT[F, RepositoryError, Int]
   def deleteRole(r: Role): EitherT[F, RepositoryError, Int]
   def updateExcludedCapabilities(

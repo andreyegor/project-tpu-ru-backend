@@ -117,6 +117,9 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def find(userId: UserId): EitherT[IO, RepositoryError, Option[User]] =
       EitherT.pure(None) // Новый пользователь
 
+    override def find(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, List[User]] =
+      EitherT.pure(Nil)
+
     override def createOrUpdate(dto: DtoUserUpdate): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 

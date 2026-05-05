@@ -66,6 +66,9 @@ class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
     override def find(u: UserId): EitherT[IO, RepositoryError, Option[ru.tpu.project.core.domain.user.User]] =
       repoOk(None)
 
+    override def find(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, List[ru.tpu.project.core.domain.user.User]] =
+      repoOk(Nil)
+
     override def createOrUpdateRole[R <: Role](r: Role): EitherT[IO, RepositoryError, Int] =
       createOrUpdateRoleCalled = true
       repoOk(1)

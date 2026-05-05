@@ -40,6 +40,14 @@ object UserRoutes:
     .out(jsonBody[UserResponse].description("Профиль пользователя. Поле roles содержит структуры разных ролей."))
     .errorOut(getUserErrorOutput)
 
+  private val searchUserPublicEndpoint = endpoint.get
+    .in("users")
+    .in(query[Int]("offset").default(0).validate(Validator.min(0)))
+    .in(query[Int]("limit").default(20).validate(Validator.inRange(1, 50)))
+    .in(query[String]("query"))
+    .out(jsonBody[List[ru.tpu.project.core.service.user.UserCardResponse]].description("Список карточек пользователей"))
+    .errorOut(getUserErrorOutput)
+
   private val getMeAuthedEndpoint = endpoint.get
     .in("users")
     .in("me")
@@ -79,7 +87,7 @@ object UserRoutes:
     ).map(_.tag("user"))
 
   def publicEndpoints: List[AnyEndpoint] =
-    List(getUserByIdPublicEndpoint).map(_.tag("user"))
+    List(getUserByIdPublicEndpoint, searchUserPublicEndpoint).map(_.tag("user"))
 
   def authed[F[_]: Async](
     userService: UserService[F],
@@ -148,4 +156,10 @@ object UserRoutes:
         .value
         .map(_.leftMap(appErrorToTapir))
 
-    serverInterpreter[F].toRoutes(List(getUserPublicServer))
+    val searchUserPublicServer = searchUserPublicEndpoint.serverLogic: (offset: Int, limit: Int, query: String) =>
+      userService
+        .findUsersCards(query, offset, limit)
+        .value
+        .map(_.leftMap(appErrorToTapir))
+
+    serverInterpreter[F].toRoutes(List(getUserPublicServer, searchUserPublicServer))
