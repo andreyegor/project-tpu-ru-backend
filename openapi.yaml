@@ -207,11 +207,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
-  /api/partners:
+  /partners:
     post:
       tags:
       - partner
-      operationId: postApiPartners
+      operationId: postPartners
       requestBody:
         description: Данные для создания партнера
         content:
@@ -259,11 +259,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
-  /api/projects/{projectId}:
+  /projects/{projectId}:
     get:
       tags:
       - project
-      operationId: getApiProjectsProjectid
+      operationId: getProjectsProjectid
       parameters:
       - name: projectId
         in: path
@@ -555,11 +555,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
-  /api/projects:
+  /projects:
     post:
       tags:
       - project
-      operationId: postApiProjects
+      operationId: postProjects
       parameters:
       - name: accessToken
         in: cookie
@@ -846,7 +846,6 @@ components:
       required:
       - ownerId
       - partnerId
-      - now
       - meta
       - checkpoint
       - prdMeta
@@ -856,9 +855,6 @@ components:
           format: int32
         partnerId:
           $ref: '#/components/schemas/ProjectPartnerId'
-        now:
-          type: string
-          format: date-time
         meta:
           $ref: '#/components/schemas/ProjectMeta'
         roles:
