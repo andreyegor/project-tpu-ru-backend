@@ -2,20 +2,26 @@ package ru.tpu.project.core.service.partner
 
 import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
 import io.circe.{Decoder, Encoder}
+import ru.tpu.project.core.domain.common.id.NanoId
 import sttp.tapir.Schema
-import java.util.UUID
 
-import ru.tpu.project.core.domain.common.strings.Link
+import ru.tpu.project.core.domain.common.strings.{Link, SafeString}
+import ru.tpu.project.core.domain.partner.ProjectPartner
 
 case class PartnerResponse(
-  id: UUID,
-  name: String,
+  id: NanoId[16],
+  name: SafeString[0, 127],
   profilePicture: Option[Link]
 )
 object PartnerResponse:
   given Encoder[PartnerResponse] = deriveEncoder
   given Decoder[PartnerResponse] = deriveDecoder
 
-  given Schema[Link] = Schema.string
-
   given Schema[PartnerResponse] = Schema.derived
+
+  def fromPartner(p: ProjectPartner): PartnerResponse =
+    PartnerResponse(
+      id = p.projectPartnerId.value,
+      name = p.name,
+      profilePicture = p.profilePicture
+    )

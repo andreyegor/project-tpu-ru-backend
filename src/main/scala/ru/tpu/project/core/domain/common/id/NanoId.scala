@@ -1,6 +1,9 @@
 package ru.tpu.project.core.domain.common.id
 
 import com.aventrix.jnanoid.jnanoid.NanoIdUtils
+import doobie.Meta
+import io.circe.Decoder
+import sttp.tapir.{Codec, CodecFormat, DecodeResult, Schema}
 
 opaque type NanoId[Len <:Int] = String
 
@@ -26,3 +29,21 @@ object NanoId:
     s.length == v.value && s.forall(alphabetSet.contains)
 
   extension [Len<:Int](id: NanoId[Len]) def value: String = id
+
+  given[L <: Int]: Schema[NanoId[L]] = Schema.string
+
+  given [L <: Int](using ValueOf[L]): Decoder[NanoId[L]] =
+    Decoder.decodeString.emap { str =>
+      fromString[L](str).toRight(s"Invalid NanoId format or length: $str")
+    }
+
+  given [L <: Int](using ValueOf[L]): Codec[String, NanoId[L], CodecFormat.TextPlain] =
+    Codec.string.mapDecode { str =>
+      fromString[L](str) match {
+        case Some(id) => DecodeResult.Value(id)
+        case None => DecodeResult.Error(str, new IllegalArgumentException(s"Invalid NanoId in URL: $str"))
+      }
+    }(id => id)
+
+  given [L <: Int]: Meta[NanoId[L]] =
+    Meta[String].imap(_.asInstanceOf[NanoId[L]])(_.asInstanceOf[String])
