@@ -7,6 +7,7 @@ import cats.syntax.all._
 import doobie._
 import doobie.implicits._
 import doobie.postgres.implicits._
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
@@ -90,7 +91,8 @@ object UserDoobie:
               .to[List]
               .map(_.toMap)
 
-          } yield rows.map { row =>
+          } yield
+            rows.map { row =>
               val (userId, email, profilePic, firstName, lastName, bio, skills, experience, excludedCaps) = row
               val roleNames = rolesByUser.getOrElse(userId, List.empty)
 
