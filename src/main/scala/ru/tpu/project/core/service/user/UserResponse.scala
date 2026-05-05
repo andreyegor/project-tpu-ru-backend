@@ -4,12 +4,12 @@ import io.circe.Encoder
 import io.circe.generic.semiauto._
 import io.scalaland.chimney.dsl._
 
+import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
 import ru.tpu.project.core.domain.user.roles.UserCapability
-import ru.tpu.project.core.domain.common.strings.Email
 // DTO для ответа клиенту, содержит основную информацию о пользователе.
 case class UserResponse(
   userId: UserId,

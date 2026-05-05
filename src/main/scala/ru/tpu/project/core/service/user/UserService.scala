@@ -19,7 +19,7 @@ import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdateMeta
 
 trait UserService[F[_]]:
-  def findUsersCards(query: String, offset:Int, limit:Int):EitherT[F, AppError, List[UserCardResponse]]
+  def findUsersCards(query: String, offset: Int, limit: Int): EitherT[F, AppError, List[UserCardResponse]]
   def getUserProfile(userId: UserId): EitherT[F, AppError, UserResponse]
   def updateProfileMeta(userId: UserId, updateReq: UpdateProfileMetaRequest): EitherT[F, AppError, Unit]
   def assignRole(adminId: UserId, role: Role): EitherT[F, AppError, Unit]

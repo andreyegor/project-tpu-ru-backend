@@ -39,7 +39,7 @@ object UserRoutes:
     .in(path[Int]("targetId"))
     .out(jsonBody[UserResponse].description("Профиль пользователя. Поле roles содержит структуры разных ролей."))
     .errorOut(getUserErrorOutput)
-  
+
   private val searchUserPublicEndpoint = endpoint.get
     .in("users")
     .in(query[Int]("offset").default(0))
@@ -155,7 +155,7 @@ object UserRoutes:
         .getUserProfile(UserId(userId))
         .value
         .map(_.leftMap(appErrorToTapir))
-    
+
     val searchUserPublicServer = searchUserPublicEndpoint.serverLogic: (offset: Int, limit: Int, query: String) =>
       userService
         .findUsersCards(query, offset, limit)
