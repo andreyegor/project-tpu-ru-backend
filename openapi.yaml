@@ -207,45 +207,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
-  /partners:
-    post:
+  /partners/{partnerId}:
+    get:
       tags:
       - partner
-      operationId: postPartners
-      requestBody:
-        description: Данные для создания партнера
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreatePartnerRequest'
+      operationId: getPartnersPartnerid
+      parameters:
+      - name: partnerId
+        in: path
         required: true
+        schema:
+          type: string
       responses:
         '200':
-          description: Созданный партнер
+          description: ''
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CreatePartnerResponse'
-        '400':
-          description: Ошибка валидации партнёра или неверный формат тела запроса.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorPayload'
-              example:
-                code: КОД_ПЕНИС
-                msg: Inappropriate phrase found
-        '403':
-          description: Недостаточно прав на создание нового партнёра. Нужна роль Admin.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorPayload'
-              example:
-                code: INSUFFICIENT_PERMISSIONS
-                msg: Only admin can manage partners
+                $ref: '#/components/schemas/PartnerResponse'
         '422':
-          description: Указанный партнёр не найден.
+          description: Партнёр не найден.
           content:
             application/json:
               schema:
@@ -555,6 +536,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /partners:
+    post:
+      tags:
+      - partner
+      operationId: postPartners
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания партнера
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePartnerRequest'
+        required: true
+      responses:
+        '200':
+          description: Созданный партнер
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatePartnerResponse'
+        '400':
+          description: Ошибка валидации партнёра или неверный формат тела запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: КОД_ПЕНИС
+                msg: Inappropriate phrase found
+        '403':
+          description: Недостаточно прав на создание нового партнёра. Нужна роль Admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: Only admin can manage partners
+        '422':
+          description: Указанный партнёр не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PARTNER_NOT_FOUND
+                msg: Partner not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /projects:
     post:
       tags:
@@ -769,6 +808,19 @@ components:
     ModeratorUseCase:
       title: ModeratorUseCase
       type: object
+    PartnerResponse:
+      title: PartnerResponse
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        profilePicture:
+          type: string
     ProjectMeta:
       title: ProjectMeta
       type: object
