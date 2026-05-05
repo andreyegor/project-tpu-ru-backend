@@ -225,7 +225,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PartnerResponse'
+                $ref: '#/components/schemas/CreatePartnerResponse'
         '400':
           description: Ошибка валидации партнёра или неверный формат тела запроса.
           content:
@@ -644,6 +644,7 @@ components:
       - ownerId
       - partnerId
       - meta
+      - checkpoint
       - prdMeta
       properties:
         ownerId:
@@ -653,6 +654,13 @@ components:
           $ref: '#/components/schemas/ProjectPartnerId'
         meta:
           $ref: '#/components/schemas/ProjectMeta'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/CreateProjectRolePayload'
+        checkpoint:
+          type: string
         prdMeta:
           $ref: '#/components/schemas/CasePrdMeta'
     CaseProjectResponse:
@@ -667,7 +675,8 @@ components:
       - prdMeta
       properties:
         id:
-          description: Уникальный идентификатор проекта (NanoId, 8 символов)
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
           type: string
           format: nanoid
         ownerId:
@@ -702,12 +711,36 @@ components:
           type: string
         profilePicture:
           type: string
+    CreatePartnerResponse:
+      title: CreatePartnerResponse
+      type: object
+      required:
+      - id
+      properties:
+        id:
+          type: string
     CreateProjectRequest:
       title: CreateProjectRequest
       oneOf:
       - $ref: '#/components/schemas/CaseProjectRequest'
       - $ref: '#/components/schemas/RealProjectRequest'
       - $ref: '#/components/schemas/StudyProjectRequest'
+    CreateProjectRolePayload:
+      title: CreateProjectRolePayload
+      type: object
+      required:
+      - placesCount
+      - minPlacesCount
+      - meta
+      properties:
+        placesCount:
+          type: integer
+          format: int32
+        minPlacesCount:
+          type: integer
+          format: int32
+        meta:
+          $ref: '#/components/schemas/ProjectRoleMeta'
     CuratorUseCase:
       title: CuratorUseCase
       type: object
@@ -736,20 +769,6 @@ components:
     ModeratorUseCase:
       title: ModeratorUseCase
       type: object
-    PartnerResponse:
-      title: PartnerResponse
-      type: object
-      required:
-      - id
-      - name
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        profilePicture:
-          type: string
     ProjectMeta:
       title: ProjectMeta
       type: object
@@ -769,7 +788,6 @@ components:
       properties:
         value:
           type: string
-          format: uuid
         verbose:
           type: string
     ProjectResponse:
@@ -778,6 +796,17 @@ components:
       - $ref: '#/components/schemas/CaseProjectResponse'
       - $ref: '#/components/schemas/RealProjectResponse'
       - $ref: '#/components/schemas/StudyProjectResponse'
+    ProjectRoleMeta:
+      title: ProjectRoleMeta
+      type: object
+      required:
+      - name
+      - description
+      properties:
+        name:
+          type: string
+        description:
+          type: string
     ProjectStatus:
       title: ProjectStatus
       type: string
@@ -819,6 +848,7 @@ components:
       - partnerId
       - now
       - meta
+      - checkpoint
       - prdMeta
       properties:
         ownerId:
@@ -831,6 +861,13 @@ components:
           format: date-time
         meta:
           $ref: '#/components/schemas/ProjectMeta'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/CreateProjectRolePayload'
+        checkpoint:
+          type: string
         prdMeta:
           $ref: '#/components/schemas/RealPrdMeta'
     RealProjectResponse:
@@ -845,7 +882,8 @@ components:
       - prdMeta
       properties:
         id:
-          description: Уникальный идентификатор проекта (NanoId, 8 символов)
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
           type: string
           format: nanoid
         ownerId:
@@ -917,6 +955,7 @@ components:
       - ownerId
       - partnerId
       - meta
+      - checkpoint
       - prdMeta
       properties:
         ownerId:
@@ -926,6 +965,13 @@ components:
           $ref: '#/components/schemas/ProjectPartnerId'
         meta:
           $ref: '#/components/schemas/ProjectMeta'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/CreateProjectRolePayload'
+        checkpoint:
+          type: string
         prdMeta:
           $ref: '#/components/schemas/StudyPrdMeta'
     StudyProjectResponse:
@@ -940,7 +986,8 @@ components:
       - prdMeta
       properties:
         id:
-          description: Уникальный идентификатор проекта (NanoId, 8 символов)
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
           type: string
           format: nanoid
         ownerId:
