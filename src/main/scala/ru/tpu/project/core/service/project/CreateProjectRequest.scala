@@ -61,7 +61,7 @@ object CreateProjectRequest:
           meta = meta,
           prdMeta = prdMeta,
           createdAt = now,
-          editedAt = Option.apply(now),
+          editedAt = None,
           approvedAt = None,
         )
       }
@@ -100,7 +100,7 @@ object CreateProjectRequest:
           meta = meta,
           prdMeta = prdMeta,
           createdAt = now,
-          editedAt = Option.apply(now),
+          editedAt = None,
           approvedAt = None
         )
       }
@@ -139,7 +139,7 @@ object CreateProjectRequest:
           meta = meta,
           prdMeta = prdMeta,
           createdAt = now,
-          editedAt = Option.apply(now),
+          editedAt = None,
           approvedAt = None
         )
       }

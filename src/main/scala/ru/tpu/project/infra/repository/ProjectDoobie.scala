@@ -2,18 +2,20 @@ package ru.tpu.project.infra.repository
 
 import cats.data.EitherT
 import cats.effect.Async
-import cats.implicits.toTraverseOps
 import doobie.*
 import doobie.implicits.*
-import io.circe.Json
-import doobie.postgres.circe.jsonb.implicits.*
 import doobie.postgres.implicits.*
+import cats.syntax.all.*
+import ru.tpu.project.core.domain.project.role.{ProjectRoleId, ProjectRoleMeta}
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
+import ru.tpu.project.core.domain.common.lists.LimitedList
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.project.role.ProjectRole
 
 import java.time.Instant
 
@@ -119,52 +121,125 @@ object ProjectDoobie:
 
         override def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]] = {
 
-          val query = sql"""
-    SELECT project_id, project_type, owner_id, partner_id, status,
-           meta, prd_meta, created_at, edited_at, approved_at
-    FROM projects
-    WHERE project_id = ${id.value}
-  """.query[(
-              String,          // project_id
-                String,          // project_type
-                Int,             // owner_id
-                NanoId[16],  // partner_id
-                String,          // status
-                Json,            // meta
-                Json,            // prd_meta
-                Instant,         // created_at
-                Option[Instant], // edited_at
-                Option[Instant]  // approved_at
-              )]
-            .map { case (pId, pType, oId, partId, statusStr, metaJson, prdMetaJson, createdAt, edited_at, approvedAt) =>
+          val query: ConnectionIO[Option[Project]] = for {
+            baseOpt <- sql"""
+                      SELECT p.owner_id, p.real_partner_id, p.user_partner_id,
+                             (SELECT type_name FROM project_types_catalog WHERE type_id = p.type_id),
+                             (SELECT status_name FROM project_statuses_catalog WHERE status_id = p.status_id),
+                             p.checkpoint_id, p.created_at, p.edited_at, p.approved_at
+                      FROM projects p
+                      WHERE p.project_id = ${id.value}
+                    """.query[(
+              Int, Option[String], Option[Int], String, String, String,
+                Instant, Option[Instant], Option[Instant]
+              )].option
 
-              val projectId = ProjectId.unsafe(pId)
-              val ownerId = UserId(oId)
-              val partnerId = ProjectPartnerId(partId, None)
+            project <- baseOpt match
+              case None =>
+                Option.empty[Project].pure[ConnectionIO]
 
-              val status = ProjectStatus.valueOf(statusStr)
+              case Some((oId, realPartId, userPartId, typeName, statusName, checkId, createdAt, editedAt, approvedAt)) =>
 
-              val meta = metaJson.as[ProjectMeta].fold(throw _, identity)
+                val partnerEither: Either[Throwable, ProjectPartnerId | UserId] =
+                  (realPartId, userPartId) match
+                    case (Some(rId), _) => Right(ProjectPartnerId(NanoId.unsafe(rId), None))
+                    case (_, Some(uId)) => Right(UserId(uId))
+                    case _ => Left(new IllegalStateException(s"Project ${id.value} has no partner!"))
 
-              // Полиморфная сборка ...... ...
-              pType.toLowerCase match
-                case "study" =>
-                  val prdMeta = prdMetaJson.as[StudyPrdMeta].fold(throw _, identity)
-                  StudyProject(projectId, ownerId, partnerId, status, ProjectCheckpoint(""), Set.empty, meta, prdMeta, createdAt, edited_at, approvedAt)
+                for {
+                  partner <- partnerEither.liftTo[ConnectionIO]
 
-                case "case" =>
-                  val prdMeta = prdMetaJson.as[CasePrdMeta].fold(throw _, identity)
-                  CaseProject(projectId, ownerId, partnerId, status, ProjectCheckpoint(""), Set.empty, meta, prdMeta, createdAt, edited_at, approvedAt)
+                  roleRows <- sql"""
+                            SELECT role_id, places_count, min_places_count, meta_name, meta_description
+                            FROM project_roles
+                            WHERE project_id = ${id.value}
+                          """.query[(String, Int, Int, String, String)].to[List]
 
-                case "real" =>
-                  val prdMeta = prdMetaJson.as[RealPrdMeta].fold(throw _, identity)
-                  RealProject(projectId, ownerId, partnerId, status, ProjectCheckpoint(""), Set.empty, meta, prdMeta, createdAt, edited_at, approvedAt)
+                  placesRows <- sql"""
+                            SELECT p.role_id, p.user_id
+                            FROM project_role_places p
+                            JOIN project_roles r ON p.role_id = r.role_id
+                            WHERE r.project_id = ${id.value}
+                          """.query[(String, Int)].to[List]
 
-                case _ =>
-                  // Наверное так?
-                  throw new RuntimeException(s"Unknown project type in database: $pType")
-            }
-            .option
+                  // groupMap соберет мапу role_id:user_id
+                  placesByRole: Map[String, List[Int]] = placesRows.groupMap(_._1)(_._2)
+
+                  rolesEither = roleRows.traverse { case (rId, pCount, mpCount, mName, mDesc) =>
+                    val userIds = placesByRole.getOrElse(rId, List.empty)
+
+                    ProjectRole.create(
+                      ProjectRoleId.unsafe(rId), pCount, mpCount,
+                      userIds.map(UserId.apply).toSet,
+                      ProjectRoleMeta(SafeString.trust(mName), SafeString.trust(mDesc))
+                    )
+                  }
+
+                  roles <- rolesEither.leftMap(err => new IllegalStateException(s"Invalid role in DB: $err")).liftTo[ConnectionIO]
+
+                  proj <- typeName match
+                    case "Study" =>
+                      sql"""
+                                SELECT title, description, problem, goal, mvp
+                                FROM study_project_details
+                                WHERE project_id = ${id.value}
+                              """.query[(String, String, String, String, List[String])]
+                        .unique
+                        .map { case (title, desc, prob, goal, mvpArr) =>
+                          val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
+                          val prdMeta = StudyPrdMeta(
+                            SafeString.trust(prob), SafeString.trust(goal),
+                            LimitedList.trust(mvpArr.map(SafeString.trust))
+                          )
+                          Some(StudyProject(id, UserId(oId), partner,
+                            ProjectStatus.valueOf(statusName), ProjectCheckpoint.unsafe(checkId),
+                            roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
+                        }
+
+                    case "Case" =>
+                      sql"""
+                                SELECT title, description, problem, context, audience, requirements, mvp
+                                FROM case_project_details
+                                WHERE project_id = ${id.value}
+                              """.query[(String, String, String, String, String, List[String], List[String])]
+                        .unique
+                        .map { case (title, desc, prob, ctx, aud, reqs, mvpArr) =>
+                          val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
+                          val prdMeta = CasePrdMeta(
+                            SafeString.trust(prob), SafeString.trust(ctx), SafeString.trust(aud),
+                            LimitedList.trust(reqs.map(SafeString.trust)),
+                            LimitedList.trust(mvpArr.map(SafeString.trust))
+                          )
+                          Some(CaseProject(id, UserId(oId), partner,
+                            ProjectStatus.valueOf(statusName), ProjectCheckpoint.unsafe(checkId),
+                            roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
+                        }
+
+                    case "Real" =>
+                      sql"""
+                                SELECT title, description, product_vision, project_goal,
+                                       business_goal, audience, requirements, metrics
+                                FROM real_project_details
+                                WHERE project_id = ${id.value}
+                              """.query[(String, String, String, String, String, String, List[String], List[String])]
+                        .unique
+                        .map { case (title, desc, pv, pg, bg, aud, reqs, metricsArr) =>
+                          val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
+                          val prdMeta = RealPrdMeta(
+                            SafeString.trust(pv), SafeString.trust(pg), SafeString.trust(bg),
+                            LimitedList.trust(metricsArr.map(SafeString.trust)),
+                            SafeString.trust(aud),
+                            LimitedList.trust(reqs.map(SafeString.trust))
+                          )
+                          Some(RealProject(id, UserId(oId), partner,
+                            ProjectStatus.valueOf(statusName), ProjectCheckpoint.unsafe(checkId),
+                            roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
+                        }
+
+                    case unknown =>
+                      doobie.FC.raiseError(new IllegalStateException(s"Unknown project type in DB: $unknown"))
+                } yield proj
+          } yield project
 
           runDoobie(query)
         }

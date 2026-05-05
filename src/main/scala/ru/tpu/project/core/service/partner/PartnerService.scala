@@ -44,7 +44,7 @@ object PartnerService:
 
           projectPartnerId = ProjectPartnerId.apply(NanoId.random[16], None),
           name = req.name,
-          profilePicture = None
+          profilePicture = req.profilePicture
         )
 
         saved <- partnerRepo.create(partner).leftWiden[AppError]

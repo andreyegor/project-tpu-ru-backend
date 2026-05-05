@@ -1,7 +1,6 @@
 package ru.tpu.project.core.domain.project
 
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
-import ru.tpu.project.core.domain.project._
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.user.UserId
 
@@ -23,7 +22,7 @@ trait Project:
 case class StudyProject(
   id: ProjectId,
   ownerId: UserId,
-  partner: ProjectPartnerId,
+  partner: ProjectPartnerId | UserId,
   status: ProjectStatus,
   checkpoint: ProjectCheckpoint,
   roles: Set[ProjectRole],
@@ -37,7 +36,7 @@ case class StudyProject(
 case class CaseProject(
   id: ProjectId,
   ownerId: UserId,
-  partner: ProjectPartnerId,
+  partner: ProjectPartnerId | UserId,
   status: ProjectStatus,
   checkpoint: ProjectCheckpoint,
   roles: Set[ProjectRole],
@@ -51,7 +50,7 @@ case class CaseProject(
 case class RealProject(
   id: ProjectId,
   ownerId: UserId,
-  partner: ProjectPartnerId,
+  partner: ProjectPartnerId | UserId,
   status: ProjectStatus,
   checkpoint: ProjectCheckpoint,
   roles: Set[ProjectRole],
