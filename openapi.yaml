@@ -229,7 +229,7 @@ paths:
           format: int32
       - name: query
         in: query
-        required: false
+        required: true
         schema:
           type: string
       responses:
@@ -243,7 +243,7 @@ paths:
                   $ref: '#/components/schemas/UserCardResponse'
         '400':
           description: 'Invalid value for: query parameter offset, Invalid value for:
-            query parameter limit'
+            query parameter limit, Invalid value for: query parameter query'
           content:
             text/plain:
               schema:
@@ -624,16 +624,19 @@ components:
       type: object
       required:
       - userId
-      - roles
+      - email
       - meta
       properties:
         userId:
           type: integer
           format: int32
-        profilePicture:
+        email:
           type: string
         roles:
-          $ref: '#/components/schemas/Map_RoleResponceUpdate'
+          type: array
+          uniqueItems: true
+          items:
+            type: string
         meta:
           $ref: '#/components/schemas/UserCardResponseMeta'
     UserCardResponseMeta:
@@ -681,12 +684,15 @@ components:
       type: object
       required:
       - userId
+      - email
       - roles
       - meta
       properties:
         userId:
           type: integer
           format: int32
+        email:
+          type: string
         profilePicture:
           type: string
         capabilities:
