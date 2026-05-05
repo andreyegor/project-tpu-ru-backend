@@ -201,20 +201,20 @@ object UserDoobie:
               OFFSET $offset
             """.query[UserRow].to[List]
           else
-            sql"""
-              SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
-              FROM users
-              WHERE word_similarity(
-                lower($normalizedQuery),
-                lower(email || ' ' || first_name || ' ' || last_name)
-              ) > 0.2
-              ORDER BY word_similarity(
-                lower($normalizedQuery),
-                lower(email || ' ' || first_name || ' ' || last_name)
-              ) DESC, user_id
-              LIMIT $limit
-              OFFSET $offset
-            """.query[UserRow].to[List]
+            for
+              _ <- sql"SET LOCAL pg_trgm.word_similarity_threshold = 0.2".update.run
+              rows <- sql"""
+                SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
+                FROM users
+                WHERE lower($normalizedQuery) <% lower(email || ' ' || first_name || ' ' || last_name)
+                ORDER BY word_similarity(
+                  lower($normalizedQuery),
+                  lower(email || ' ' || first_name || ' ' || last_name)
+                ) DESC, user_id
+                LIMIT $limit
+                OFFSET $offset
+              """.query[UserRow].to[List]
+            yield rows
 
         runDoobie(userRows.flatMap(loadUsersBatch))
 

@@ -76,9 +76,6 @@ CREATE TABLE IF NOT EXISTS user_student_details (
     study_group VARCHAR(63) NOT NULL
 );
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
-
-CREATE INDEX IF NOT EXISTS users_search_trgm_idx
-  ON users
-    USING GIN (
-        lower(email || ' ' || first_name || ' ' || last_name) gin_trgm_ops
-    );
+CREATE INDEX IF NOT EXISTS users_search_trgm_idx ON users USING GIN (
+    lower(email || ' ' || first_name || ' ' || last_name) gin_trgm_ops
+);
