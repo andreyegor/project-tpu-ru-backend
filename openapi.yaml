@@ -207,6 +207,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /users:
+    get:
+      tags:
+      - user
+      operationId: getUsers
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+      - name: query
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Список карточек пользователей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserCardResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Пользователь не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: USER_NOT_FOUND
+                msg: User not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /auth/status:
     get:
       tags:
@@ -562,6 +618,34 @@ components:
         skills:
           type: string
         experience:
+          type: string
+    UserCardResponse:
+      title: UserCardResponse
+      type: object
+      required:
+      - userId
+      - roles
+      - meta
+      properties:
+        userId:
+          type: integer
+          format: int32
+        profilePicture:
+          type: string
+        roles:
+          $ref: '#/components/schemas/Map_RoleResponceUpdate'
+        meta:
+          $ref: '#/components/schemas/UserCardResponseMeta'
+    UserCardResponseMeta:
+      title: UserCardResponseMeta
+      type: object
+      required:
+      - firstName
+      - lastName
+      properties:
+        firstName:
+          type: string
+        lastName:
           type: string
     UserIDResp:
       title: UserIDResp

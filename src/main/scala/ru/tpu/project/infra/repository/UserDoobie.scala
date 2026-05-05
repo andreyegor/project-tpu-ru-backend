@@ -53,6 +53,82 @@ object UserDoobie:
     val runDoobie = RunDoobie.impl[F](xa)
     new UserRepository[F]:
 
+      private type UserRow = (Int, String, Option[String], String, String, String, String, String, Array[String])
+
+      private def loadUser(row: UserRow): ConnectionIO[User] =
+        val (userId, email, profilePic, firstName, lastName, bio, skills, experience, excludedCaps) = row
+        for {
+          roleNames <- sql"""
+            SELECT urc.role_name
+            FROM user_roles ur
+            JOIN user_roles_catalog urc ON ur.role_id = urc.role_id
+            WHERE ur.user_id = $userId
+          """.query[String].to[List]
+
+          roles <- buildRoles(userId, roleNames)
+        } yield
+          // Не очень мне по душе это конечно, но затаскивать капабилити полностью в бд тоже не хочу
+          val excludedSet = excludedCaps
+            .flatMap(cap =>
+              try Some(UserCapability.valueOf(cap))
+              catch { case _: Exception => None }
+            )
+            .toSet
+
+          val capabilities = combineCapabilities(roleNames, excludedSet)
+
+          val emailResult = Email.from(email).fold(
+            _ => Email.from("a@b.c").toOption.get,
+            identity
+          )
+          val profilePictureResult = profilePic.flatMap(pic =>
+            LimitedString.from[0, 2047](pic).toOption
+          )
+          val firstNameResult = LimitedString.from[1, 255](firstName).fold(
+            _ => LimitedString.trust[1, 255]("N"),
+            identity
+          )
+          val lastNameResult = LimitedString.from[1, 255](lastName).fold(
+            _ => LimitedString.trust[1, 255]("N"),
+            identity
+          )
+          val bioResult = SafeString.from[0, 511](bio).fold(
+            _ => SafeString.trust[0, 511](""),
+            identity
+          )
+          val skillsResult = SafeString.from[0, 255](skills).fold(
+            _ => SafeString.trust[0, 255](""),
+            identity
+          )
+          val experienceResult = SafeString.from[0, 255](experience).fold(
+            _ => SafeString.trust[0, 255](""),
+            identity
+          )
+
+          User(
+            userId = UserId(userId),
+            email = emailResult,
+            profilePicture = profilePictureResult,
+            capabilities = capabilities,
+            roles = roles,
+            meta = UserMeta(
+              firstName = firstNameResult,
+              lastName = lastNameResult,
+              bio = bioResult,
+              skills = skillsResult,
+              experience = experienceResult
+            )
+          )
+
+      private def loadUserById(userId: Int): ConnectionIO[Option[User]] =
+        sql"""
+          SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
+          FROM users
+          WHERE user_id = $userId
+        """.query[UserRow].option.flatMap:
+          case None => None.pure[ConnectionIO]
+          case Some(row) => loadUser(row).map(Some(_))
+
       override def createOrUpdate(u: DtoUserUpdate): EitherT[F, RepositoryError, Int] =
         val email = u.email.map(_.value)
         val profilePictureProvided = u.profilePicture.isDefined
@@ -91,81 +167,36 @@ object UserDoobie:
         )
 
       override def find(u: UserId): EitherT[F, RepositoryError, Option[User]] =
-        runDoobie(
-          sql"""
-            SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
-            FROM users
-            WHERE user_id = ${u.value}
-          """.query[(Int, String, Option[String], String, String, String, String, String, Array[String])].option
-            .flatMap {
-              case None => None.pure[ConnectionIO]
-              case Some((userId, email, profilePic, firstName, lastName, bio, skills, experience, excludedCaps)) =>
-                for {
-                  roleNames <- sql"""
-                    SELECT urc.role_name
-                    FROM user_roles ur
-                    JOIN user_roles_catalog urc ON ur.role_id = urc.role_id
-                    WHERE ur.user_id = $userId
-                  """.query[String].to[List]
+        runDoobie(loadUserById(u.value))
 
-                  roles <- buildRoles(userId, roleNames)
-                } yield {
-                  // Не очень мне по душе это конечно, но затаскивать капабилити полностью в бд тоже не хочу
-                  val excludedSet = excludedCaps
-                    .flatMap(cap =>
-                      try Some(UserCapability.valueOf(cap))
-                      catch { case _: Exception => None }
-                    )
-                    .toSet
+      override def find(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, List[User]] =
+        val normalizedQuery = query.trim
+        val userRows: ConnectionIO[List[UserRow]] =
+          if normalizedQuery.isEmpty then
+            sql"""
+              SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
+              FROM users
+              ORDER BY user_id
+              LIMIT $limit
+              OFFSET $offset
+            """.query[UserRow].to[List]
+          else
+            sql"""
+              SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
+              FROM users
+              WHERE word_similarity(
+                lower($normalizedQuery),
+                lower(email || ' ' || first_name || ' ' || last_name)
+              ) > 0.2
+              ORDER BY word_similarity(
+                lower($normalizedQuery),
+                lower(email || ' ' || first_name || ' ' || last_name)
+              ) DESC, user_id
+              LIMIT $limit
+              OFFSET $offset
+            """.query[UserRow].to[List]
 
-                  val capabilities = combineCapabilities(roleNames, excludedSet)
-
-                  val emailResult = Email.from(email).fold(
-                    _ => Email.from("a@b.c").toOption.get,
-                    identity
-                  )
-                  val profilePictureResult = profilePic.flatMap(pic =>
-                    LimitedString.from[0, 2047](pic).toOption
-                  )
-                  val firstNameResult = LimitedString.from[1, 255](firstName).fold(
-                    _ => LimitedString.trust[1, 255]("N"),
-                    identity
-                  )
-                  val lastNameResult = LimitedString.from[1, 255](lastName).fold(
-                    _ => LimitedString.trust[1, 255]("N"),
-                    identity
-                  )
-                  val bioResult = SafeString.from[0, 511](bio).fold(
-                    _ => SafeString.trust[0, 511](""),
-                    identity
-                  )
-                  val skillsResult = SafeString.from[0, 255](skills).fold(
-                    _ => SafeString.trust[0, 255](""),
-                    identity
-                  )
-                  val experienceResult = SafeString.from[0, 255](experience).fold(
-                    _ => SafeString.trust[0, 255](""),
-                    identity
-                  )
-
-                  val user = User(
-                    userId = UserId(userId),
-                    email = emailResult,
-                    profilePicture = profilePictureResult,
-                    capabilities = capabilities,
-                    roles = roles,
-                    meta = UserMeta(
-                      firstName = firstNameResult,
-                      lastName = lastNameResult,
-                      bio = bioResult,
-                      skills = skillsResult,
-                      experience = experienceResult
-                    )
-                  )
-                  Some(user)
-                }
-            }
-        )
+        runDoobie(userRows.flatMap(_.traverse(loadUser)))
 
       override def createOrUpdateRole[R <: Role](r: Role): EitherT[F, RepositoryError, Int] =
         runDoobie(
