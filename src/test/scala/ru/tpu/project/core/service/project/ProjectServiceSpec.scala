@@ -6,14 +6,14 @@ import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
+import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.lists.LimitedList
-
-import java.util.UUID
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
-import ru.tpu.project.core.domain.user.{User, UserId}
+import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
+import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.{Role, RoleObject, UserCapability}
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
@@ -35,9 +35,11 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
   val createReq = CreateProjectRequest.StudyProjectRequest(
     ownerId = managerId,
-    partnerId = ProjectPartnerId(UUID.randomUUID(), None),
+    partnerId = ProjectPartnerId(NanoId.unsafe("1234567890123456"), None),
     meta = reqMeta,
-    prdMeta = reqPrdMeta
+    prdMeta = reqPrdMeta,
+    checkpoint = "Этап 1",
+    roles = Set(CreateProjectRolePayload(1, 1, ProjectRoleMeta(SafeString.unsafe[4, 64]("Менеджер"), SafeString.unsafe[4, 512]("Управляет проектом"))))
   )
 
   val mockUserRepo = new UserRepository[IO]:
@@ -45,24 +47,24 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       if (u == managerId) EitherT.pure(Set(UserCapability.CanCreateProjects))
       else EitherT.pure(Set.empty)
 
+    override def find(u: UserId) = ???
+
+    override def createOrUpdateRole[R <: ru.tpu.project.core.domain.user.roles.Role](r: ru.tpu.project.core.domain.user.roles.Role) = ???
+
+    override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
+
     override def createOrUpdate(u: DtoUserUpdate): EitherT[IO, RepositoryError, Int] = ???
-
-    override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] = ???
-
-    override def createOrUpdateRole[R <: Role](r: Role): EitherT[IO, RepositoryError, Int] = ???
 
     override def deleteRole(r: Role): EitherT[IO, RepositoryError, Int] = ???
 
-    override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] = ???
-
     override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = ???
 
-  test("createProject should assemble project with Pending status and save it"):
+  test("createProject should assemble project with Pending status, roles, and save it"):
     val mockProjectRepo = new ProjectRepository[IO]:
       override def create(p: Project): EitherT[IO, RepositoryError, Project] =
-
         assertEquals(p.status, ProjectStatus.Pending)
-        assertEquals(p.checkpoints.isEmpty, true)
+        assert(p.roles.nonEmpty, "Project must have roles created")
+        assert(p.checkpoint.value.nonEmpty, "Project must have checkpoint")
         EitherT.pure(p)
 
       override def find(id: ProjectId): EitherT[IO, RepositoryError, Option[Project]] = ???
@@ -70,17 +72,14 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val service = ProjectService.impl[IO](mockProjectRepo, mockUserRepo)
     val result = service.createProject(managerId, createReq).value.unsafeRunSync()
 
-    result match
-      case Right(response) =>
-        assert(true)
-      case Left(error) =>
-        fail(s"Тест упал! Сервис вернул ошибку: $error")
+    assert(result.isRight)
 
   test("getProject should fail with PROJECT_NOT_FOUND if missing") {
     val mockProjectRepo = new ProjectRepository[IO]:
       override def create(p: Project): EitherT[IO, RepositoryError, Project] = ???
+
       override def find(id: ProjectId): EitherT[IO, RepositoryError, Option[Project]] =
-        EitherT.pure(None) // Проекта нет
+        EitherT.pure(None)
 
     val service = ProjectService.impl[IO](mockProjectRepo, mockUserRepo)
     val result = service.getProject(testProjectId).value.unsafeRunSync()
