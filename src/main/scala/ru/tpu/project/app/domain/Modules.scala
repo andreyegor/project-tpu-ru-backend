@@ -9,6 +9,8 @@ final case class Modules[F[_]](
   tokensBuilder: algebra.crypto.TokensBuilder[F],
   authServise: service.auth.AuthService[F],
   userService: service.user.UserService[F],
+  projectService: service.project.ProjectService[F],
+  partnerService: service.partner.PartnerService[F],
   securityCookiesProvider: algebra.http.SecurityCookiesProvider,
   oauthSessionRepo: algebra.repository.oauthSession.OauthSessionRepository[F],
   userRepo: algebra.repository.UserRepository[F],

@@ -108,7 +108,6 @@ object CreateProjectRequest:
   case class RealProjectRequest(
                                  ownerId: UserId,
                                  partnerId: ProjectPartnerId,
-                                 now: Instant,
                                  meta: ProjectMeta,
                                  roles: Set[CreateProjectRolePayload],
                                  checkpoint: String,
@@ -156,5 +155,3 @@ object CreateProjectRequest:
     case r: RealProjectRequest => summon[Encoder[RealProjectRequest]].apply(r)
 
   given Schema[CreateProjectRequest] = Schema.derived[CreateProjectRequest]
-
-
