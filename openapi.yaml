@@ -711,6 +711,7 @@ components:
       - partnerId
       - status
       - meta
+      - checkpoint
       - prdMeta
       properties:
         id:
@@ -727,6 +728,13 @@ components:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
           $ref: '#/components/schemas/ProjectMeta'
+        checkpoint:
+          $ref: '#/components/schemas/ProjectCheckpoint'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectRole'
         prdMeta:
           $ref: '#/components/schemas/CasePrdMeta'
     CodeReq:
@@ -821,6 +829,14 @@ components:
           type: string
         profilePicture:
           type: string
+    ProjectCheckpoint:
+      title: ProjectCheckpoint
+      type: object
+      required:
+      - value
+      properties:
+        value:
+          type: string
     ProjectMeta:
       title: ProjectMeta
       type: object
@@ -848,6 +864,31 @@ components:
       - $ref: '#/components/schemas/CaseProjectResponse'
       - $ref: '#/components/schemas/RealProjectResponse'
       - $ref: '#/components/schemas/StudyProjectResponse'
+    ProjectRole:
+      title: ProjectRole
+      type: object
+      required:
+      - roleId
+      - placesCount
+      - minPlacesCount
+      - meta
+      properties:
+        roleId:
+          type: string
+        placesCount:
+          type: integer
+          format: int32
+        minPlacesCount:
+          type: integer
+          format: int32
+        places:
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            format: int32
+        meta:
+          $ref: '#/components/schemas/ProjectRoleMeta'
     ProjectRoleMeta:
       title: ProjectRoleMeta
       type: object
@@ -927,6 +968,7 @@ components:
       - partnerId
       - status
       - meta
+      - checkpoint
       - prdMeta
       properties:
         id:
@@ -943,6 +985,13 @@ components:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
           $ref: '#/components/schemas/ProjectMeta'
+        checkpoint:
+          $ref: '#/components/schemas/ProjectCheckpoint'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectRole'
         prdMeta:
           $ref: '#/components/schemas/RealPrdMeta'
     RoleResponceUpdate:
@@ -1031,6 +1080,7 @@ components:
       - partnerId
       - status
       - meta
+      - checkpoint
       - prdMeta
       properties:
         id:
@@ -1047,6 +1097,13 @@ components:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
           $ref: '#/components/schemas/ProjectMeta'
+        checkpoint:
+          $ref: '#/components/schemas/ProjectCheckpoint'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectRole'
         prdMeta:
           $ref: '#/components/schemas/StudyPrdMeta'
     TeacherUseCase:
