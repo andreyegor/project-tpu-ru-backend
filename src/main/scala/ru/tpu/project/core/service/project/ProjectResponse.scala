@@ -3,7 +3,8 @@ package ru.tpu.project.core.service.project
 import io.circe.{Decoder, Encoder}
 import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
-import ru.tpu.project.core.domain.project.{CasePrdMeta, CaseProject, Project, ProjectId, ProjectMeta, ProjectStatus, RealPrdMeta, RealProject, StudyPrdMeta, StudyProject}
+import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.{CasePrdMeta, CaseProject, Project, ProjectCheckpoint, ProjectId, ProjectMeta, ProjectStatus, RealPrdMeta, RealProject, StudyPrdMeta, StudyProject}
 import ru.tpu.project.core.domain.user.UserId
 import sttp.tapir.Schema
 sealed trait ProjectResponse:
@@ -11,6 +12,8 @@ sealed trait ProjectResponse:
   def ownerId: UserId
   def partnerId: ProjectPartnerId
   def status: ProjectStatus
+  def checkpoint: ProjectCheckpoint
+  def roles: Set[ProjectRole]
   def meta: ProjectMeta
 
 object ProjectResponse:
@@ -20,6 +23,8 @@ object ProjectResponse:
                                    partnerId: ProjectPartnerId,
                                    status: ProjectStatus,
                                    meta: ProjectMeta,
+                                   checkpoint: ProjectCheckpoint,
+                                   roles: Set[ProjectRole],
                                    prdMeta: StudyPrdMeta
                                  ) extends ProjectResponse
   case class CaseProjectResponse(
@@ -28,6 +33,8 @@ object ProjectResponse:
                                   partnerId: ProjectPartnerId,
                                   status: ProjectStatus,
                                   meta: ProjectMeta,
+                                  checkpoint: ProjectCheckpoint,
+                                  roles: Set[ProjectRole],
                                   prdMeta: CasePrdMeta
                                 ) extends ProjectResponse
   case class RealProjectResponse (
@@ -36,6 +43,8 @@ object ProjectResponse:
                                    partnerId: ProjectPartnerId,
                                    status: ProjectStatus,
                                    meta: ProjectMeta,
+                                   checkpoint: ProjectCheckpoint,
+                                   roles: Set[ProjectRole],
                                    prdMeta: RealPrdMeta
                                  ) extends ProjectResponse
   given Encoder[StudyProjectResponse] = deriveEncoder
@@ -60,9 +69,12 @@ object ProjectResponse:
     val forcePartnerId = p.partner.asInstanceOf[ProjectPartnerId]
 
     p match
-    case s: StudyProject => StudyProjectResponse(s.id, s.ownerId, forcePartnerId, s.status, s.meta, s.prdMeta)
-    case c: CaseProject => CaseProjectResponse(c.id, c.ownerId, forcePartnerId, c.status, c.meta, c.prdMeta)
-    case r: RealProject => RealProjectResponse(r.id, r.ownerId, forcePartnerId, r.status, r.meta, r.prdMeta)
+      case s: StudyProject =>
+        StudyProjectResponse(s.id, s.ownerId, forcePartnerId, s.status, s.meta, s.checkpoint, s.roles, s.prdMeta)
+      case c: CaseProject  =>
+        CaseProjectResponse(c.id, c.ownerId, forcePartnerId, c.status, c.meta, c.checkpoint, c.roles, c.prdMeta)
+      case r: RealProject  =>
+        RealProjectResponse(r.id, r.ownerId, forcePartnerId, r.status, r.meta, r.checkpoint, r.roles, r.prdMeta)
 
   given Decoder[ProjectResponse] =
     summon[Decoder[StudyProjectResponse]].map(identity[ProjectResponse])

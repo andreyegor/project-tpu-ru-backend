@@ -1,8 +1,11 @@
 package ru.tpu.project.core.domain.project.role
 
+import io.circe.{Decoder, Encoder}
+import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
 import ru.tpu.project.core.domain.error.ValidationError
-import ru.tpu.project.core.domain.project.role._
+import ru.tpu.project.core.domain.project.role.*
 import ru.tpu.project.core.domain.user.UserId
+import sttp.tapir.Schema
 
 case class ProjectRole private (
   roleId: ProjectRoleId,
@@ -30,3 +33,7 @@ object ProjectRole:
       ))
     else
       Left(ValidationError.Invalid("INVALID_ROLE", "minPlacesCount should be less or equal placesCount"))
+
+  given Encoder[ProjectRole] = deriveEncoder[ProjectRole]
+  given Decoder[ProjectRole] = deriveDecoder[ProjectRole]
+  given Schema[ProjectRole] = Schema.derived[ProjectRole]
