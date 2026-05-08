@@ -1,27 +1,38 @@
-name: dev-deploy
+name: dev-deploy-2
 
 on:
-  workflow_run:
-    workflows: ["test"]
-    types:
-      - completed
-
+  push:
+    branches: ['dev']
 
 concurrency:
-  group: docker-cd-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-publish:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'dev'
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+      - name: Run tests
+        run: sbt test
+  build-publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
       - name: Set Docker tag
         run: echo "IMAGE_TAG=$(echo $GITHUB_SHA | cut -c1-7)" >> $GITHUB_ENV
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
       - name: Cache Docker layers
         uses: actions/cache@v4
         with:
@@ -48,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Copy dev-server config
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -59,7 +70,7 @@ jobs:
           debug: true
           source: "dev-server/*"
           strip_components: 1
-          target: "~/dev-backend/dev-server"
+          target: "/home/app/dev-backend/dev-server"
       - name: Copy OpenAPI to server
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -69,9 +80,9 @@ jobs:
           key: ${{ secrets.DEV_SERVER_SSH_KEY }}
           debug: true
           source: "openapi.yaml"
-          target: "~/dev-backend"
+          target: "/home/app/dev-backend"
       - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.2.2
+        uses: appleboy/ssh-action@v1.2.3
         with:
           host: ${{ secrets.DEV_SERVER_HOST }}
           port: ${{ secrets.DEV_SERVER_SSH_PORT }}
@@ -79,7 +90,7 @@ jobs:
           key: ${{ secrets.DEV_SERVER_SSH_KEY }}
           debug: true
           script: |
-            cd ~/dev-backend/dev-server
+            cd /home/app/dev-backend/dev-server
             docker compose pull
             docker compose down -v
             docker compose up -d

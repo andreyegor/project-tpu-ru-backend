@@ -2,18 +2,19 @@ package ru.tpu.project.app.run.dev
 
 import cats.effect.Async
 import cats.syntax.all._
-import org.http4s.HttpApp
 import org.http4s._
+import org.http4s.HttpApp
+import org.http4s.headers.Origin
 import org.http4s.server.Router
+import org.http4s.server.middleware.{Logger => Http4sLogger}
 import org.http4s.server.middleware.CORS
 import org.http4s.server.middleware.ErrorAction
 import org.http4s.server.middleware.RequestId
 import org.http4s.server.middleware.ResponseTiming
-import org.http4s.server.middleware.{Logger => Http4sLogger}
 import org.typelevel.log4cats.Logger
-import scala.concurrent.duration._
-
 import ru.tpu.project.app.domain.Modules
+
+import scala.concurrent.duration._
 
 object HttpAppBuilder:
   def build[F[_]: Async](
@@ -21,17 +22,21 @@ object HttpAppBuilder:
   )(using
     L: Logger[F]
   ): F[HttpApp[F]] =
-    // val allowedHosts = List("localhost", "127.0.0.1", "host.docker.internal")
-    // val allowedPorts = List(3000, 5173, 8081)
-    // val allowedOrigins =
-    //   (for
-    //     scheme <- List(Uri.Scheme.http, Uri.Scheme.https)
-    //     host <- allowedHosts
-    //     port <- allowedPorts
-    //   yield Origin.Host(scheme, Uri.RegName(host), Some(port))).toSet
+    val allowedHosts = List("localhost", "127.0.0.1", "host.docker.internal")
+    val allowedPorts = List(3000, 5173, 8081)
+    val extraOrigins = Set(
+      Origin.Host(Uri.Scheme.https, Uri.RegName("project.tpu.ru"), None)
+    )
+    val allowedOrigins =
+      (for
+        scheme <- List(Uri.Scheme.http, Uri.Scheme.https)
+        host <- allowedHosts
+        port <- allowedPorts
+      yield Origin.Host(scheme, Uri.RegName(host), Some(port))).toSet ++ extraOrigins
 
     val corsMiddleware = CORS.policy
-      .withAllowOriginAll
+      .withAllowOriginHost(allowedOrigins)
+      .withAllowCredentials(true)
       .withMaxAge(1.day)
 
     val routes = Routes.make(modules)
