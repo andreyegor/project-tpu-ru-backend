@@ -33,7 +33,7 @@ object ModulesBuilder:
         .impl(secrets.tokensEncryptionKey)
 
       securityCookiesProvider = infra.http.SecurityCookiesProvider
-        .developmentImpl
+        .productionImpl(Some("/dev/api"), Some("/dev/api/auth"))
 
       uniApiClient = infra.client.tpu.TPUAPIClient
         .impl[F](secrets.apiConfig, httpClient, tokenEncryptor)
