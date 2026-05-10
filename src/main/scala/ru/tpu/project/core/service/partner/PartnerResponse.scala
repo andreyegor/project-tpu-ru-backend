@@ -3,13 +3,11 @@ package ru.tpu.project.core.service.partner
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.{Decoder, Encoder}
 import sttp.tapir.Schema
-
-import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.strings.{Link, SafeString}
-import ru.tpu.project.core.domain.partner.ProjectPartner
+import ru.tpu.project.core.domain.partner.{ProjectPartner, ProjectPartnerId}
 
 case class PartnerResponse(
-  id: NanoId[16],
+  id: ProjectPartnerId,
   name: SafeString[0, 127],
   profilePicture: Option[Link]
 )
@@ -29,7 +27,7 @@ object PartnerResponse:
 
   def fromPartner(p: ProjectPartner): PartnerResponse =
     PartnerResponse(
-      id = p.projectPartnerId.value,
+      id = p.projectPartnerId,
       name = p.name,
       profilePicture = p.profilePicture
     )

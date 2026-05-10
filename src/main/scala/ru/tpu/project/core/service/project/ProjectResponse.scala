@@ -62,19 +62,13 @@ object ProjectResponse:
     case r: RealProjectResponse =>  summon[Encoder[RealProjectResponse]].apply(r)
 
   def fromProject(p: Project): ProjectResponse =
-    // Сейчас из-за типа partner: ProjectPartnerId | UserId возникают проблемы - Union Types очень больно мапится в Circe и Doobie
-    // Можно сделать Sealed Trait, или в базе разнести на две nullable-колонки partner_company_id и partner_user_id
-    // Честно, у меня уже нету сил разбираться ещё и с этим и я хочу отложить это на потом
-    // TODO: обновить ProjectResponse, чтобы фронтенд мог получать и UserId партнера
-    val forcePartnerId = p.partner.asInstanceOf[ProjectPartnerId]
-
     p match
       case s: StudyProject =>
-        StudyProjectResponse(s.id, s.ownerId, forcePartnerId, s.status, s.meta, s.checkpoint, s.roles, s.prdMeta)
+        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoint, s.roles, s.prdMeta)
       case c: CaseProject  =>
-        CaseProjectResponse(c.id, c.ownerId, forcePartnerId, c.status, c.meta, c.checkpoint, c.roles, c.prdMeta)
+        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoint, c.roles, c.prdMeta)
       case r: RealProject  =>
-        RealProjectResponse(r.id, r.ownerId, forcePartnerId, r.status, r.meta, r.checkpoint, r.roles, r.prdMeta)
+        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoint, r.roles, r.prdMeta)
 
   given Decoder[ProjectResponse] =
     summon[Decoder[StudyProjectResponse]].map(identity[ProjectResponse])

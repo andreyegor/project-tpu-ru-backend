@@ -1,10 +1,9 @@
 package ru.tpu.project.core.service.project
 
-import io.circe.{Decoder, Encoder}
-import io.circe.derivation.{Configuration, ConfiguredDecoder}
-import io.circe.generic.auto.*
+import io.circe.derivation.{Configuration, ConfiguredDecoder, ConfiguredEncoder}
 import cats.syntax.all.*
-import sttp.tapir.generic.auto._
+import io.circe.{Decoder, Encoder}
+import sttp.tapir.generic.auto.*
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.role.ProjectRole
@@ -15,143 +14,90 @@ import sttp.tapir.Schema
 
 import java.time.Instant
 
-sealed trait CreateProjectRequest:
+given Configuration = Configuration.default.withDiscriminator("type")
+
+sealed trait CreateProjectRequest derives ConfiguredDecoder, ConfiguredEncoder:
   def ownerId: UserId
   def partnerId: ProjectPartnerId
   def meta: ProjectMeta
   def roles: Set[CreateProjectRolePayload]
   def checkpoint: String
 
-  def toProject(projectId: ProjectId, status: ProjectStatus, now: Instant): Either[AppError, Project]
+  def toProject(projectId: ProjectId, status: ProjectStatus, now: Instant): Either[AppError, Project] =
+    val domainCheckpoint = ProjectCheckpoint.unsafe(checkpoint)
+
+    val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
+      ProjectRole.create(
+        roleId = ProjectRoleId.random,
+        placesCount = payload.placesCount,
+        minPlacesCount = payload.minPlacesCount,
+        places = Set.empty,
+        meta = payload.meta
+      )
+    }.map(_.toSet)
+
+    domainRolesEither.map { validRoles =>
+      buildSpecificProject(projectId, status, domainCheckpoint, validRoles, now)
+    }
+
+  protected def buildSpecificProject(
+    id: ProjectId,
+    status: ProjectStatus,
+    domainCheckpoint: ProjectCheckpoint,
+    validRoles: Set[ProjectRole],
+    now: Instant
+  ): Project
+
 
 object CreateProjectRequest:
   given Configuration = Configuration.default.withDiscriminator("type")
 
   case class StudyProjectRequest(
-                                  ownerId: UserId,
-                                  partnerId: ProjectPartnerId,
-                                  meta: ProjectMeta,
-                                  roles: Set[CreateProjectRolePayload],
-                                  checkpoint: String,
-                                  prdMeta: StudyPrdMeta
-                                ) extends CreateProjectRequest derives ConfiguredDecoder:
+    ownerId: UserId,
+    partnerId: ProjectPartnerId,
+    meta: ProjectMeta,
+    roles: Set[CreateProjectRolePayload],
+    checkpoint: String,
+    prdMeta: StudyPrdMeta
+  ) extends CreateProjectRequest:
 
-    override def toProject(projectId: ProjectId, status: ProjectStatus, now: Instant): Either[AppError, Project] =
-
-      val domainCheckpoint = ProjectCheckpoint.unsafe(checkpoint)
-
-      val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
-        ProjectRole.create(
-          roleId = ProjectRoleId.random,
-          placesCount = payload.placesCount,
-          minPlacesCount = payload.minPlacesCount,
-          places = Set.empty, // Изначально на проекте никого нет
-          meta = payload.meta
-        )
-      }.map(_.toSet)
-
-      domainRolesEither.map { validRoles =>
-        StudyProject(
-          id = projectId,
-          ownerId = ownerId,
-          partner = partnerId,
-          status = status,
-          checkpoint = domainCheckpoint,
-          roles = validRoles,
-          meta = meta,
-          prdMeta = prdMeta,
-          createdAt = now,
-          editedAt = None,
-          approvedAt = None,
-        )
-      }
+    override protected def buildSpecificProject(id: ProjectId, status: ProjectStatus, checkpoint: ProjectCheckpoint, rls: Set[ProjectRole], now: Instant): Project =
+      StudyProject(
+        id = id, ownerId = ownerId, partner = partnerId, status = status,
+        checkpoint = checkpoint, roles = rls, meta = meta, prdMeta = prdMeta,
+        createdAt = now, editedAt = Some(now), approvedAt = None
+      )
 
   case class CaseProjectRequest(
-                                 ownerId: UserId,
-                                 partnerId: ProjectPartnerId,
-                                 meta: ProjectMeta,
-                                 roles: Set[CreateProjectRolePayload],
-                                 checkpoint: String,
-                                 prdMeta: CasePrdMeta
-                               ) extends CreateProjectRequest derives ConfiguredDecoder:
+    ownerId: UserId,
+    partnerId: ProjectPartnerId,
+    meta: ProjectMeta,
+    roles: Set[CreateProjectRolePayload],
+    checkpoint: String,
+    prdMeta: CasePrdMeta
+  ) extends CreateProjectRequest:
 
-    override def toProject(projectId: ProjectId, status: ProjectStatus, now: Instant): Either[AppError, Project] =
-
-      val domainCheckpoint = ProjectCheckpoint.unsafe(checkpoint)
-
-      val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
-        ProjectRole.create(
-          roleId = ProjectRoleId.random,
-          placesCount = payload.placesCount,
-          minPlacesCount = payload.minPlacesCount,
-          places = Set.empty, // Изначально на проекте никого нет
-          meta = payload.meta
-        )
-      }.map(_.toSet)
-
-      domainRolesEither.map { validRoles =>
-        CaseProject(
-          id = projectId,
-          ownerId = ownerId,
-          partner = partnerId,
-          status = status,
-          checkpoint = domainCheckpoint,
-          roles = validRoles,
-          meta = meta,
-          prdMeta = prdMeta,
-          createdAt = now,
-          editedAt = None,
-          approvedAt = None
-        )
-      }
+    override protected def buildSpecificProject(id: ProjectId, status: ProjectStatus, checkpoint: ProjectCheckpoint, rls: Set[ProjectRole], now: Instant): Project =
+      CaseProject(
+        id = id, ownerId = ownerId, partner = partnerId, status = status,
+        checkpoint = checkpoint, roles = rls, meta = meta, prdMeta = prdMeta,
+        createdAt = now, editedAt = Some(now), approvedAt = None
+      )
 
   case class RealProjectRequest(
-                                 ownerId: UserId,
-                                 partnerId: ProjectPartnerId,
-                                 meta: ProjectMeta,
-                                 roles: Set[CreateProjectRolePayload],
-                                 checkpoint: String,
-                                 prdMeta: RealPrdMeta
+    ownerId: UserId,
+    partnerId: ProjectPartnerId,
+    meta: ProjectMeta,
+    roles: Set[CreateProjectRolePayload],
+    checkpoint: String,
+    prdMeta: RealPrdMeta
+  ) extends CreateProjectRequest:
 
-                               ) extends CreateProjectRequest derives ConfiguredDecoder:
-    override def toProject(projectId: ProjectId, status: ProjectStatus, now: Instant): Either[AppError, Project] =
-
-      val domainCheckpoint = ProjectCheckpoint.unsafe(checkpoint)
-
-      val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
-        ProjectRole.create(
-          roleId = ProjectRoleId.random,
-          placesCount = payload.placesCount,
-          minPlacesCount = payload.minPlacesCount,
-          places = Set.empty, // Изначально на проекте никого нет
-          meta = payload.meta
-        )
-      }.map(_.toSet)
-
-      domainRolesEither.map { validRoles =>
-        RealProject(
-          id = projectId,
-          ownerId = ownerId,
-          partner = partnerId,
-          status = status,
-          checkpoint = domainCheckpoint,
-          roles = validRoles,
-          meta = meta,
-          prdMeta = prdMeta,
-          createdAt = now,
-          editedAt = None,
-          approvedAt = None
-        )
-      }
-
-  given Decoder[CreateProjectRequest] =
-  summon[Decoder[StudyProjectRequest]].map(identity[CreateProjectRequest])
-    .or(summon[Decoder[CaseProjectRequest]].map(identity[CreateProjectRequest]))
-    .or(summon[Decoder[RealProjectRequest]].map(identity[CreateProjectRequest]))
-
-  given Encoder[CreateProjectRequest] = Encoder.instance:
-    case s: StudyProjectRequest => summon[Encoder[StudyProjectRequest]].apply(s)
-    case c: CaseProjectRequest => summon[Encoder[CaseProjectRequest]].apply(c)
-    case r: RealProjectRequest => summon[Encoder[RealProjectRequest]].apply(r)
+    override protected def buildSpecificProject(id: ProjectId, status: ProjectStatus, checkpoint: ProjectCheckpoint, rls: Set[ProjectRole], now: Instant): Project =
+      RealProject(
+        id = id, ownerId = ownerId, partner = partnerId, status = status,
+        checkpoint = checkpoint, roles = rls, meta = meta, prdMeta = prdMeta,
+        createdAt = now, editedAt = Some(now), approvedAt = None
+      )
 
   given Schema[CreateProjectRequest] = Schema.derived[CreateProjectRequest]
