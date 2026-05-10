@@ -9,7 +9,7 @@ import java.time.Instant
 trait Project:
   def id: ProjectId
   def ownerId: UserId
-  def partner: ProjectPartnerId | UserId
+  def partner: ProjectPartnerId
   def status: ProjectStatus
   def checkpoint: ProjectCheckpoint
   def roles: Set[ProjectRole]
@@ -22,7 +22,7 @@ trait Project:
 case class StudyProject(
   id: ProjectId,
   ownerId: UserId,
-  partner: ProjectPartnerId | UserId,
+  partner: ProjectPartnerId,
   status: ProjectStatus,
   checkpoint: ProjectCheckpoint,
   roles: Set[ProjectRole],
@@ -36,7 +36,7 @@ case class StudyProject(
 case class CaseProject(
   id: ProjectId,
   ownerId: UserId,
-  partner: ProjectPartnerId | UserId,
+  partner: ProjectPartnerId,
   status: ProjectStatus,
   checkpoint: ProjectCheckpoint,
   roles: Set[ProjectRole],
@@ -50,7 +50,7 @@ case class CaseProject(
 case class RealProject(
   id: ProjectId,
   ownerId: UserId,
-  partner: ProjectPartnerId | UserId,
+  partner: ProjectPartnerId,
   status: ProjectStatus,
   checkpoint: ProjectCheckpoint,
   roles: Set[ProjectRole],

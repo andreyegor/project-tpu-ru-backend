@@ -93,7 +93,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
     result match
       case Right(response) =>
         // Проверяем, что маппинг в PartnerResponse прошел успешно
-        assertEquals(response.id.value, testPartnerIdStr)
+        assertEquals(response.id.value.value, testPartnerIdStr)
         assertEquals(response.name.value, "Yandex")
         assertEquals(response.profilePicture, None)
       case Left(err) => fail(s"Expected Right, but got Left: $err")

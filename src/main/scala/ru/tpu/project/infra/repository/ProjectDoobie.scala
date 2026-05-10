@@ -30,9 +30,6 @@ object ProjectDoobie:
 
             case partner: ProjectPartnerId =>
               (Some(partner.value.asInstanceOf[String]), None)
-              // тут либо cannot be checked at runtime, либо match may not be exhaustive. (fail on pattern case UserId)
-            case userId: UserId @unchecked =>
-              (None, Some(userId.asInstanceOf[Int]))
 
           val (projectType, insertDetails) = p match
             case s: StudyProject =>
@@ -140,10 +137,9 @@ object ProjectDoobie:
 
               case Some((oId, realPartId, userPartId, typeName, statusName, checkId, createdAt, editedAt, approvedAt)) =>
 
-                val partnerEither: Either[Throwable, ProjectPartnerId | UserId] =
+                val partnerEither: Either[Throwable, ProjectPartnerId] =
                   (realPartId, userPartId) match
                     case (Some(rId), _) => Right(ProjectPartnerId(NanoId.unsafe(rId), None))
-                    case (_, Some(uId)) => Right(UserId(uId))
                     case _ => Left(new IllegalStateException(s"Project ${id.value} has no partner!"))
 
                 for {
