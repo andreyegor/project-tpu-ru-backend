@@ -1,7 +1,6 @@
 package ru.tpu.project.core.domain.project
 
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
-import ru.tpu.project.core.domain.project._
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.user.UserId
 
@@ -10,13 +9,14 @@ import java.time.Instant
 trait Project:
   def id: ProjectId
   def ownerId: UserId
-  def partner: ProjectPartnerId | UserId
+  def partner: ProjectPartnerId
   def status: ProjectStatus
-  def checkpoints: Set[ProjectCheckpoint]
+  def checkpoint: ProjectCheckpoint
   def roles: Set[ProjectRole]
   def meta: ProjectMeta
   def prdMeta: ProjectPrdMeta
   def createdAt: Instant
+  def editedAt: Option[Instant]
   def approvedAt: Option[Instant]
 
 case class StudyProject(
@@ -24,11 +24,12 @@ case class StudyProject(
   ownerId: UserId,
   partner: ProjectPartnerId,
   status: ProjectStatus,
-  checkpoints: Set[ProjectCheckpoint],
+  checkpoint: ProjectCheckpoint,
   roles: Set[ProjectRole],
   meta: ProjectMeta,
   prdMeta: StudyPrdMeta,
   createdAt: Instant,
+  editedAt: Option[Instant],
   approvedAt: Option[Instant]
 ) extends Project
 
@@ -37,11 +38,12 @@ case class CaseProject(
   ownerId: UserId,
   partner: ProjectPartnerId,
   status: ProjectStatus,
-  checkpoints: Set[ProjectCheckpoint],
+  checkpoint: ProjectCheckpoint,
   roles: Set[ProjectRole],
   meta: ProjectMeta,
   prdMeta: CasePrdMeta,
   createdAt: Instant,
+  editedAt: Option[Instant],
   approvedAt: Option[Instant]
 ) extends Project
 
@@ -50,10 +52,11 @@ case class RealProject(
   ownerId: UserId,
   partner: ProjectPartnerId,
   status: ProjectStatus,
-  checkpoints: Set[ProjectCheckpoint],
+  checkpoint: ProjectCheckpoint,
   roles: Set[ProjectRole],
   meta: ProjectMeta,
   prdMeta: RealPrdMeta,
   createdAt: Instant,
+  editedAt: Option[Instant],
   approvedAt: Option[Instant]
 ) extends Project

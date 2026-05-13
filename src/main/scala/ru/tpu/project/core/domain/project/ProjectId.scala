@@ -1,9 +1,10 @@
 package ru.tpu.project.core.domain.project
 
+import doobie.Meta
 import io.circe.Decoder
 import io.circe.Encoder
-
 import ru.tpu.project.core.domain.common.id.NanoId
+import sttp.tapir.Schema
 
 opaque type ProjectId = NanoId[8]
 
@@ -24,3 +25,10 @@ object ProjectId:
     Decoder.decodeString.map(ProjectId.unsafe)
   given Encoder[ProjectId] =
     Encoder.encodeString.contramap(_.value)
+
+  given Schema[ProjectId] = Schema.string
+    .description("Уникальный идентификатор проекта (NanoId, 8 символов, " +
+      "алфавит: \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-\")\")")
+    .format("nanoid")
+
+  given Meta[ProjectId] = Meta[String].imap(unsafe)(_.value)

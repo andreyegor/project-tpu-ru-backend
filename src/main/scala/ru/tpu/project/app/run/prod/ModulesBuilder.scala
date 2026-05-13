@@ -40,6 +40,8 @@ object ModulesBuilder:
       userRepo = infra.repository.UserDoobie.impl(xa)
       sessionRepo = infra.repository.SessionDoobie.impl(xa)
       oauthSessionRepo = infra.repository.OauthSessionsDoobie.impl(xa)
+      projectRepo = infra.repository.ProjectDoobie.impl(xa)
+      partnerRepo = infra.repository.PartnerDoobie.impl(xa)
 
       authServiseAlg = auth.AuthService.impl(
         tokensBuilder,
@@ -52,10 +54,15 @@ object ModulesBuilder:
 
       userServiceAlg = service.user.UserService.impl(userRepo)
 
+      projectServiceAlg = service.project.ProjectService.impl(projectRepo, userRepo)
+      partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, userRepo)
+
       modules = Modules[F](
         tokensBuilder,
         authServiseAlg,
         userServiceAlg,
+        projectServiceAlg,
+        partnerServiceAlg,
         securityCookiesProvider,
         oauthSessionRepo,
         userRepo,

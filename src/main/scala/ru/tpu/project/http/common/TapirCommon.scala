@@ -1,11 +1,9 @@
 package ru.tpu.project.http.common
 
 import cats.effect.Async
-import io.circe.generic.auto._
 import sttp.model.StatusCode
 import sttp.tapir.DecodeResult
 import sttp.tapir._
-import sttp.tapir.generic.auto._
 import sttp.tapir.json.circe._
 import sttp.tapir.server.http4s.Http4sServerInterpreter
 import sttp.tapir.server.http4s.Http4sServerOptions

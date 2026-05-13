@@ -1,9 +1,7 @@
 package ru.tpu.project.http.routes.auth
 
-import io.circe.generic.auto._
 import sttp.model.StatusCode
 import sttp.tapir._
-import sttp.tapir.generic.auto._
 import sttp.tapir.json.circe._
 
 import ru.tpu.project.core.domain.error.ErrorPayload
