@@ -127,7 +127,7 @@ object AuthErrors:
   val statusErrorOutput: EndpointOutput[(StatusCode, ErrorPayload)] =
     oneOf[(StatusCode, ErrorPayload)](
       oneOfVariantValueMatcher(fixedStatusError(
-        StatusCode.Forbidden,
+        StatusCode.Unauthorized,
         "Отсутствует или недействителен access token. Требуется авторизация.",
         authorizationFailedExample
       )) {
