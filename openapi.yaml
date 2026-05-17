@@ -284,7 +284,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserIDResp'
-        '403':
+        '401':
           description: Отсутствует или недействителен access token. Требуется авторизация.
           content:
             application/json:
@@ -443,7 +443,7 @@ paths:
                 code: AUTO_MANAGED
                 msg: Role {роль} is managed automatically by the system and cannot
                   be set manually
-        '403':
+        '401':
           description: Отсутствует или недействителен access token. Требуется авторизация.
           content:
             application/json:
