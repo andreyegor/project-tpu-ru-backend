@@ -37,7 +37,10 @@ object ProjectRoutes:
   def authedEndpoints: List[AnyEndpoint] =
     List(createProjectEndpoint).map(_.tag("project"))
 
-  def public[F[_]: Async](projectService: ProjectService[F]): HttpRoutes[F] =
+  def routes[F[_]: Async](
+    projectService: ProjectService[F],
+    tokensBuilder: TokensBuilder[F]
+  ): HttpRoutes[F] =
     val getProjectsServer = getProjectEndpoint.serverLogic { projectIdStr =>
       val projectId = ProjectId.unsafe(projectIdStr)
       projectService
@@ -45,12 +48,6 @@ object ProjectRoutes:
         .value
         .map(_.leftMap(appErrorToTapir))
     }
-    serverInterpreter[F].toRoutes(List(getProjectsServer))
-
-  def authed[F[_]: Async](
-                           projectService: ProjectService[F],
-                           tokensBuilder: TokensBuilder[F]
-                         ): HttpRoutes[F] =
 
     val postProjectServer = createProjectEndpoint
       .securityIn(accessCookieInput)
@@ -62,4 +59,4 @@ object ProjectRoutes:
           .map(_.leftMap(appErrorToTapir))
       }
 
-    serverInterpreter[F].toRoutes(List(postProjectServer))
+    serverInterpreter[F].toRoutes(List(getProjectsServer, postProjectServer))

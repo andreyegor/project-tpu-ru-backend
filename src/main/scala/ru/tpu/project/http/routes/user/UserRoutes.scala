@@ -81,6 +81,73 @@ object UserRoutes:
   def publicEndpoints: List[AnyEndpoint] =
     List(getUserByIdPublicEndpoint).map(_.tag("user"))
 
+  def routes[F[_]: Async](
+    userService: UserService[F],
+    tokensBuilder: TokensBuilder[F]
+  ): HttpRoutes[F] =
+    val getUserPublicServer = getUserByIdPublicEndpoint.serverLogic: (userId: Int) =>
+      userService
+        .getUserProfile(UserId(userId))
+        .value
+        .map(_.leftMap(appErrorToTapir))
+
+    val getMeServer = getMeAuthedEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { userId => (_: Unit) =>
+        userService
+          .getUserProfile(userId)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
+    val updateProfileServer = updateProfileAuthedEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { userId => (payload: UpdateProfileMetaRequest) =>
+        userService
+          .updateProfileMeta(userId, payload)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
+    val assignRoleServer = assignRoleAuthedEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { userId => (input: (Int, String, RoleResponceUpdate)) =>
+        val (targetId, roleNameStr, payload) = input
+        Role.fromName(roleNameStr) match
+          case None =>
+            Left(appErrorToTapir(ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role"))).pure[F]
+          case Some(roleObj) if payload.role != roleObj =>
+            Left(appErrorToTapir(ValidationError.Invalid("UNSUPPORTED_ROLE", "Unsupported role"))).pure[F]
+          case Some(_) =>
+            userService
+              .assignRole(userId, payload.toRole(UserId(targetId)))
+              .value
+              .map(_.leftMap(appErrorToTapir))
+      }
+
+    val revokeRoleServer = revokeRoleAuthedEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { userId => (input: (Int, String)) =>
+        val (targetId, roleNameStr) = input
+        Role.fromName(roleNameStr) match
+          case None =>
+            Left(appErrorToTapir(ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role"))).pure[F]
+          case Some(roleObj) =>
+            userService
+              .revokeRole(userId, UserId(targetId), roleObj)
+              .value
+              .map(_.leftMap(appErrorToTapir))
+      }
+
+    serverInterpreter[F].toRoutes(
+      List(getUserPublicServer, getMeServer, updateProfileServer, assignRoleServer, revokeRoleServer)
+    )
+
+  @deprecated("Use routes() instead", "")
   def authed[F[_]: Async](
     userService: UserService[F],
     tokensBuilder: TokensBuilder[F]
@@ -141,6 +208,7 @@ object UserRoutes:
       List(getMeServer, updateProfileServer, assignRoleServer, revokeRoleServer)
     )
 
+  @deprecated("Use routes() instead", "")
   def public[F[_]: Async](userService: UserService[F]): HttpRoutes[F] =
     val getUserPublicServer = getUserByIdPublicEndpoint.serverLogic: (userId: Int) =>
       userService

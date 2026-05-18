@@ -16,6 +16,8 @@ import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.skill.Skill
+import ru.tpu.project.core.domain.skill.SkillId
 
 import java.time.Instant
 
@@ -102,7 +104,8 @@ object ProjectDoobie:
             _ <- insertDetails
 
             _ <- p.roles.toList.traverse { role =>
-              sql"""
+              for {
+                _ <- sql"""
                         INSERT INTO project_roles (
                           role_id, project_id, places_count, min_places_count, meta_name, meta_description
                         ) VALUES (
@@ -110,6 +113,15 @@ object ProjectDoobie:
                           ${role.minPlacesCount}, ${role.meta.name.value}, ${role.meta.description.value}
                         )
                       """.update.run
+                
+                _ <- role.skills.toList.traverse { skill =>
+                  sql"""
+                    INSERT INTO project_role_skills (role_id, skill_id)
+                    VALUES (${role.roleId}, ${skill.skillId.value})
+                    ON CONFLICT (role_id, skill_id) DO NOTHING
+                  """.update.run
+                }
+              } yield ()
             }
 
           } yield ()
@@ -158,15 +170,32 @@ object ProjectDoobie:
                             WHERE r.project_id = ${id.value}
                           """.query[(String, Int)].to[List]
 
-                  // groupMap соберет мапу role_id:user_id
+                  skillsRows <- sql"""
+                            SELECT prs.role_id, s.skill_id, s.skill_name
+                            FROM project_role_skills prs
+                            JOIN project_roles pr ON prs.role_id = pr.role_id
+                            JOIN skills s ON prs.skill_id = s.skill_id
+                            WHERE pr.project_id = ${id.value}
+                          """.query[(String, String, String)].to[List]
+
                   placesByRole: Map[String, List[Int]] = placesRows.groupMap(_._1)(_._2)
+                  
+                  skillsByRole: Map[String, List[(String, String)]] = skillsRows.groupMap(_._1)(t => (t._2, t._3))
 
                   rolesEither = roleRows.traverse { case (rId, pCount, mpCount, mName, mDesc) =>
                     val userIds = placesByRole.getOrElse(rId, List.empty)
+                    val skillData = skillsByRole.getOrElse(rId, List.empty)
+                    val skills = skillData.map { case (skillId, skillName) =>
+                      Skill(
+                        skillId = SkillId.unsafe(skillId),
+                        skillName = SafeString.trust(skillName)
+                      )
+                    }.toSet
 
                     ProjectRole.create(
                       ProjectRoleId.unsafe(rId), pCount, mpCount,
                       userIds.map(UserId.apply).toSet,
+                      skills,
                       ProjectRoleMeta(SafeString.trust(mName), SafeString.trust(mDesc))
                     )
                   }

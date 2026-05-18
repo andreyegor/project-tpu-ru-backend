@@ -15,6 +15,7 @@ import ru.tpu.project.http.openapi.OpenApiHeader
 import ru.tpu.project.http.routes.auth.AuthRoutes
 import ru.tpu.project.http.routes.partner.PartnerRoutes
 import ru.tpu.project.http.routes.project.ProjectRoutes
+import ru.tpu.project.http.routes.skills.SkillsRoutes
 import ru.tpu.project.http.routes.user.UserRoutes
 
 object GenerateOpenApi extends IOApp.Simple:
@@ -22,8 +23,8 @@ object GenerateOpenApi extends IOApp.Simple:
     cookie[Option[SessionAccessToken]]("accessToken")
 
   def run: IO[Unit] =
-    val publicEndpoints = AuthRoutes.publicEndpoints ++ UserRoutes.publicEndpoints ++ PartnerRoutes.publicEndpoints ++ ProjectRoutes.publicEndpoints
-    val authedEndpoints = AuthRoutes.authedEndpoints ++ UserRoutes.authedEndpoints ++ PartnerRoutes.authedEndpoints ++ ProjectRoutes.authedEndpoints
+    val publicEndpoints = AuthRoutes.publicEndpoints ++ UserRoutes.publicEndpoints ++ PartnerRoutes.publicEndpoints ++ ProjectRoutes.publicEndpoints ++ SkillsRoutes.publicEndpoints
+    val authedEndpoints = AuthRoutes.authedEndpoints ++ UserRoutes.authedEndpoints ++ PartnerRoutes.authedEndpoints ++ ProjectRoutes.authedEndpoints ++ SkillsRoutes.authedEndpoints
     val allEndpoints = publicEndpoints ++ authedEndpoints.map(_.in(accessCookieInput))
     val openApi = OpenApiHeader.ServerUrls.foldLeft(
       OpenAPIDocsInterpreter()

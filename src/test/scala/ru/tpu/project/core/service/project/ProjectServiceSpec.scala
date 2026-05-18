@@ -39,7 +39,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     meta = reqMeta,
     prdMeta = reqPrdMeta,
     checkpoint = "Этап 1",
-    roles = Set(CreateProjectRolePayload(1, 1, ProjectRoleMeta(SafeString.unsafe[4, 64]("Менеджер"), SafeString.unsafe[4, 512]("Управляет проектом"))))
+    roles = Set(CreateProjectRolePayload(1, 1, ProjectRoleMeta(SafeString.unsafe[4, 64]("Менеджер"), SafeString.unsafe[4, 512]("Управляет проектом")), Set.empty))
   )
 
   val mockUserRepo = new UserRepository[IO]:

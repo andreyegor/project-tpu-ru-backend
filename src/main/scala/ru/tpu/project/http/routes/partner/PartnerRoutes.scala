@@ -38,20 +38,17 @@ object PartnerRoutes:
   def authedEndpoints: List[AnyEndpoint] =
     List(createPartnerEndpoint).map(_.tag("partner"))
 
-  def public[F[_]: Async](partnerService: PartnerService[F]): HttpRoutes[F] =
+  def routes[F[_]: Async](
+    partnerService: PartnerService[F],
+    tokensBuilder: TokensBuilder[F]
+  ): HttpRoutes[F] =
     val getPartnerServer = getPartnerEndpoint.serverLogic { partnerId =>
       partnerService.getPartner(partnerId).value.map(_.leftMap(appErrorToTapir))
     }
-    serverInterpreter[F].toRoutes(List(getPartnerServer))
-
-  def authed[F[_]: Async](
-                           partnerService: PartnerService[F],
-                           tokensBuilder: TokensBuilder[F]
-                         ): HttpRoutes[F] =
 
     val postPartnerServer = createPartnerEndpoint
-        .securityIn(accessCookieInput)
-        .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
       .serverLogic { (adminId: UserId) => payload =>
         partnerService
           .createPartner(adminId, payload)
@@ -59,4 +56,4 @@ object PartnerRoutes:
           .map(_.leftMap(appErrorToTapir))
       }
 
-    serverInterpreter[F].toRoutes(List(postPartnerServer))
+    serverInterpreter[F].toRoutes(List(getPartnerServer, postPartnerServer))

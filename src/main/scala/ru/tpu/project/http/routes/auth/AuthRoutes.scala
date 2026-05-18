@@ -89,9 +89,10 @@ object AuthRoutes:
   private def clearTokenHeaders(cce: SecurityCookiesProvider): (String, String) =
     (cce.deleteAccesCookie.toString, cce.deleteRefreshCookie.toString)
 
-  def public[F[_]: Async](
+  def routes[F[_]: Async](
     alg: AuthService[F],
-    cce: SecurityCookiesProvider
+    cce: SecurityCookiesProvider,
+    tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
     val login = loginPublicEndpoint
       .serverLogic { req =>
@@ -129,11 +130,6 @@ object AuthRoutes:
         action.value.map(_.leftMap(appErrorToTapir))
       }
 
-    serverInterpreter[F].toRoutes(List(login, refresh, logout))
-
-  def authed[F[_]: Async](
-    tokensBuilder: TokensBuilder[F]
-  ): HttpRoutes[F] =
     val statusServer = statusAuthedEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
@@ -141,6 +137,6 @@ object AuthRoutes:
         UserIDResp(userID).pure[F]
       }
 
-    serverInterpreter[F].toRoutes(statusServer)
+    serverInterpreter[F].toRoutes(List(login, refresh, logout, statusServer))
 
   case class UserIDResp(userID: UserId)

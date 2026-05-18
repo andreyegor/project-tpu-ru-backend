@@ -5,6 +5,7 @@ import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.role.*
 import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.skill.Skill
 import sttp.tapir.Schema
 
 case class ProjectRole private (
@@ -12,6 +13,7 @@ case class ProjectRole private (
   placesCount: Int,
   minPlacesCount: Int,
   places: Set[UserId],
+  skills: Set[Skill],
   meta: ProjectRoleMeta,
 )
 
@@ -21,6 +23,7 @@ object ProjectRole:
     placesCount: Int,
     minPlacesCount: Int,
     places: Set[UserId],
+    skills: Set[Skill],
     meta: ProjectRoleMeta,
   ) =
     if minPlacesCount <= placesCount then
@@ -29,6 +32,7 @@ object ProjectRole:
         placesCount,
         minPlacesCount,
         places,
+        skills,
         meta,
       ))
     else

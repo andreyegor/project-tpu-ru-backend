@@ -32,6 +32,7 @@ sealed trait CreateProjectRequest derives ConfiguredDecoder, ConfiguredEncoder:
         placesCount = payload.placesCount,
         minPlacesCount = payload.minPlacesCount,
         places = Set.empty,
+        skills = payload.skills,
         meta = payload.meta
       )
     }.map(_.toSet)

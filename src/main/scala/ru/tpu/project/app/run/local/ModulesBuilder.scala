@@ -6,20 +6,19 @@ import doobie.util.transactor.Transactor
 import fs2.io.net.Network
 import org.http4s.client.Client
 import org.http4s.ember.client.EmberClientBuilder
-import org.typelevel.log4cats.Logger
 
 import ru.tpu.project._
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.core._
 import ru.tpu.project.core.service._
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
+import scala.annotation.unused
 
 object ModulesBuilder:
   def make[F[_]: Async: Network](
     secrets: Secrets,
-    httpClient: Client[F],
+    @unused httpClient: Client[F],
     repo: Transactor[F]
-  )(using Logger[F]
   ): Resource[F, Modules[F]] =
     for {
       client <- EmberClientBuilder.default[F].build
@@ -35,13 +34,13 @@ object ModulesBuilder:
       securityCookiesProvider = infra.http.SecurityCookiesProvider
         .developmentImpl
 
-      uniApiClient = infra.client.tpu.TPUAPIClient
-        .impl[F](secrets.apiConfig, httpClient, tokenEncryptor)
+      uniApiClient = infra.client.uniMock.MockAPIClient.impl[F]()
       userRepo = infra.repository.UserDoobie.impl(xa)
       sessionRepo = infra.repository.SessionDoobie.impl(xa)
       oauthSessionRepo = infra.repository.OauthSessionsDoobie.impl(xa)
       projectRepo = infra.repository.ProjectDoobie.impl(xa)
       partnerRepo = infra.repository.PartnerDoobie.impl(xa)
+      skillsRepo = infra.repository.SkillsDoobie.impl(xa)
 
       authServiseAlg = auth.AuthService.impl(
         tokensBuilder,
@@ -56,6 +55,7 @@ object ModulesBuilder:
 
       projectServiceAlg = service.project.ProjectService.impl(projectRepo, userRepo)
       partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, userRepo)
+      skillsServiceAlg = service.skill.SkillsService.impl(skillsRepo, userRepo)
 
       modules = Modules[F](
         tokensBuilder,
@@ -63,6 +63,7 @@ object ModulesBuilder:
         userServiceAlg,
         projectServiceAlg,
         partnerServiceAlg,
+        skillsServiceAlg,
         securityCookiesProvider,
         oauthSessionRepo,
         userRepo,
