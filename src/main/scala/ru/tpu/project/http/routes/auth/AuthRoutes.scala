@@ -98,7 +98,7 @@ object AuthRoutes:
         alg
           .login(req.code, req.codeVerifier)
           .value
-          .map(_.leftMap(appErrorToTapir).map(tokens => tokenHeaders(cce, tokens)))
+          .map(_.leftMap(_.toTapir).map(tokens => tokenHeaders(cce, tokens)))
       }
 
     val refresh = refreshPublicEndpoint
@@ -112,7 +112,7 @@ object AuthRoutes:
             tokens <- alg.refresh(tokenValue)
           } yield tokenHeaders(cce, tokens)
 
-        action.value.map(_.leftMap(appErrorToTapir))
+        action.value.map(_.leftMap(_.toTapir))
       }
 
     val logout = logoutPublicEndpoint
@@ -126,7 +126,7 @@ object AuthRoutes:
             _ <- alg.logout(tokenValue)
           } yield clearTokenHeaders(cce)
 
-        action.value.map(_.leftMap(appErrorToTapir))
+        action.value.map(_.leftMap(_.toTapir))
       }
 
     serverInterpreter[F].toRoutes(List(login, refresh, logout))

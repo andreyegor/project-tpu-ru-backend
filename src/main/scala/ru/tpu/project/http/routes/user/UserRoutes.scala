@@ -100,7 +100,7 @@ object UserRoutes:
         userService
           .getUserProfile(userId)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     val updateProfileServer = updateProfileAuthedEndpoint
@@ -110,7 +110,7 @@ object UserRoutes:
         userService
           .updateProfileMeta(userId, payload)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     val assignRoleServer = assignRoleAuthedEndpoint
@@ -120,14 +120,14 @@ object UserRoutes:
         val (targetId, roleNameStr, payload) = input
         Role.fromName(roleNameStr) match
           case None =>
-            Left(appErrorToTapir(ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role"))).pure[F]
+            Left((ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role")).toTapir).pure[F]
           case Some(roleObj) if payload.role != roleObj =>
-            Left(appErrorToTapir(ValidationError.Invalid("UNSUPPORTED_ROLE", "Unsupported role"))).pure[F]
+            Left((ValidationError.Invalid("UNSUPPORTED_ROLE", "Unsupported role")).toTapir).pure[F]
           case Some(_) =>
             userService
               .assignRole(userId, payload.toRole(UserId(targetId)))
               .value
-              .map(_.leftMap(appErrorToTapir))
+              .map(_.leftMap(_.toTapir))
       }
 
     val revokeRoleServer = revokeRoleAuthedEndpoint
@@ -137,12 +137,12 @@ object UserRoutes:
         val (targetId, roleNameStr) = input
         Role.fromName(roleNameStr) match
           case None =>
-            Left(appErrorToTapir(ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role"))).pure[F]
+            Left((ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role")).toTapir).pure[F]
           case Some(roleObj) =>
             userService
               .revokeRole(userId, UserId(targetId), roleObj)
               .value
-              .map(_.leftMap(appErrorToTapir))
+              .map(_.leftMap(_.toTapir))
       }
 
     serverInterpreter[F].toRoutes(
@@ -154,12 +154,12 @@ object UserRoutes:
       userService
         .getUserProfile(UserId(userId))
         .value
-        .map(_.leftMap(appErrorToTapir))
+        .map(_.leftMap(_.toTapir))
 
     val searchUserPublicServer = searchUserPublicEndpoint.serverLogic: (offset: Int, limit: Int, query: String) =>
       userService
         .findUsersCards(query, offset, limit)
         .value
-        .map(_.leftMap(appErrorToTapir))
+        .map(_.leftMap(_.toTapir))
 
     serverInterpreter[F].toRoutes(List(getUserPublicServer, searchUserPublicServer))
