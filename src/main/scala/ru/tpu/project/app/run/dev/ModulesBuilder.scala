@@ -8,10 +8,10 @@ import org.http4s.client.Client
 import org.http4s.ember.client.EmberClientBuilder
 import org.typelevel.log4cats.Logger
 
-import ru.tpu.project._
+import ru.tpu.project.*
 import ru.tpu.project.app.domain.Modules
-import ru.tpu.project.core._
-import ru.tpu.project.core.service._
+import ru.tpu.project.core.*
+import ru.tpu.project.core.service.*
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
 
 object ModulesBuilder:
@@ -42,6 +42,7 @@ object ModulesBuilder:
       oauthSessionRepo = infra.repository.OauthSessionsDoobie.impl(xa)
       projectRepo = infra.repository.ProjectDoobie.impl(xa)
       partnerRepo = infra.repository.PartnerDoobie.impl(xa)
+      skillsRepo = infra.repository.SkillsDoobie.impl(xa)
 
       authServiseAlg = auth.AuthService.impl(
         tokensBuilder,
@@ -56,6 +57,7 @@ object ModulesBuilder:
 
       projectServiceAlg = service.project.ProjectService.impl(projectRepo, userRepo)
       partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, userRepo)
+      skillsServiceAlg = service.skill.SkillsService.impl(skillsRepo, userRepo)
 
       modules = Modules[F](
         tokensBuilder,
@@ -63,6 +65,7 @@ object ModulesBuilder:
         userServiceAlg,
         projectServiceAlg,
         partnerServiceAlg,
+        skillsServiceAlg,
         securityCookiesProvider,
         oauthSessionRepo,
         userRepo,

@@ -1,12 +1,17 @@
 package ru.tpu.project.core.service.project
 
 import cats.data.EitherT
-import cats.effect.{Clock, Sync}
+import cats.effect.Clock
+import cats.effect.Sync
 import cats.implicits.toBifunctorOps
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
-import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
-import ru.tpu.project.core.domain.project.{ProjectId, ProjectStatus}
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 
@@ -15,9 +20,10 @@ trait ProjectService[F[_]]:
   def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse]
 
 object ProjectService:
-  def impl[F[_]: Sync](projectRepo: ProjectRepository[F],
-                       userRepo: UserRepository[F]
-                      ): ProjectService[F] =
+  def impl[F[_]: Sync](
+    projectRepo: ProjectRepository[F],
+    userRepo: UserRepository[F]
+  ): ProjectService[F] =
     new ProjectService[F]:
       override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectResponse] =
         for {

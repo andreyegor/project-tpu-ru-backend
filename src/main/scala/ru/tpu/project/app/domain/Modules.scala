@@ -1,7 +1,7 @@
 package ru.tpu.project.app.domain
 
-import ru.tpu.project._
-import ru.tpu.project.core._
+import ru.tpu.project.*
+import ru.tpu.project.core.*
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
 
@@ -11,6 +11,7 @@ final case class Modules[F[_]](
   userService: service.user.UserService[F],
   projectService: service.project.ProjectService[F],
   partnerService: service.partner.PartnerService[F],
+  skillsService: service.skill.SkillsService[F],
   securityCookiesProvider: algebra.http.SecurityCookiesProvider,
   oauthSessionRepo: algebra.repository.oauthSession.OauthSessionRepository[F],
   userRepo: algebra.repository.UserRepository[F],

@@ -1,18 +1,32 @@
 package ru.tpu.project.core.service.project
 
-import io.circe.derivation.{Configuration, ConfiguredDecoder, ConfiguredEncoder}
 import cats.syntax.all.*
-import io.circe.{Decoder, Encoder}
-import sttp.tapir.generic.auto.*
-import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.partner.ProjectPartnerId
-import ru.tpu.project.core.domain.project.role.ProjectRole
-import ru.tpu.project.core.domain.project.{CasePrdMeta, CaseProject, Project, ProjectCheckpoint, ProjectId, ProjectMeta, ProjectStatus, RealPrdMeta, RealProject, StudyPrdMeta, StudyProject}
-import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.derivation.Configuration
+import io.circe.derivation.ConfiguredDecoder
+import io.circe.derivation.ConfiguredEncoder
 import sttp.tapir.Schema
+import sttp.tapir.generic.auto.*
 
 import java.time.Instant
+
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.partner.ProjectPartnerId
+import ru.tpu.project.core.domain.project.CasePrdMeta
+import ru.tpu.project.core.domain.project.CaseProject
+import ru.tpu.project.core.domain.project.Project
+import ru.tpu.project.core.domain.project.ProjectCheckpoint
+import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.ProjectMeta
+import ru.tpu.project.core.domain.project.ProjectStatus
+import ru.tpu.project.core.domain.project.RealPrdMeta
+import ru.tpu.project.core.domain.project.RealProject
+import ru.tpu.project.core.domain.project.StudyPrdMeta
+import ru.tpu.project.core.domain.project.StudyProject
+import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.user.UserId
 
 given Configuration = Configuration.default.withDiscriminator("type")
 
@@ -32,6 +46,7 @@ sealed trait CreateProjectRequest derives ConfiguredDecoder, ConfiguredEncoder:
         placesCount = payload.placesCount,
         minPlacesCount = payload.minPlacesCount,
         places = Set.empty,
+        skills = payload.skills,
         meta = payload.meta
       )
     }.map(_.toSet)
@@ -47,7 +62,6 @@ sealed trait CreateProjectRequest derives ConfiguredDecoder, ConfiguredEncoder:
     validRoles: Set[ProjectRole],
     now: Instant
   ): Project
-
 
 object CreateProjectRequest:
   given Configuration = Configuration.default.withDiscriminator("type")

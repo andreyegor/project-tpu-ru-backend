@@ -1,5 +1,6 @@
 package ru.tpu.project.core.domain.common.strings
 
+import doobie.util.meta.Meta
 import io.circe.Decoder
 import io.circe.Encoder
 import sttp.tapir.Schema
@@ -89,3 +90,6 @@ object SafeString:
     }
 
   given [Min <: Int, Max <: Int]: Schema[SafeString[Min, Max]] = Schema.string
+
+  inline given [Min <: Int & Singleton, Max <: Int & Singleton]: Meta[SafeString[Min, Max]] =
+    Meta[String].imap(trust[Min, Max])(_.value)

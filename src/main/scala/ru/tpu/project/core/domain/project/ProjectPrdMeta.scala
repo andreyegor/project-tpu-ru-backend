@@ -1,10 +1,13 @@
 package ru.tpu.project.core.domain.project
 
-import io.circe.{Decoder, Encoder}
-import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
+import sttp.tapir.Schema
+
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
-import sttp.tapir.Schema
 
 trait ProjectPrdMeta
 
@@ -17,7 +20,7 @@ case class StudyPrdMeta(
 object StudyPrdMeta:
   given Encoder[StudyPrdMeta] = deriveEncoder
   given Decoder[StudyPrdMeta] = deriveDecoder
-  given Schema[StudyPrdMeta]  = Schema.derived
+  given Schema[StudyPrdMeta] = Schema.derived
 
 case class CasePrdMeta(
   problem: SafeString[1, 800],
@@ -30,7 +33,7 @@ case class CasePrdMeta(
 object CasePrdMeta:
   given Encoder[CasePrdMeta] = deriveEncoder
   given Decoder[CasePrdMeta] = deriveDecoder
-  given Schema[CasePrdMeta]  = Schema.derived
+  given Schema[CasePrdMeta] = Schema.derived
 
 case class RealPrdMeta(
   productVision: SafeString[1, 1100],
@@ -44,6 +47,6 @@ case class RealPrdMeta(
 object RealPrdMeta:
   given Encoder[RealPrdMeta] = deriveEncoder
   given Decoder[RealPrdMeta] = deriveDecoder
-  given Schema[RealPrdMeta]  = Schema.derived
+  given Schema[RealPrdMeta] = Schema.derived
 
 given Encoder[ProjectMeta] = deriveEncoder

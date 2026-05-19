@@ -1,6 +1,6 @@
 package ru.tpu.project.core.domain.user.roles.student
 
-import doobie.postgres.implicits._
+import doobie.postgres.implicits.*
 import doobie.util.meta.Meta
 import io.circe.Decoder
 import io.circe.Encoder

@@ -4,14 +4,19 @@ import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
 import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.strings.SafeString
-import ru.tpu.project.core.domain.error.{RepositoryError, ValidationError}
-import ru.tpu.project.core.domain.partner.{ProjectPartner, ProjectPartnerId}
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.partner.ProjectPartner
+import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.{Role, RoleObject, UserCapability}
+import ru.tpu.project.core.domain.user.roles.Role
+import ru.tpu.project.core.domain.user.roles.RoleObject
+import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 class PartnerServiceSpec extends CatsEffectSuite, Stubs:
@@ -98,12 +103,11 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
         assertEquals(response.profilePicture, None)
       case Left(err) => fail(s"Expected Right, but got Left: $err")
 
-  test("getPartner should fail with PARTNER_NOT_FOUND if partner does not exist") {
+  test("getPartner should fail with PARTNER_NOT_FOUND if partner does not exist"):
     val mockPartnerRepo = new PartnerRepository[IO]:
       override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] = ???
 
       override def find(id: NanoId[16]): EitherT[IO, RepositoryError, Option[ProjectPartner]] = EitherT.pure(None)
-
 
     val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
     val fakeId = ProjectPartnerId(NanoId.unsafe("0000000000000000"), None)
@@ -112,4 +116,3 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
     result match
       case Left(RepositoryError.NotFound(code, _)) => assertEquals(code, "PARTNER_NOT_FOUND")
       case _ => fail("Expected PARTNER_NOT_FOUND")
-  }

@@ -1,7 +1,9 @@
 package ru.tpu.project.core.domain.project
 
-import io.circe.{Decoder, Encoder}
-import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
 case class ProjectCheckpoint(value: String) //TODO

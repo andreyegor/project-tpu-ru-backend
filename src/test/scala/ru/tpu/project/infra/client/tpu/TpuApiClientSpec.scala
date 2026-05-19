@@ -3,9 +3,9 @@ package ru.tpu.project.infra.client.tpu
 import cats.effect.IO
 import cats.effect.kernel.Resource
 import munit.CatsEffectSuite
-import org.http4s._
+import org.http4s.*
 import org.http4s.client.Client
-import org.http4s.implicits._
+import org.http4s.implicits.*
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 

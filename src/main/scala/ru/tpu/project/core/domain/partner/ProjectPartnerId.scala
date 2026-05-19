@@ -1,9 +1,12 @@
 package ru.tpu.project.core.domain.partner
 
-import io.circe.{Decoder, Encoder}
-import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
-import ru.tpu.project.core.domain.common.id.NanoId
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.common.id.NanoId
 
 case class ProjectPartnerId(value: NanoId[16], verbose: Option[String])
 object ProjectPartnerId:

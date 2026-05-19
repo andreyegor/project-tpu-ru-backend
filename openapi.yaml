@@ -273,6 +273,213 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /skills:
+    get:
+      tags:
+      - skills
+      operationId: getSkills
+      parameters:
+      - name: query
+        in: query
+        description: Поисковый запрос
+        required: false
+        schema:
+          default: ''
+          type: string
+      - name: offset
+        in: query
+        description: Смещение
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит результатов
+        required: false
+        schema:
+          default: 10
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Skill'
+        '400':
+          description: Ошибка валидации параметров поиска.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_INPUT
+                msg: Invalid input parameters
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - skills
+      operationId: postSkills
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания скилла
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSkillPayload'
+        required: true
+      responses:
+        '200':
+          description: Созданный скилл
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '400':
+          description: Ошибка валидации данных скилла.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_INPUT
+                msg: Invalid input parameters
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /skills/{skillId}:
+    get:
+      tags:
+      - skills
+      operationId: getSkillsSkillid
+      parameters:
+      - name: skillId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '422':
+          description: Скилл не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SKILL_NOT_FOUND
+                msg: Skill not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    put:
+      tags:
+      - skills
+      operationId: putSkillsSkillid
+      parameters:
+      - name: skillId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для обновления скилла
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSkillPayload'
+        required: true
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации данных скилла.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_INPUT
+                msg: Invalid input parameters
+        '404':
+          description: Скилл для обновления не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SKILL_NOT_FOUND
+                msg: Skill not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - skills
+      operationId: deleteSkillsSkillid
+      parameters:
+      - name: skillId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: ''
+        '422':
+          description: Скилл для удаления не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SKILL_NOT_FOUND
+                msg: Skill not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /auth/status:
     get:
       tags:
@@ -788,6 +995,19 @@ components:
           format: int32
         meta:
           $ref: '#/components/schemas/ProjectRoleMeta'
+        skills:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Skill'
+    CreateSkillPayload:
+      title: CreateSkillPayload
+      type: object
+      required:
+      - skillName
+      properties:
+        skillName:
+          type: string
     CuratorUseCase:
       title: CuratorUseCase
       type: object
@@ -887,6 +1107,11 @@ components:
           items:
             type: integer
             format: int32
+        skills:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Skill'
         meta:
           $ref: '#/components/schemas/ProjectRoleMeta'
     ProjectRoleMeta:
@@ -1008,6 +1233,20 @@ components:
     RoopUseCase:
       title: RoopUseCase
       type: object
+    Skill:
+      title: Skill
+      type: object
+      required:
+      - skillId
+      - skillName
+      properties:
+        skillId:
+          description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        skillName:
+          type: string
     StudentMeta:
       title: StudentMeta
       type: object
@@ -1118,6 +1357,20 @@ components:
         skills:
           type: string
         experience:
+          type: string
+    UpdateSkillPayload:
+      title: UpdateSkillPayload
+      type: object
+      required:
+      - skillId
+      - skillName
+      properties:
+        skillId:
+          description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        skillName:
           type: string
     UserIDResp:
       title: UserIDResp

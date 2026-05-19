@@ -92,3 +92,9 @@ CREATE TABLE project_role_places
     user_id INT         NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
     PRIMARY KEY (role_id, user_id)
 );
+CREATE TABLE project_role_skills
+(
+    role_id   VARCHAR(16) NOT NULL REFERENCES project_roles (role_id) ON DELETE CASCADE,
+    skill_id  VARCHAR(16) NOT NULL REFERENCES skills (skill_id) ON DELETE CASCADE,
+    PRIMARY KEY (role_id, skill_id)
+);

@@ -10,10 +10,14 @@ import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.project.{CreateProjectRequest, ProjectResponse, ProjectService}
-import ru.tpu.project.http.common.TapirCommon.{appErrorToTapir, serverInterpreter}
+import ru.tpu.project.core.service.project.CreateProjectRequest
+import ru.tpu.project.core.service.project.ProjectResponse
+import ru.tpu.project.core.service.project.ProjectService
+import ru.tpu.project.http.common.TapirCommon.appErrorToTapir
+import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
-import ru.tpu.project.http.routes.project.ProjectErrors.{createProjectErrorOutput, getProjectErrorOutput}
+import ru.tpu.project.http.routes.project.ProjectErrors.createProjectErrorOutput
+import ru.tpu.project.http.routes.project.ProjectErrors.getProjectErrorOutput
 
 object ProjectRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
@@ -37,7 +41,10 @@ object ProjectRoutes:
   def authedEndpoints: List[AnyEndpoint] =
     List(createProjectEndpoint).map(_.tag("project"))
 
-  def public[F[_]: Async](projectService: ProjectService[F]): HttpRoutes[F] =
+  def routes[F[_]: Async](
+    projectService: ProjectService[F],
+    tokensBuilder: TokensBuilder[F]
+  ): HttpRoutes[F] =
     val getProjectsServer = getProjectEndpoint.serverLogic { projectIdStr =>
       val projectId = ProjectId.unsafe(projectIdStr)
       projectService
@@ -45,12 +52,6 @@ object ProjectRoutes:
         .value
         .map(_.leftMap(appErrorToTapir))
     }
-    serverInterpreter[F].toRoutes(List(getProjectsServer))
-
-  def authed[F[_]: Async](
-                           projectService: ProjectService[F],
-                           tokensBuilder: TokensBuilder[F]
-                         ): HttpRoutes[F] =
 
     val postProjectServer = createProjectEndpoint
       .securityIn(accessCookieInput)
@@ -62,4 +63,4 @@ object ProjectRoutes:
           .map(_.leftMap(appErrorToTapir))
       }
 
-    serverInterpreter[F].toRoutes(List(postProjectServer))
+    serverInterpreter[F].toRoutes(List(getProjectsServer, postProjectServer))

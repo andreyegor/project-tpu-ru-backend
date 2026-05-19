@@ -6,6 +6,7 @@ CREATE TABLE oauth_sessions(
     expires_at TIMESTAMP NOT NULL,
     is_revoked BOOLEAN NOT NULL DEFAULT FALSE
 );
+CREATE EXTENSION IF NOT EXISTS pg_cron;
 SELECT cron.schedule(
     'cleanup_oauth_sessions',
     '0 3 * * *',

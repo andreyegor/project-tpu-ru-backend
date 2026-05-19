@@ -3,12 +3,15 @@ package ru.tpu.project.infra.repository
 import cats.data.EitherT
 import cats.effect.Async
 import doobie.Transactor
-import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
-import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.partner.{ProjectPartner, ProjectPartnerId}
 import doobie.implicits.*
-import ru.tpu.project.core.domain.common.strings.{Link, SafeString}
+
+import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
 import ru.tpu.project.core.domain.common.id.NanoId
+import ru.tpu.project.core.domain.common.strings.Link
+import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.partner.ProjectPartner
+import ru.tpu.project.core.domain.partner.ProjectPartnerId
 
 object PartnerDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): PartnerRepository[F] =
@@ -34,7 +37,7 @@ object PartnerDoobie:
 
         runDoobie(query)
 
-      override def create(p: ProjectPartner): EitherT[F, RepositoryError, ProjectPartner] = {
+      override def create(p: ProjectPartner): EitherT[F, RepositoryError, ProjectPartner] =
         val query = sql"""
           INSERT INTO project_partners (partner_id, name, profile_picture_link)
           VALUES (${p.projectPartnerId.value}, ${p.name.value}, ${p.profilePicture.map(_.value)})
@@ -43,4 +46,3 @@ object PartnerDoobie:
               profile_picture_link = EXCLUDED.profile_picture_link
         """.update.run
         runDoobie(query).map(_ => p)
-      }

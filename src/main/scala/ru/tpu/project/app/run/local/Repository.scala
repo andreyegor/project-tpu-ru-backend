@@ -3,7 +3,7 @@ package ru.tpu.project.app.run.local
 import cats.effect.Async
 import cats.effect.Resource
 import cats.effect.Sync
-import cats.syntax.all._
+import cats.syntax.all.*
 import doobie.hikari.HikariTransactor
 import doobie.util.ExecutionContexts
 import org.flywaydb.core.Flyway

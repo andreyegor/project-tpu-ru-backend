@@ -3,7 +3,7 @@ package ru.tpu.project.core.service.auth
 import cats.data.EitherT
 import cats.effect.Clock
 import cats.effect.Sync
-import cats.syntax.all._
+import cats.syntax.all.*
 
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
@@ -14,10 +14,10 @@ import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepositor
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.SecurityError.NotValid
-import ru.tpu.project.core.domain.session._
-import ru.tpu.project.core.domain.uniapi.oauth._
+import ru.tpu.project.core.domain.session.*
+import ru.tpu.project.core.domain.uniapi.oauth.*
 import ru.tpu.project.core.domain.user.roles.default.Default
-import ru.tpu.project.core.domain.user.roles.student._
+import ru.tpu.project.core.domain.user.roles.student.*
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 trait AuthService[F[_]]:
