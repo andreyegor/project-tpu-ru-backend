@@ -282,21 +282,24 @@ paths:
       - name: query
         in: query
         description: Поисковый запрос
-        required: true
+        required: false
         schema:
+          default: ''
           type: string
       - name: offset
         in: query
         description: Смещение
-        required: true
+        required: false
         schema:
+          default: 0
           type: integer
           format: int32
       - name: limit
         in: query
         description: Лимит результатов
-        required: true
+        required: false
         schema:
+          default: 10
           type: integer
           format: int32
       responses:
@@ -380,7 +383,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Skill'
-        '404':
+        '422':
           description: Скилл не найден.
           content:
             application/json:
@@ -462,7 +465,7 @@ paths:
       responses:
         '204':
           description: ''
-        '404':
+        '422':
           description: Скилл для удаления не найден.
           content:
             application/json:
