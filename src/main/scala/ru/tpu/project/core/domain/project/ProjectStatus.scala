@@ -1,17 +1,15 @@
 package ru.tpu.project.core.domain.project
 
-import io.circe.{Decoder, Encoder}
-import sttp.tapir.Schema
-
+import io.circe.Decoder
+import io.circe.Encoder
 import scala.util.Try
-
+import sttp.tapir.Schema
 
 enum ProjectStatus:
   case Pending
   case Active
   case Completed
   case Archived
-
 
 object ProjectStatus:
   given Encoder[ProjectStatus] = Encoder.encodeString.contramap(_.toString)

@@ -2,11 +2,13 @@ package ru.tpu.project.infra.repository
 
 import cats.data.EitherT
 import cats.effect.Async
-import doobie._
-import doobie.implicits._
+import doobie.*
+import doobie.implicits.*
+
 import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.skill.{Skill, SkillId}
+import ru.tpu.project.core.domain.skill.Skill
+import ru.tpu.project.core.domain.skill.SkillId
 
 object SkillsDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): SkillsRepository[F] =

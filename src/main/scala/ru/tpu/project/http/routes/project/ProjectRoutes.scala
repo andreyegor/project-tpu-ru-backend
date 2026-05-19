@@ -10,10 +10,14 @@ import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.project.{CreateProjectRequest, ProjectResponse, ProjectService}
-import ru.tpu.project.http.common.TapirCommon.{appErrorToTapir, serverInterpreter}
+import ru.tpu.project.core.service.project.CreateProjectRequest
+import ru.tpu.project.core.service.project.ProjectResponse
+import ru.tpu.project.core.service.project.ProjectService
+import ru.tpu.project.http.common.TapirCommon.appErrorToTapir
+import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
-import ru.tpu.project.http.routes.project.ProjectErrors.{createProjectErrorOutput, getProjectErrorOutput}
+import ru.tpu.project.http.routes.project.ProjectErrors.createProjectErrorOutput
+import ru.tpu.project.http.routes.project.ProjectErrors.getProjectErrorOutput
 
 object ProjectRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")

@@ -1,6 +1,6 @@
 package ru.tpu.project.core.domain.uniapi.oauth
 
-import doobie.postgres.implicits._
+import doobie.postgres.implicits.*
 import doobie.util.Get
 import doobie.util.Put
 

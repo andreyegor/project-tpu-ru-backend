@@ -1,11 +1,11 @@
 package ru.tpu.project.http.routes.auth
 
 import sttp.model.StatusCode
-import sttp.tapir._
-import sttp.tapir.json.circe._
+import sttp.tapir.*
+import sttp.tapir.json.circe.*
 
 import ru.tpu.project.core.domain.error.ErrorPayload
-import ru.tpu.project.http.openapi.OpenApiCommon._
+import ru.tpu.project.http.openapi.OpenApiCommon.*
 
 object AuthErrors:
   private val authorizationFailedExample = ErrorPayload(

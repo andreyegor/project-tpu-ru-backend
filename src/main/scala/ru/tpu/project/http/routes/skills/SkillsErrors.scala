@@ -1,10 +1,15 @@
 package ru.tpu.project.http.routes.skills
 
+import sttp.model.StatusCode
+import sttp.tapir.EndpointOutput
+import sttp.tapir.json.circe.jsonBody
+import sttp.tapir.oneOf
+import sttp.tapir.oneOfDefaultVariant
+import sttp.tapir.oneOfVariantValueMatcher
+import sttp.tapir.statusCode
+
 import ru.tpu.project.core.domain.error.ErrorPayload
 import ru.tpu.project.http.openapi.OpenApiCommon.fixedStatusError
-import sttp.model.StatusCode
-import sttp.tapir.json.circe.jsonBody
-import sttp.tapir.{EndpointOutput, oneOf, oneOfDefaultVariant, oneOfVariantValueMatcher, statusCode}
 
 object SkillsErrors:
 

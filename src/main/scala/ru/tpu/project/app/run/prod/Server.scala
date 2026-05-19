@@ -2,8 +2,8 @@ package ru.tpu.project.app.run.prod
 
 import cats.effect.Async
 import cats.effect.Resource
-import cats.syntax.all._
-import com.comcast.ip4s._
+import cats.syntax.all.*
+import com.comcast.ip4s.*
 import fs2.Stream
 import fs2.io.net.Network
 import org.http4s.Uri
@@ -12,9 +12,9 @@ import org.http4s.ember.server.EmberServerBuilder
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 import scala.annotation.unused
-import scala.concurrent.duration._
+import scala.concurrent.duration.*
 
-import ru.tpu.project._
+import ru.tpu.project.*
 import ru.tpu.project.core.job.UpdateUserDataJob
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
 

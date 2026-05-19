@@ -1,15 +1,15 @@
 package ru.tpu.project.http.routes.user
 
 import cats.effect.Async
-import cats.syntax.all._
+import cats.syntax.all.*
 import io.circe.Decoder
-import io.circe.generic.auto._
-import org.http4s._
+import io.circe.generic.auto.*
+import org.http4s.*
 import sttp.model.StatusCode
+import sttp.tapir.*
 import sttp.tapir.AnyEndpoint
-import sttp.tapir._
-import sttp.tapir.generic.auto._
-import sttp.tapir.json.circe._
+import sttp.tapir.generic.auto.*
+import sttp.tapir.json.circe.*
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.error.ValidationError
@@ -17,11 +17,11 @@ import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.service.user.RoleResponceUpdate
-import ru.tpu.project.core.service.user.RoleResponceUpdate._
+import ru.tpu.project.core.service.user.RoleResponceUpdate.*
 import ru.tpu.project.core.service.user.UpdateProfileMetaRequest
 import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService
-import ru.tpu.project.http.common.TapirCommon._
+import ru.tpu.project.http.common.TapirCommon.*
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 
 import UserErrors.assignRoleAuthedErrorOutput

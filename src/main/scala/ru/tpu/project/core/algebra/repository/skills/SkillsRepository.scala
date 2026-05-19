@@ -1,9 +1,10 @@
 package ru.tpu.project.core.algebra.repository.skills
 
 import cats.data.EitherT
+
+import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
-import ru.tpu.project.core.domain.error.RepositoryError
 
 trait SkillsRepository[F[_]]:
   def create(skill: Skill): EitherT[F, RepositoryError, Int]

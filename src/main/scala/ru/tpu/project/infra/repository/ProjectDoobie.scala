@@ -2,43 +2,45 @@ package ru.tpu.project.infra.repository
 
 import cats.data.EitherT
 import cats.effect.Async
+import cats.syntax.all.*
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
-import cats.syntax.all.*
-import ru.tpu.project.core.domain.project.role.{ProjectRoleId, ProjectRoleMeta}
+
+import java.time.Instant
+
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
-import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
-
-import java.time.Instant
+import ru.tpu.project.core.domain.user.UserId
 
 object ProjectDoobie:
-    def impl[F[_] : Async](xa: Transactor[F]): ProjectRepository[F] =
-      val runDoobie = RunDoobie.impl[F](xa)
+  def impl[F[_]: Async](xa: Transactor[F]): ProjectRepository[F] =
+    val runDoobie = RunDoobie.impl[F](xa)
 
-      new ProjectRepository[F]:
+    new ProjectRepository[F]:
 
-        override def create(p: Project): EitherT[F, RepositoryError, Project] =
-          val (realPartnerId: Option[String], userPartnerId: Option[Int]) = p.partner match
+      override def create(p: Project): EitherT[F, RepositoryError, Project] =
+        val (realPartnerId: Option[String], userPartnerId: Option[Int]) = p.partner match
 
-            case partner: ProjectPartnerId =>
-              (Some(partner.value.asInstanceOf[String]), None)
+          case partner: ProjectPartnerId =>
+            (Some(partner.value.asInstanceOf[String]), None)
 
-          val (projectType, insertDetails) = p match
-            case s: StudyProject =>
-              val mvpArray = s.prdMeta.mvp.value.map(_.value)
+        val (projectType, insertDetails) = p match
+          case s: StudyProject =>
+            val mvpArray = s.prdMeta.mvp.value.map(_.value)
 
-              val query =
-                sql"""
+            val query =
+              sql"""
                         INSERT INTO study_project_details (project_id, title, description, problem, goal, mvp)
                         VALUES (
                           ${p.id.value}, ${p.meta.title.value}, ${p.meta.description.value},
@@ -46,14 +48,14 @@ object ProjectDoobie:
                         )
                       """.update.run
 
-              ("Study", query)
+            ("Study", query)
 
-            case c: CaseProject =>
-              val reqArray = c.prdMeta.requirements.value.map(_.value)
-              val mvpArray = c.prdMeta.mvp.value.map(_.value)
+          case c: CaseProject =>
+            val reqArray = c.prdMeta.requirements.value.map(_.value)
+            val mvpArray = c.prdMeta.mvp.value.map(_.value)
 
-              val query =
-                sql"""
+            val query =
+              sql"""
                         INSERT INTO case_project_details (project_id, title, description, problem, context, audience, requirements, mvp)
                         VALUES (
                           ${p.id.value}, ${p.meta.title.value}, ${p.meta.description.value},
@@ -62,14 +64,14 @@ object ProjectDoobie:
                         )
                       """.update.run
 
-              ("Case", query)
+            ("Case", query)
 
-            case r: RealProject =>
-              val reqArray = r.prdMeta.requirements.value.map(_.value)
-              val metricsArray = r.prdMeta.metrics.value.map(_.value)
+          case r: RealProject =>
+            val reqArray = r.prdMeta.requirements.value.map(_.value)
+            val metricsArray = r.prdMeta.metrics.value.map(_.value)
 
-              val query =
-                sql"""
+            val query =
+              sql"""
                         INSERT INTO real_project_details (project_id, title, description, product_vision, project_goal, business_goal, audience, requirements, metrics)
                         VALUES (
                           ${p.id.value}, ${p.meta.title.value}, ${p.meta.description.value},
@@ -78,12 +80,12 @@ object ProjectDoobie:
                         )
                       """.update.run
 
-              ("Real", query)
+            ("Real", query)
 
-          val transaction: ConnectionIO[Unit] = for {
+        val transaction: ConnectionIO[Unit] = for {
 
-            _ <-
-              sql"""
+          _ <-
+            sql"""
                       INSERT INTO projects (
                         project_id, type_id, owner_id, real_partner_id, user_partner_id,
                         status_id, checkpoint_id, created_at, edited_at, approved_at
@@ -101,11 +103,11 @@ object ProjectDoobie:
                       )
                     """.update.run
 
-            _ <- insertDetails
+          _ <- insertDetails
 
-            _ <- p.roles.toList.traverse { role =>
-              for {
-                _ <- sql"""
+          _ <- p.roles.toList.traverse { role =>
+            for {
+              _ <- sql"""
                         INSERT INTO project_roles (
                           role_id, project_id, places_count, min_places_count, meta_name, meta_description
                         ) VALUES (
@@ -113,25 +115,25 @@ object ProjectDoobie:
                           ${role.minPlacesCount}, ${role.meta.name.value}, ${role.meta.description.value}
                         )
                       """.update.run
-                
-                _ <- role.skills.toList.traverse { skill =>
-                  sql"""
+
+              _ <- role.skills.toList.traverse { skill =>
+                sql"""
                     INSERT INTO project_role_skills (role_id, skill_id)
                     VALUES (${role.roleId}, ${skill.skillId.value})
                     ON CONFLICT (role_id, skill_id) DO NOTHING
                   """.update.run
-                }
-              } yield ()
-            }
+              }
+            } yield ()
+          }
 
-          } yield ()
+        } yield ()
 
-          runDoobie(transaction).map(_ => p)
+        runDoobie(transaction).map(_ => p)
 
-        override def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]] = {
+      override def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]] =
 
-          val query: ConnectionIO[Option[Project]] = for {
-            baseOpt <- sql"""
+        val query: ConnectionIO[Option[Project]] = for {
+          baseOpt <- sql"""
                       SELECT p.owner_id, p.real_partner_id, p.user_partner_id,
                              (SELECT type_name FROM project_types_catalog WHERE type_id = p.type_id),
                              (SELECT status_name FROM project_statuses_catalog WHERE status_id = p.status_id),
@@ -139,38 +141,45 @@ object ProjectDoobie:
                       FROM projects p
                       WHERE p.project_id = ${id.value}
                     """.query[(
-              Int, Option[String], Option[Int], String, String, String,
-                Instant, Option[Instant], Option[Instant]
-              )].option
+            Int,
+            Option[String],
+            Option[Int],
+            String,
+            String,
+            String,
+            Instant,
+            Option[Instant],
+            Option[Instant]
+          )].option
 
-            project <- baseOpt match
-              case None =>
-                Option.empty[Project].pure[ConnectionIO]
+          project <- baseOpt match
+            case None =>
+              Option.empty[Project].pure[ConnectionIO]
 
-              case Some((oId, realPartId, userPartId, typeName, statusName, checkId, createdAt, editedAt, approvedAt)) =>
+            case Some((oId, realPartId, userPartId, typeName, statusName, checkId, createdAt, editedAt, approvedAt)) =>
 
-                val partnerEither: Either[Throwable, ProjectPartnerId] =
-                  (realPartId, userPartId) match
-                    case (Some(rId), _) => Right(ProjectPartnerId(NanoId.unsafe(rId), None))
-                    case _ => Left(new IllegalStateException(s"Project ${id.value} has no partner!"))
+              val partnerEither: Either[Throwable, ProjectPartnerId] =
+                (realPartId, userPartId) match
+                  case (Some(rId), _) => Right(ProjectPartnerId(NanoId.unsafe(rId), None))
+                  case _ => Left(new IllegalStateException(s"Project ${id.value} has no partner!"))
 
-                for {
-                  partner <- partnerEither.liftTo[ConnectionIO]
+              for {
+                partner <- partnerEither.liftTo[ConnectionIO]
 
-                  roleRows <- sql"""
+                roleRows <- sql"""
                             SELECT role_id, places_count, min_places_count, meta_name, meta_description
                             FROM project_roles
                             WHERE project_id = ${id.value}
                           """.query[(String, Int, Int, String, String)].to[List]
 
-                  placesRows <- sql"""
+                placesRows <- sql"""
                             SELECT p.role_id, p.user_id
                             FROM project_role_places p
                             JOIN project_roles r ON p.role_id = r.role_id
                             WHERE r.project_id = ${id.value}
                           """.query[(String, Int)].to[List]
 
-                  skillsRows <- sql"""
+                skillsRows <- sql"""
                             SELECT prs.role_id, s.skill_id, s.skill_name
                             FROM project_role_skills prs
                             JOIN project_roles pr ON prs.role_id = pr.role_id
@@ -178,93 +187,92 @@ object ProjectDoobie:
                             WHERE pr.project_id = ${id.value}
                           """.query[(String, String, String)].to[List]
 
-                  placesByRole: Map[String, List[Int]] = placesRows.groupMap(_._1)(_._2)
-                  
-                  skillsByRole: Map[String, List[(String, String)]] = skillsRows.groupMap(_._1)(t => (t._2, t._3))
+                placesByRole: Map[String, List[Int]] = placesRows.groupMap(_._1)(_._2)
 
-                  rolesEither = roleRows.traverse { case (rId, pCount, mpCount, mName, mDesc) =>
-                    val userIds = placesByRole.getOrElse(rId, List.empty)
-                    val skillData = skillsByRole.getOrElse(rId, List.empty)
-                    val skills = skillData.map { case (skillId, skillName) =>
-                      Skill(
-                        skillId = SkillId.unsafe(skillId),
-                        skillName = SafeString.trust(skillName)
-                      )
-                    }.toSet
+                skillsByRole: Map[String, List[(String, String)]] = skillsRows.groupMap(_._1)(t => (t._2, t._3))
 
-                    ProjectRole.create(
-                      ProjectRoleId.unsafe(rId), pCount, mpCount,
-                      userIds.map(UserId.apply).toSet,
-                      skills,
-                      ProjectRoleMeta(SafeString.trust(mName), SafeString.trust(mDesc))
+                rolesEither = roleRows.traverse { case (rId, pCount, mpCount, mName, mDesc) =>
+                  val userIds = placesByRole.getOrElse(rId, List.empty)
+                  val skillData = skillsByRole.getOrElse(rId, List.empty)
+                  val skills = skillData.map { case (skillId, skillName) =>
+                    Skill(
+                      skillId = SkillId.unsafe(skillId),
+                      skillName = SafeString.trust(skillName)
                     )
-                  }
+                  }.toSet
 
-                  roles <- rolesEither.leftMap(err => new IllegalStateException(s"Invalid role in DB: $err")).liftTo[ConnectionIO]
+                  ProjectRole.create(
+                    ProjectRoleId.unsafe(rId), pCount, mpCount,
+                    userIds.map(UserId.apply).toSet,
+                    skills,
+                    ProjectRoleMeta(SafeString.trust(mName), SafeString.trust(mDesc))
+                  )
+                }
 
-                  proj <- typeName match
-                    case "Study" =>
-                      sql"""
+                roles <- rolesEither.leftMap(err => new IllegalStateException(s"Invalid role in DB: $err")).liftTo[ConnectionIO]
+
+                proj <- typeName match
+                  case "Study" =>
+                    sql"""
                                 SELECT title, description, problem, goal, mvp
                                 FROM study_project_details
                                 WHERE project_id = ${id.value}
                               """.query[(String, String, String, String, List[String])]
-                        .unique
-                        .map { case (title, desc, prob, goal, mvpArr) =>
-                          val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
-                          val prdMeta = StudyPrdMeta(
-                            SafeString.trust(prob), SafeString.trust(goal),
-                            LimitedList.trust(mvpArr.map(SafeString.trust))
-                          )
-                          Some(StudyProject(id, UserId(oId), partner,
-                            ProjectStatus.valueOf(statusName), ProjectCheckpoint.unsafe(checkId),
-                            roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
-                        }
+                      .unique
+                      .map { case (title, desc, prob, goal, mvpArr) =>
+                        val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
+                        val prdMeta = StudyPrdMeta(
+                          SafeString.trust(prob), SafeString.trust(goal),
+                          LimitedList.trust(mvpArr.map(SafeString.trust))
+                        )
+                        Some(StudyProject(id, UserId(oId), partner,
+                          ProjectStatus.valueOf(statusName), ProjectCheckpoint.unsafe(checkId),
+                          roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
+                      }
 
-                    case "Case" =>
-                      sql"""
+                  case "Case" =>
+                    sql"""
                                 SELECT title, description, problem, context, audience, requirements, mvp
                                 FROM case_project_details
                                 WHERE project_id = ${id.value}
                               """.query[(String, String, String, String, String, List[String], List[String])]
-                        .unique
-                        .map { case (title, desc, prob, ctx, aud, reqs, mvpArr) =>
-                          val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
-                          val prdMeta = CasePrdMeta(
-                            SafeString.trust(prob), SafeString.trust(ctx), SafeString.trust(aud),
-                            LimitedList.trust(reqs.map(SafeString.trust)),
-                            LimitedList.trust(mvpArr.map(SafeString.trust))
-                          )
-                          Some(CaseProject(id, UserId(oId), partner,
-                            ProjectStatus.valueOf(statusName), ProjectCheckpoint.unsafe(checkId),
-                            roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
-                        }
+                      .unique
+                      .map { case (title, desc, prob, ctx, aud, reqs, mvpArr) =>
+                        val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
+                        val prdMeta = CasePrdMeta(
+                          SafeString.trust(prob), SafeString.trust(ctx), SafeString.trust(aud),
+                          LimitedList.trust(reqs.map(SafeString.trust)),
+                          LimitedList.trust(mvpArr.map(SafeString.trust))
+                        )
+                        Some(CaseProject(id, UserId(oId), partner,
+                          ProjectStatus.valueOf(statusName), ProjectCheckpoint.unsafe(checkId),
+                          roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
+                      }
 
-                    case "Real" =>
-                      sql"""
+                  case "Real" =>
+                    sql"""
                                 SELECT title, description, product_vision, project_goal,
                                        business_goal, audience, requirements, metrics
                                 FROM real_project_details
                                 WHERE project_id = ${id.value}
                               """.query[(String, String, String, String, String, String, List[String], List[String])]
-                        .unique
-                        .map { case (title, desc, pv, pg, bg, aud, reqs, metricsArr) =>
-                          val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
-                          val prdMeta = RealPrdMeta(
-                            SafeString.trust(pv), SafeString.trust(pg), SafeString.trust(bg),
-                            LimitedList.trust(metricsArr.map(SafeString.trust)),
-                            SafeString.trust(aud),
-                            LimitedList.trust(reqs.map(SafeString.trust))
-                          )
-                          Some(RealProject(id, UserId(oId), partner,
-                            ProjectStatus.valueOf(statusName), ProjectCheckpoint.unsafe(checkId),
-                            roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
-                        }
+                      .unique
+                      .map { case (title, desc, pv, pg, bg, aud, reqs, metricsArr) =>
+                        val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
+                        val prdMeta = RealPrdMeta(
+                          SafeString.trust(pv), SafeString.trust(pg), SafeString.trust(bg),
+                          LimitedList.trust(metricsArr.map(SafeString.trust)),
+                          SafeString.trust(aud),
+                          LimitedList.trust(reqs.map(SafeString.trust))
+                        )
+                        Some(RealProject(id, UserId(oId), partner,
+                          ProjectStatus.valueOf(statusName), ProjectCheckpoint.unsafe(checkId),
+                          roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
+                      }
 
-                    case unknown =>
-                      doobie.FC.raiseError(new IllegalStateException(s"Unknown project type in DB: $unknown"))
-                } yield proj
-          } yield project
+                  case unknown =>
+                    doobie.FC.raiseError(new IllegalStateException(s"Unknown project type in DB: $unknown"))
+              } yield proj
+        } yield project
 
-          runDoobie(query)
-        }
+        runDoobie(query)

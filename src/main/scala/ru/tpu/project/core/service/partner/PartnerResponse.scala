@@ -1,10 +1,15 @@
 package ru.tpu.project.core.service.partner
 
-import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
-import io.circe.{Decoder, Encoder}
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
-import ru.tpu.project.core.domain.common.strings.{Link, SafeString}
-import ru.tpu.project.core.domain.partner.{ProjectPartner, ProjectPartnerId}
+
+import ru.tpu.project.core.domain.common.strings.Link
+import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.partner.ProjectPartner
+import ru.tpu.project.core.domain.partner.ProjectPartnerId
 
 case class PartnerResponse(
   id: ProjectPartnerId,

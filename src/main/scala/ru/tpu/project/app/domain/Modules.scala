@@ -1,7 +1,7 @@
 package ru.tpu.project.app.domain
 
-import ru.tpu.project._
-import ru.tpu.project.core._
+import ru.tpu.project.*
+import ru.tpu.project.core.*
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
 

@@ -10,6 +10,7 @@ import sttp.tapir.docs.openapi.OpenAPIDocsInterpreter
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
+
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.http.openapi.OpenApiHeader
 import ru.tpu.project.http.routes.auth.AuthRoutes

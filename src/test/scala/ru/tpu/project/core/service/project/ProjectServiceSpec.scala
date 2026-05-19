@@ -4,6 +4,7 @@ import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
@@ -14,7 +15,9 @@ import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.{Role, RoleObject, UserCapability}
+import ru.tpu.project.core.domain.user.roles.Role
+import ru.tpu.project.core.domain.user.roles.RoleObject
+import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 class ProjectServiceSpec extends CatsEffectSuite, Stubs:
@@ -74,7 +77,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
     assert(result.isRight)
 
-  test("getProject should fail with PROJECT_NOT_FOUND if missing") {
+  test("getProject should fail with PROJECT_NOT_FOUND if missing"):
     val mockProjectRepo = new ProjectRepository[IO]:
       override def create(p: Project): EitherT[IO, RepositoryError, Project] = ???
 
@@ -88,4 +91,3 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     result match
       case Left(RepositoryError.NotFound(code, _)) => assertEquals(code, "PROJECT_NOT_FOUND")
       case _ => fail("Expected PROJECT_NOT_FOUND")
-  }

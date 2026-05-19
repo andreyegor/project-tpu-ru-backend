@@ -2,10 +2,10 @@ package ru.tpu.project.core.domain.common.strings
 
 import io.circe.Decoder
 import io.circe.Encoder
-
 import scala.util.matching.Regex
-import ru.tpu.project.core.domain.error.ValidationError
 import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.error.ValidationError
 
 opaque type Link = LimitedString[8, 2047]
 
@@ -47,4 +47,3 @@ object Link:
     }
 
   given Schema[Link] = Schema.string
-

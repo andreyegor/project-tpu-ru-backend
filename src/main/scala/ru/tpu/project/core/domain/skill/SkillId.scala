@@ -1,9 +1,11 @@
 package ru.tpu.project.core.domain.skill
 
-import io.circe.{Decoder, Encoder}
-import ru.tpu.project.core.domain.common.id.NanoId
-import sttp.tapir.Schema
 import doobie.util.meta.Meta
+import io.circe.Decoder
+import io.circe.Encoder
+import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.common.id.NanoId
 
 opaque type SkillId = NanoId[16]
 object SkillId:

@@ -3,7 +3,7 @@ package ru.tpu.project.core.job
 import cats.data.EitherT
 import cats.effect.Async
 import cats.effect.Clock
-import cats.syntax.all._
+import cats.syntax.all.*
 import org.typelevel.log4cats.Logger
 
 import java.time.Instant

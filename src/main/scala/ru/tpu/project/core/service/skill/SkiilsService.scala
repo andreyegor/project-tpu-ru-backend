@@ -2,19 +2,22 @@ package ru.tpu.project.core.service.skill
 
 import cats.data.EitherT
 import cats.effect.Sync
-import cats.implicits._
-import io.circe.{Decoder, Encoder}
-import io.scalaland.chimney.dsl._
+import cats.implicits.*
+import io.circe.Decoder
+import io.circe.Encoder
+import io.scalaland.chimney.dsl.*
+import sttp.tapir.Schema
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
-import ru.tpu.project.core.domain.error.{AppError, ValidationError}
+import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
-import sttp.tapir.Schema
 
 case class CreateSkillPayload(skillName: SafeString[0, 128]) derives Encoder, Decoder:
   def toSkill =

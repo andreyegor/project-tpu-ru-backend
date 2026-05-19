@@ -1,9 +1,9 @@
 package ru.tpu.project.core.domain.common.strings
 
+import doobie.util.meta.Meta
 import io.circe.Decoder
 import io.circe.Encoder
 import sttp.tapir.Schema
-import doobie.util.meta.Meta
 
 import ru.tpu.project.core.domain.error.ValidationError
 

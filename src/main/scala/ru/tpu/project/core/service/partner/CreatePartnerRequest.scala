@@ -1,9 +1,13 @@
 package ru.tpu.project.core.service.partner
 
-import io.circe.{Decoder, Encoder}
-import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
-import ru.tpu.project.core.domain.common.strings.{Link, SafeString}
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.common.strings.Link
+import ru.tpu.project.core.domain.common.strings.SafeString
 
 case class CreatePartnerRequest(
   name: SafeString[0, 127],

@@ -1,20 +1,26 @@
 package ru.tpu.project.http.routes.partner
 
-import ru.tpu.project.core.algebra.crypto.TokensBuilder
-import ru.tpu.project.core.domain.session.SessionAccessToken
-import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.partner.{CreatePartnerRequest, CreatePartnerResponse, PartnerResponse, PartnerService}
-import ru.tpu.project.http.common.TapirCommon.{appErrorToTapir, serverInterpreter}
-import ru.tpu.project.http.middleware.AuthenticationMiddleware
-import ru.tpu.project.http.routes.partner.PartnerErrors.{createPartnerErrorOutput, getPartnerErrorOutput}
-import ru.tpu.project.core.domain.common.id.NanoId
-
-import sttp.tapir.*
-import sttp.tapir.json.circe.jsonBody
 import cats.effect.Async
-import cats.implicits.{toBifunctorOps, toFunctorOps}
+import cats.implicits.toBifunctorOps
+import cats.implicits.toFunctorOps
 import io.circe.generic.auto.deriveDecoder
 import org.http4s.*
+import sttp.tapir.*
+import sttp.tapir.json.circe.jsonBody
+
+import ru.tpu.project.core.algebra.crypto.TokensBuilder
+import ru.tpu.project.core.domain.common.id.NanoId
+import ru.tpu.project.core.domain.session.SessionAccessToken
+import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.service.partner.CreatePartnerRequest
+import ru.tpu.project.core.service.partner.CreatePartnerResponse
+import ru.tpu.project.core.service.partner.PartnerResponse
+import ru.tpu.project.core.service.partner.PartnerService
+import ru.tpu.project.http.common.TapirCommon.appErrorToTapir
+import ru.tpu.project.http.common.TapirCommon.serverInterpreter
+import ru.tpu.project.http.middleware.AuthenticationMiddleware
+import ru.tpu.project.http.routes.partner.PartnerErrors.createPartnerErrorOutput
+import ru.tpu.project.http.routes.partner.PartnerErrors.getPartnerErrorOutput
 
 object PartnerRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")

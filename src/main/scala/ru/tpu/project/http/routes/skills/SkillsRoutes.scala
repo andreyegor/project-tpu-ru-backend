@@ -8,10 +8,14 @@ import sttp.tapir.json.circe.jsonBody
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.session.SessionAccessToken
-import ru.tpu.project.core.domain.skill.{Skill, SkillId}
+import ru.tpu.project.core.domain.skill.Skill
+import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.skill.{CreateSkillPayload, UpdateSkillPayload, SkillsService}
-import ru.tpu.project.http.common.TapirCommon.{appErrorToTapir, serverInterpreter}
+import ru.tpu.project.core.service.skill.CreateSkillPayload
+import ru.tpu.project.core.service.skill.SkillsService
+import ru.tpu.project.core.service.skill.UpdateSkillPayload
+import ru.tpu.project.http.common.TapirCommon.appErrorToTapir
+import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.skills.SkillsErrors.*
 
@@ -55,9 +59,9 @@ object SkillsRoutes:
     List(createSkillEndpoint, updateSkillEndpoint, deleteSkillEndpoint).map(_.tag("skills"))
 
   def routes[F[_]: Async](
-                           skillsService: SkillsService[F],
-                           tokensBuilder: TokensBuilder[F]
-                         ): HttpRoutes[F] =
+    skillsService: SkillsService[F],
+    tokensBuilder: TokensBuilder[F]
+  ): HttpRoutes[F] =
     val findSkillsServer = findSkillsEndpoint.serverLogic { case (query, offset, limit) =>
       skillsService
         .findSkills(query, offset, limit)
