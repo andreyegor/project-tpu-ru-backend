@@ -34,7 +34,7 @@ object SkillsErrors:
   val getSkillErrorOutput: EndpointOutput[(StatusCode, ErrorPayload)] =
     oneOf[(StatusCode, ErrorPayload)](
       oneOfVariantValueMatcher(fixedStatusError(
-        StatusCode.NotFound,
+        StatusCode.UnprocessableEntity,
         "Скилл не найден.",
         skillNotFoundExample
       )) {
@@ -81,7 +81,7 @@ object SkillsErrors:
   val deleteSkillErrorOutput: EndpointOutput[(StatusCode, ErrorPayload)] =
     oneOf[(StatusCode, ErrorPayload)](
       oneOfVariantValueMatcher(fixedStatusError(
-        StatusCode.NotFound,
+        StatusCode.UnprocessableEntity,
         "Скилл для удаления не найден.",
         skillNotFoundExample
       )) {

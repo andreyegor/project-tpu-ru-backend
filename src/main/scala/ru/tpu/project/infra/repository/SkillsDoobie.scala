@@ -15,7 +15,7 @@ object SkillsDoobie:
       override def create(skill: Skill): EitherT[F, RepositoryError, Int] =
         runDoobie(
           sql"""
-            INSERT INTO skills (id, name)
+            INSERT INTO skills (skill_id, skill_name)
             VALUES (${skill.skillId}, ${skill.skillName.value})
           """.update.run
         )
@@ -24,8 +24,8 @@ object SkillsDoobie:
         runDoobie(
           sql"""
             UPDATE skills
-            SET name = ${skill.skillName.value}
-            WHERE id = ${skill.skillId}
+            SET skill_name = ${skill.skillName.value}
+            WHERE skill_id = ${skill.skillId}
           """.update.run
         )
 
@@ -33,7 +33,7 @@ object SkillsDoobie:
         runDoobie(
           sql"""
             DELETE FROM skills
-            WHERE id = $skillId
+            WHERE skill_id = $skillId
           """.update.run
         )
 
@@ -66,11 +66,11 @@ object SkillsDoobie:
 
         runDoobie(skillRows)
 
-      override def findById(skillId: SkillId): EitherT[F, RepositoryError, Skill] =
+      override def findById(skillId: SkillId): EitherT[F, RepositoryError, Option[Skill]] =
         runDoobie(
           sql"""
             SELECT skill_id, skill_name
             FROM skills
             WHERE skill_id = $skillId
-          """.query[Skill].unique
+          """.query[Skill].option
         )

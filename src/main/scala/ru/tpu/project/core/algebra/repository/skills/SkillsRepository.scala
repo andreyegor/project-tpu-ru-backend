@@ -10,4 +10,4 @@ trait SkillsRepository[F[_]]:
   def update(skill: Skill): EitherT[F, RepositoryError, Int]
   def delete(skillId: SkillId): EitherT[F, RepositoryError, Int]
   def find(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, List[Skill]]
-  def findById(skillId: SkillId): EitherT[F, RepositoryError, Skill]
+  def findById(skillId: SkillId): EitherT[F, RepositoryError, Option[Skill]]

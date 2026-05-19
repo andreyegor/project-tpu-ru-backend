@@ -3,17 +3,18 @@ package ru.tpu.project.core.service.skill
 import cats.data.EitherT
 import cats.effect.Sync
 import cats.implicits._
+import io.circe.{Decoder, Encoder}
 import io.scalaland.chimney.dsl._
-import io.circe.{Encoder, Decoder}
-import sttp.tapir.Schema
-import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 import ru.tpu.project.core.algebra.repository.UserRepository
+import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.{AppError, ValidationError}
+import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
+import sttp.tapir.Schema
 
 case class CreateSkillPayload(skillName: SafeString[0, 128]) derives Encoder, Decoder:
   def toSkill =
@@ -72,4 +73,4 @@ object SkillsService:
         skillsRepo.find(query, offset, limit).leftWiden[AppError]
 
       def findSkill(skillId: SkillId): EitherT[F, AppError, Skill] =
-        skillsRepo.findById(skillId).leftWiden[AppError]
+        skillsRepo.findById(skillId).subflatMap(_.toRight(RepositoryError.NotFound("SKILL_NOT_FOUND", "Skill not found"))).leftWiden[AppError]
