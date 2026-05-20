@@ -282,30 +282,47 @@ object ProjectDoobie:
         runDoobie(query)
 
       override def getRolesByProjectId(id: ProjectId): EitherT[F, RepositoryError, List[ProjectRole]] =
-        val query: ConnectionIO[List[ProjectRole]] = sql"""
-              SELECT
-                pr.role_id,
-                pr.places_count,
-                pr.min_places_count,
-                pr.meta_name,
-                pr.meta_description,
-                prp.user_id
-              FROM project_roles pr
-              -- LEFT JOIN т.к. может не быть юезров
-              LEFT JOIN project_role_places prp ON pr.role_id = prp.role_id
-              WHERE pr.project_id = ${id.value}
-           """.query[(String, Int, Int, String, String, Option[Int])]
-          .to[List]
-          .map { rows =>
-            val grouped: Map[(String, Int, Int, String, String), List[Option[Int]]] =
-              rows.groupMap(
-                row => (row._1, row._2, row._3, row._4, row._5)
-              )(
-                row => row._6
-              )
+        val query: ConnectionIO[List[ProjectRole]] = for {
+            roleRows <- sql"""
+                SELECT
+                  pr.role_id,
+                  pr.places_count,
+                  pr.min_places_count,
+                  pr.meta_name,
+                  pr.meta_description,
+                  prp.user_id
+                FROM project_roles pr
+                LEFT JOIN project_role_places prp ON pr.role_id = prp.role_id
+                WHERE pr.project_id = ${id.value}
+              """.query[(String, Int, Int, String, String, Option[Int])].to[List]
 
-            grouped.toList.map { case ((roleIdStr, placesCount, minPlaces, metaName, metaDesc), userIdsOpt) =>
+            skillsRows <- sql"""
+                SELECT prs.role_id, s.skill_id, s.skill_name
+                FROM project_role_skills prs
+                JOIN project_roles pr ON prs.role_id = pr.role_id
+                JOIN skills s ON prs.skill_id = s.skill_id
+                WHERE pr.project_id = ${id.value}
+              """.query[(String, String, String)].to[List]
+
+            skillsByRole = skillsRows.groupMap(_._1)(t => (t._2, t._3))
+
+            groupedRoles = roleRows.groupMap(
+              row => (row._1, row._2, row._3, row._4, row._5)
+            )(
+              row => row._6
+            )
+
+            projectRoles = groupedRoles.toList.map { case ((roleIdStr, placesCount, minPlaces, metaName, metaDesc), userIdsOpt) =>
+
               val usersSet: Set[UserId] = userIdsOpt.flatten.map(UserId(_)).toSet
+
+              val skillData = skillsByRole.getOrElse(roleIdStr, List.empty)
+              val skillsSet: Set[Skill] = skillData.map { case (skillId, skillName) =>
+                Skill(
+                  skillId = SkillId.unsafe(skillId),
+                  skillName = SafeString.trust(skillName)
+                )
+              }.toSet
 
               val meta = ProjectRoleMeta(
                 name = SafeString.trust[4, 64](metaName),
@@ -318,15 +335,17 @@ object ProjectDoobie:
                 minPlacesCount = minPlaces,
                 places = usersSet,
                 meta = meta,
-                skills = ??? //todo get skills in query
+                skills = skillsSet
               ).fold(
                 err => throw new IllegalStateException(s"Corrupt data in DB for role $roleIdStr: ${err.msg}"),
                 validRole => validRole
               )
             }
-          }
 
-        runDoobie(query)
+          } yield projectRoles
+
+          runDoobie(query)
+
 
       override def updateProjectAggregated(
         projectId: ProjectId,
