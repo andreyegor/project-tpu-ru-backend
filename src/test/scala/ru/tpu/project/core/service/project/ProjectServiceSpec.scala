@@ -47,7 +47,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
   val mockUserRepo = new UserRepository[IO]:
     override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
-      if (u == managerId) EitherT.pure(Set(UserCapability.CanCreateProjects))
+      if (u == managerId) EitherT.pure(Set(UserCapability.CanManageProjects))
       else EitherT.pure(Set.empty)
 
     override def find(u: UserId) = ???

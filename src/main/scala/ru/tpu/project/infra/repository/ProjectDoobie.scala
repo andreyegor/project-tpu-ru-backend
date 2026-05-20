@@ -6,9 +6,9 @@ import cats.syntax.all.*
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
+import doobie.implicits.javatimedrivernative.*
 
 import java.time.Instant
-
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.lists.LimitedList
@@ -16,11 +16,9 @@ import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
-import ru.tpu.project.core.domain.project.role.ProjectRole
-import ru.tpu.project.core.domain.project.role.ProjectRoleId
-import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
-import ru.tpu.project.core.domain.skill.Skill
-import ru.tpu.project.core.domain.skill.SkillId
+import ru.tpu.project.core.domain.project.role.{ProjectRole, ProjectRoleId, ProjectRoleMeta}
+import ru.tpu.project.core.domain.project.usecase.dto.{DtoProjectUpdate, RoleUpdateData}
+import ru.tpu.project.core.domain.skill.{Skill, SkillId}
 import ru.tpu.project.core.domain.user.UserId
 
 object ProjectDoobie:
@@ -142,15 +140,15 @@ object ProjectDoobie:
                       WHERE p.project_id = ${id.value}
                     """.query[(
             Int,
-            Option[String],
-            Option[Int],
-            String,
-            String,
-            String,
-            Instant,
-            Option[Instant],
-            Option[Instant]
-          )].option
+              Option[String],
+              Option[Int],
+              String,
+              String,
+              String,
+              Instant,
+              Option[Instant],
+              Option[Instant]
+            )].option
 
           project <- baseOpt match
             case None =>
@@ -276,3 +274,90 @@ object ProjectDoobie:
         } yield project
 
         runDoobie(query)
+
+      override def delete(id: ProjectId): EitherT[F, RepositoryError, Unit] =
+        val query: ConnectionIO[Unit] =
+          sql"DELETE FROM projects WHERE project_id = ${id.value}".update.run.void
+
+        runDoobie(query)
+
+      override def getRolesByProjectId(id: ProjectId): EitherT[F, RepositoryError, List[ProjectRole]] =
+        val query: ConnectionIO[List[ProjectRole]] = sql"""
+              SELECT
+                pr.role_id,
+                pr.places_count,
+                pr.min_places_count,
+                pr.meta_name,
+                pr.meta_description,
+                prp.user_id
+              FROM project_roles pr
+              -- LEFT JOIN т.к. может не быть юезров
+              LEFT JOIN project_role_places prp ON pr.role_id = prp.role_id
+              WHERE pr.project_id = ${id.value}
+           """.query[(String, Int, Int, String, String, Option[Int])]
+          .to[List]
+          .map { rows =>
+            val grouped: Map[(String, Int, Int, String, String), List[Option[Int]]] =
+              rows.groupMap(
+                row => (row._1, row._2, row._3, row._4, row._5)
+              )(
+                row => row._6
+              )
+
+            grouped.toList.map { case ((roleIdStr, placesCount, minPlaces, metaName, metaDesc), userIdsOpt) =>
+              val usersSet: Set[UserId] = userIdsOpt.flatten.map(UserId(_)).toSet
+
+              val meta = ProjectRoleMeta(
+                name = SafeString.trust[4, 64](metaName),
+                description = SafeString.trust[4, 512](metaDesc)
+              )
+
+              ProjectRole.create(
+                roleId = ProjectRoleId.unsafe(roleIdStr),
+                placesCount = placesCount,
+                minPlacesCount = minPlaces,
+                places = usersSet,
+                meta = meta,
+                skills = ??? //todo get skills in query
+              ).fold(
+                err => throw new IllegalStateException(s"Corrupt data in DB for role $roleIdStr: ${err.msg}"),
+                validRole => validRole
+              )
+            }
+          }
+
+        runDoobie(query)
+
+      override def updateProjectAggregated(
+        projectId: ProjectId,
+        detailsUpdate: DtoProjectUpdate,
+        rolesToInsert: List[RoleUpdateData],
+        rolesToUpdate: List[(ProjectRoleId, RoleUpdateData)],
+        roleIdsToDelete: Set[ProjectRoleId]): EitherT[F, RepositoryError, Unit] = {
+        val transaction: ConnectionIO[Unit] = for {
+          _ <- detailsUpdate match
+            case s: DtoProjectUpdate.Study =>
+              sql"UPDATE study_project_details SET title=${s.title}, description=${s.description}, problem=${s.problem}, goal=${s.goal}, mvp=${s.mvp} WHERE project_id=${projectId.value}".update.run.void
+            case c: DtoProjectUpdate.Case =>
+              sql"UPDATE case_project_details SET title=${c.title}, description=${c.description}, problem=${c.problem}, context=${c.context}, audience=${c.audience}, requirements=${c.requirements}, mvp=${c.mvp} WHERE project_id=${projectId.value}".update.run.void
+            case r: DtoProjectUpdate.Real =>
+              sql"UPDATE real_project_details SET title=${r.title}, description=${r.description}, product_vision=${r.productVision}, project_goal=${r.projectGoal}, business_goal=${r.businessGoal}, audience=${r.audience}, requirements=${r.requirements}, metrics=${r.metrics} WHERE project_id=${projectId.value}".update.run.void
+
+          _ <- sql"UPDATE projects SET edited_at = NOW() WHERE project_id=${projectId.value}".update.run.void
+
+          _ <- roleIdsToDelete.toList.traverse { id =>
+            sql"DELETE FROM project_roles WHERE role_id=${id.value} AND project_id=${projectId.value}".update.run
+          }
+
+          _ <- rolesToUpdate.traverse { case (roleId, data) =>
+            sql"UPDATE project_roles SET places_count=${data.placesCount}, min_places_count=${data.minPlacesCount}, meta_name=${data.metaName}, meta_description=${data.metaDescription} WHERE role_id=${roleId.value}".update.run
+          }
+
+          _ <- rolesToInsert.traverse { r =>
+            val newRoleId: ProjectRoleId = ProjectRoleId.random
+            sql"INSERT INTO project_roles (role_id, project_id, places_count, min_places_count, meta_name, meta_description) VALUES (${newRoleId.value}, ${projectId.value}, ${r.placesCount}, ${r.minPlacesCount}, ${r.metaName}, ${r.metaDescription})".update.run
+          }
+        } yield ()
+
+        runDoobie(transaction)
+      }

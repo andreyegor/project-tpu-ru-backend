@@ -15,6 +15,8 @@ object ProjectRoleId:
 
   def unsafe(s: String): ProjectRoleId = NanoId.unsafe[16](s)
 
+  extension (id: ProjectRoleId) def value: String = id.asInstanceOf[String]
+
   given Meta[ProjectRoleId] =
     Meta[String].imap(unsafe)(_.asInstanceOf[String])
 
