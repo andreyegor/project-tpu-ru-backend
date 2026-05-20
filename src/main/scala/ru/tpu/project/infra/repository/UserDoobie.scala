@@ -8,7 +8,7 @@ import doobie._
 import doobie.implicits._
 import doobie.postgres.implicits._
 
-import ru.tpu.project.core.algebra.repository.UserRepository
+import ru.tpu.project.core.algebra.repository.user._
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
@@ -189,20 +189,30 @@ object UserDoobie:
       override def find(u: UserId): EitherT[F, RepositoryError, Option[User]] =
         runDoobie(loadUserById(u.value))
 
-      override def find(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, List[User]] =
+      override def find(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, FindUserPayload] =
         val normalizedQuery = query.trim
-        val userRows: ConnectionIO[List[UserRow]] =
+        val userRowsAndTotal: ConnectionIO[FindUserPayload] =
           if normalizedQuery.isEmpty then
-            sql"""
-              SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
-              FROM users
-              ORDER BY user_id
-              LIMIT $limit
-              OFFSET $offset
-            """.query[UserRow].to[List]
+            for
+              total <- sql"""
+                SELECT COUNT(*) FROM users
+              """.query[Int].unique
+              rows <- sql"""
+                SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
+                FROM users
+                ORDER BY user_id
+                LIMIT $limit
+                OFFSET $offset
+              """.query[UserRow].to[List]
+              users <- loadUsersBatch(rows)
+            yield FindUserPayload(users, total, offset, limit)
           else
             for
               _ <- sql"SET LOCAL pg_trgm.word_similarity_threshold = 0.2".update.run
+              total <- sql"""
+                SELECT COUNT(*) FROM users
+                WHERE lower($normalizedQuery) <% lower(email || ' ' || first_name || ' ' || last_name)
+              """.query[Int].unique
               rows <- sql"""
                 SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
                 FROM users
@@ -214,9 +224,10 @@ object UserDoobie:
                 LIMIT $limit
                 OFFSET $offset
               """.query[UserRow].to[List]
-            yield rows
+              users <- loadUsersBatch(rows)
+            yield FindUserPayload(users, total, offset, limit)
 
-        runDoobie(userRows.flatMap(loadUsersBatch))
+        runDoobie(userRowsAndTotal)
 
       override def createOrUpdateRole[R <: Role](r: Role): EitherT[F, RepositoryError, Int] =
         runDoobie(

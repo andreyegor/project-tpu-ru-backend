@@ -45,7 +45,7 @@ object UserRoutes:
     .in(query[Int]("offset").default(0).validate(Validator.min(0)))
     .in(query[Int]("limit").default(20).validate(Validator.inRange(1, 50)))
     .in(query[String]("query"))
-    .out(jsonBody[List[ru.tpu.project.core.service.user.UserCardResponse]].description("Список карточек пользователей"))
+    .out(jsonBody[ru.tpu.project.core.service.user.FindUserCardResponce].description("Список карточек пользователей"))
     .errorOut(getUserErrorOutput)
 
   private val getMeAuthedEndpoint = endpoint.get
