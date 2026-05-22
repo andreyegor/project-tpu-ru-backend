@@ -1,6 +1,7 @@
 package ru.tpu.project.core.domain.common.time
 
-import io.circe.{Encoder, Decoder}
+import io.circe.Decoder
+import io.circe.Encoder
 import sttp.tapir.Schema
 
 import java.time.LocalDate
@@ -11,7 +12,7 @@ private val fmt = DateTimeFormatter.ISO_LOCAL_DATE
 given Encoder[LocalDate] = Encoder.encodeString.contramap(_.format(fmt))
 
 given Decoder[LocalDate] = Decoder.decodeString.emap { s =>
-    scala.util.Try(LocalDate.parse(s, fmt)).toEither.left.map(_.getMessage)
-  }
+  scala.util.Try(LocalDate.parse(s, fmt)).toEither.left.map(_.getMessage)
+}
 given Schema[LocalDate] = Schema.string.format("date")
-    .map((s: String) => scala.util.Try(LocalDate.parse(s, fmt)).toOption)(_.format(fmt))
+  .map((s: String) => scala.util.Try(LocalDate.parse(s, fmt)).toOption)(_.format(fmt))

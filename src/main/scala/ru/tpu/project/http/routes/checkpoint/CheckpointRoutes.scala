@@ -2,18 +2,23 @@ package ru.tpu.project.http.routes.checkpoint
 
 import cats.effect.Async
 import cats.syntax.all.*
+import io.circe.generic.auto.deriveDecoder
+import io.circe.generic.auto.deriveEncoder
 import org.http4s.HttpRoutes
 import sttp.tapir.*
+import sttp.tapir.generic.auto.*
 import sttp.tapir.json.circe.jsonBody
-import sttp.tapir.generic.auto._
-import io.circe.generic.auto.{deriveDecoder, deriveEncoder}
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
-import ru.tpu.project.core.domain.project.checkpoint.{ProjectCheckpoint, ProjectCheckpointId, ProjectCheckpoints}
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.checkpoint.{CheckpointListResponse, CheckpointService}
-import ru.tpu.project.http.common.TapirCommon.{appErrorToTapir, serverInterpreter}
+import ru.tpu.project.core.service.checkpoint.CheckpointListResponse
+import ru.tpu.project.core.service.checkpoint.CheckpointService
+import ru.tpu.project.http.common.TapirCommon.appErrorToTapir
+import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.checkpoint.CheckpointErrors.checkpointErrorOutput
 
@@ -82,9 +87,9 @@ object CheckpointRoutes:
     serverInterpreter[F].toRoutes(List(getCheckpointServer))
 
   def authed[F[_]: Async](
-                           checkpointService: CheckpointService[F],
-                           tokensBuilder: TokensBuilder[F]
-                         ): HttpRoutes[F] =
+    checkpointService: CheckpointService[F],
+    tokensBuilder: TokensBuilder[F]
+  ): HttpRoutes[F] =
 
     val listCheckpointsServer = listCheckpointsEndpoint
       .securityIn(accessCookieInput)

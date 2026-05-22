@@ -5,17 +5,21 @@ import cats.effect.IO
 import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
 
+import java.time.LocalDate
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.checkpoint.CheckpointRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
-import ru.tpu.project.core.domain.error.{RepositoryError, ValidationError}
-import ru.tpu.project.core.domain.project.checkpoint.{ProjectCheckpoint, ProjectCheckpointId, ProjectCheckpoints}
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.{Role, RoleObject}
+import ru.tpu.project.core.domain.user.roles.Role
+import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
-
-import java.time.LocalDate
 
 class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
 

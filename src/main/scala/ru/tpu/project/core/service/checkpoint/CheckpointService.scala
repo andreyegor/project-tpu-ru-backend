@@ -3,10 +3,15 @@ package ru.tpu.project.core.service.checkpoint
 import cats.data.EitherT
 import cats.effect.Sync
 import cats.syntax.all.*
+
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.checkpoint.CheckpointRepository
-import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
-import ru.tpu.project.core.domain.project.checkpoint.{ProjectCheckpoint, ProjectCheckpointId, ProjectCheckpoints}
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 
@@ -53,12 +58,13 @@ object CheckpointService:
         for {
           _ <- requireCapability(userId)
           result <- checkpointRepo.findAll(offset, limit).leftWiden[AppError]
-        } yield CheckpointListResponse(
-          checkpoints = result.checkpoints,
-          total = result.total,
-          offset = result.offset,
-          limit = result.limit
-        )
+        } yield
+          CheckpointListResponse(
+            checkpoints = result.checkpoints,
+            total = result.total,
+            offset = result.offset,
+            limit = result.limit
+          )
 
       override def update(userId: UserId, id: ProjectCheckpointId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, Int] =
         for {

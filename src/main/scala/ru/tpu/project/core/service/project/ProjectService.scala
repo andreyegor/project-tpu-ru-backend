@@ -7,11 +7,12 @@ import cats.implicits.toBifunctorOps
 
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
-import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
-
 
 trait ProjectService[F[_]]:
   def createProject(managerId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectId]

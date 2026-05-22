@@ -1,9 +1,13 @@
 package ru.tpu.project.http.routes.checkpoint
 
+import sttp.model.StatusCode
+import sttp.tapir.EndpointOutput
+import sttp.tapir.oneOf
+import sttp.tapir.oneOfDefaultVariant
+import sttp.tapir.oneOfVariantValueMatcher
+
 import ru.tpu.project.core.domain.error.ErrorPayload
 import ru.tpu.project.http.openapi.OpenApiCommon.fixedStatusError
-import sttp.model.StatusCode
-import sttp.tapir.{EndpointOutput, oneOf, oneOfDefaultVariant, oneOfVariantValueMatcher}
 
 object CheckpointErrors:
 
@@ -19,7 +23,6 @@ object CheckpointErrors:
 
   val checkpointErrorOutput: EndpointOutput[(StatusCode, ErrorPayload)] =
     oneOf[(StatusCode, ErrorPayload)](
-
       oneOfVariantValueMatcher(fixedStatusError(
         StatusCode.NotFound,
         "Checkpoint not found.",

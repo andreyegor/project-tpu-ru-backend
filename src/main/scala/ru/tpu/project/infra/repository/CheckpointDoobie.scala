@@ -6,13 +6,17 @@ import cats.syntax.all.*
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
-import ru.tpu.project.core.algebra.repository.checkpoint.{FindAllCheckpointsResult, CheckpointRepository}
-import ru.tpu.project.core.domain.common.strings.SafeString
-import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.project.checkpoint.{ProjectCheckpoint, ProjectCheckpointId, ProjectCheckpoints}
-import ru.tpu.project.infra.repository.RunDoobie
 
 import java.time.LocalDate
+
+import ru.tpu.project.core.algebra.repository.checkpoint.CheckpointRepository
+import ru.tpu.project.core.algebra.repository.checkpoint.FindAllCheckpointsResult
+import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
+import ru.tpu.project.infra.repository.RunDoobie
 
 object CheckpointDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): CheckpointRepository[F] =
@@ -46,12 +50,12 @@ object CheckpointDoobie:
                   """.query[(String, Option[String], Option[LocalDate])].to[List]
 
           result = if (rows.isEmpty) None
-                   else
-                     val name = rows.head._1
-                     val items = rows.collect { case (_, Some(title), Some(deadline)) =>
-                       ProjectCheckpoint(SafeString.trust(title), deadline)
-                     }
-                     Some(ProjectCheckpoints(id, SafeString.trust(name), items))
+          else
+            val name = rows.head._1
+            val items = rows.collect { case (_, Some(title), Some(deadline)) =>
+              ProjectCheckpoint(SafeString.trust(title), deadline)
+            }
+            Some(ProjectCheckpoints(id, SafeString.trust(name), items))
         } yield result
 
         runDoobie(query)

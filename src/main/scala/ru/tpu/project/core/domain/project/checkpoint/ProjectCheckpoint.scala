@@ -1,12 +1,14 @@
 package ru.tpu.project.core.domain.project.checkpoint
 
-import io.circe.{Decoder, Encoder}
-import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
-import ru.tpu.project.core.domain.common.strings.SafeString
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
 import java.time.LocalDate
 
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.common.time.given
 
 case class ProjectCheckpoint(
@@ -17,4 +19,4 @@ case class ProjectCheckpoint(
 object ProjectCheckpoint:
   given Encoder[ProjectCheckpoint] = deriveEncoder
   given Decoder[ProjectCheckpoint] = deriveDecoder
-  given Schema[ProjectCheckpoint]  = Schema.derived
+  given Schema[ProjectCheckpoint] = Schema.derived

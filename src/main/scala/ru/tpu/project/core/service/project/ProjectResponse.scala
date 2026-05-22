@@ -4,13 +4,22 @@ import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
+import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
-import ru.tpu.project.core.domain.project.{CasePrdMeta, CaseProject, Project, ProjectId, ProjectMeta, ProjectStatus, RealPrdMeta, RealProject, StudyPrdMeta, StudyProject}
+import ru.tpu.project.core.domain.project.CasePrdMeta
+import ru.tpu.project.core.domain.project.CaseProject
+import ru.tpu.project.core.domain.project.Project
+import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.ProjectMeta
+import ru.tpu.project.core.domain.project.ProjectStatus
+import ru.tpu.project.core.domain.project.RealPrdMeta
+import ru.tpu.project.core.domain.project.RealProject
+import ru.tpu.project.core.domain.project.StudyPrdMeta
+import ru.tpu.project.core.domain.project.StudyProject
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.user.UserId
-import sttp.tapir.Schema
 
 sealed trait ProjectResponse:
   def id: ProjectId
