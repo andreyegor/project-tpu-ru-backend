@@ -1130,12 +1130,15 @@ components:
       type: object
       required:
       - id
+      - name
       properties:
         id:
           description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
             алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
           type: string
           format: nanoid
+        name:
+          type: string
         checkpoints:
           type: array
           items:
