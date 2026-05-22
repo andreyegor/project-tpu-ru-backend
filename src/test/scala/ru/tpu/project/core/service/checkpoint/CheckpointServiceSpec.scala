@@ -6,7 +6,7 @@ import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
 
 import ru.tpu.project.core.algebra.repository.UserRepository
-import ru.tpu.project.core.algebra.repository.checkpoint.{CheckpointRepository, FindAllCheckpointsResult}
+import ru.tpu.project.core.algebra.repository.checkpoint.CheckpointRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.{RepositoryError, ValidationError}
 import ru.tpu.project.core.domain.project.checkpoint.{ProjectCheckpoint, ProjectCheckpointId, ProjectCheckpoints}

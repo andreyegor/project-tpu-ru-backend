@@ -1,4 +1,4 @@
-package ru.tpu.project.http.routes.project
+package ru.tpu.project.http.routes.checkpoint
 
 import ru.tpu.project.core.domain.error.ErrorPayload
 import ru.tpu.project.http.openapi.OpenApiCommon.fixedStatusError

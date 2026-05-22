@@ -1,4 +1,4 @@
-package ru.tpu.project.http.routes.project
+package ru.tpu.project.http.routes.checkpoint
 
 import cats.effect.Async
 import cats.syntax.all.*
@@ -15,7 +15,7 @@ import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.checkpoint.{CheckpointListResponse, CheckpointService}
 import ru.tpu.project.http.common.TapirCommon.{appErrorToTapir, serverInterpreter}
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
-import ru.tpu.project.http.routes.project.CheckpointErrors.checkpointErrorOutput
+import ru.tpu.project.http.routes.checkpoint.CheckpointErrors.checkpointErrorOutput
 
 case class CreateCheckpointPayload(
   name: String,
