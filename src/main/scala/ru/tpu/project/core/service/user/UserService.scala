@@ -18,7 +18,7 @@ import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdateMeta
 
 trait UserService[F[_]]:
-  def findUsersCards(query: String, offset: Int, limit: Int): EitherT[F, AppError, FindUserCardResponce]
+  def findUsersCards(query: String, offset: Int, limit: Int): EitherT[F, AppError, FindUserCardResponse]
   def getUserProfile(userId: UserId): EitherT[F, AppError, UserResponse]
   def updateProfileMeta(userId: UserId, updateReq: UpdateProfileMetaRequest): EitherT[F, AppError, Unit]
   def assignRole(adminId: UserId, role: Role): EitherT[F, AppError, Unit]
@@ -46,12 +46,12 @@ object UserService:
         query: String,
         offset: Int,
         limit: Int
-      ): EitherT[F, AppError, FindUserCardResponce] =
+      ): EitherT[F, AppError, FindUserCardResponse] =
         userRepo
           .find(query, offset, limit)
           .leftWiden[AppError]
           .map(u =>
-            FindUserCardResponce(
+            FindUserCardResponse(
               u.users.map(UserCard.fromUser),
               u.total,
               u.offset,

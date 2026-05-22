@@ -16,8 +16,8 @@ import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.service.user.RoleResponceUpdate
-import ru.tpu.project.core.service.user.RoleResponceUpdate._
+import ru.tpu.project.core.service.user.RoleResponseUpdate
+import ru.tpu.project.core.service.user.RoleResponseUpdate._
 import ru.tpu.project.core.service.user.UpdateProfileMetaRequest
 import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService
@@ -45,7 +45,7 @@ object UserRoutes:
     .in(query[Int]("offset").default(0).validate(Validator.min(0)))
     .in(query[Int]("limit").default(20).validate(Validator.inRange(1, 50)))
     .in(query[String]("query"))
-    .out(jsonBody[ru.tpu.project.core.service.user.FindUserCardResponce].description("Список карточек пользователей"))
+    .out(jsonBody[ru.tpu.project.core.service.user.FindUserCardResponse].description("Список карточек пользователей"))
     .errorOut(getUserErrorOutput)
 
   private val getMeAuthedEndpoint = endpoint.get
@@ -66,7 +66,7 @@ object UserRoutes:
     .in(path[Int]("targetId"))
     .in("roles")
     .in(path[String]("roleName"))
-    .in(jsonBody[RoleResponceUpdate].description("Тело запроса зависит от роли (oneOf: Admin/Curator/Default/Mentor/Moderator/Roop/Student/Teacher)."))
+    .in(jsonBody[RoleResponseUpdate].description("Тело запроса зависит от роли (oneOf: Admin/Curator/Default/Mentor/Moderator/Roop/Student/Teacher)."))
     .out(statusCode(StatusCode.NoContent).description("Роль назначена"))
     .errorOut(assignRoleAuthedErrorOutput)
 
@@ -116,7 +116,7 @@ object UserRoutes:
     val assignRoleServer = assignRoleAuthedEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { userId => (input: (Int, String, RoleResponceUpdate)) =>
+      .serverLogic { userId => (input: (Int, String, RoleResponseUpdate)) =>
         val (targetId, roleNameStr, payload) = input
         Role.fromName(roleNameStr) match
           case None =>
