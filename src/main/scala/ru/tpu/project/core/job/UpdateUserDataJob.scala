@@ -10,9 +10,9 @@ import java.time.Instant
 
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
-import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
+import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.user.roles.student.Student

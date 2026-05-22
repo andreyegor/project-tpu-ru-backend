@@ -10,9 +10,10 @@ import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
-import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
+import ru.tpu.project.core.algebra.repository.user.FindUserPayload
+import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.error.AppError
@@ -117,8 +118,8 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def find(userId: UserId): EitherT[IO, RepositoryError, Option[User]] =
       EitherT.pure(None) // Новый пользователь
 
-    override def find(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, List[User]] =
-      EitherT.pure(Nil)
+    override def find(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, FindUserPayload] =
+      EitherT.pure(FindUserPayload(Nil, 0, offset, limit))
 
     override def createOrUpdate(dto: DtoUserUpdate): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)

@@ -4,7 +4,8 @@ import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
 
-import ru.tpu.project.core.algebra.repository.UserRepository
+import ru.tpu.project.core.algebra.repository.user.FindUserPayload
+import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
@@ -75,7 +76,7 @@ class UserServiceSpec extends CatsEffectSuite:
   final private class Env:
     final class FakeUserRepo extends UserRepository[IO]:
       var findByIdResult: UserId => EitherT[IO, RepositoryError, Option[User]] = _ => repoOk(None)
-      var findByQueryResult: (String, Int, Int) => EitherT[IO, RepositoryError, List[User]] = (_, _, _) => repoOk(Nil)
+      var findByQueryResult: (String, Int, Int) => EitherT[IO, RepositoryError, FindUserPayload] = (_, offset, limit) => repoOk(FindUserPayload(Nil, 0, offset, limit))
       var createOrUpdateCalls: List[DtoUserUpdate] = Nil
       var createOrUpdateResult: EitherT[IO, RepositoryError, Int] = repoOk(1)
       var createOrUpdateRoleResult: EitherT[IO, RepositoryError, Int] = repoOk(1)
@@ -87,7 +88,7 @@ class UserServiceSpec extends CatsEffectSuite:
       override def find(userId: UserId): EitherT[IO, RepositoryError, Option[User]] =
         findByIdResult(userId)
 
-      override def find(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, List[User]] =
+      override def find(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, FindUserPayload] =
         findByQueryResult(query, offset, limit)
 
       override def createOrUpdate(dto: DtoUserUpdate): EitherT[IO, RepositoryError, Int] =
@@ -143,14 +144,14 @@ class UserServiceSpec extends CatsEffectSuite:
 
   test("findUsersCards should map repository users to cards"):
     val env = new Env
-    env.userRepo.findByQueryResult = (_, _, _) => repoOk(List(mockUser))
+    env.userRepo.findByQueryResult = (_, offset, limit) => repoOk(FindUserPayload(List(mockUser), 1, offset, limit))
 
     env.service.findUsersCards("Иван", 0, 10).value.map { result =>
       val cards = expectRight(result)
-      assertEquals(cards.size, 1)
-      assertEquals(cards.head.userId, mockUserId)
-      assertEquals(cards.head.meta.firstName, mockUser.meta.firstName)
-      assertEquals(cards.head.meta.lastName, mockUser.meta.lastName)
+      assertEquals(cards.users.size, 1)
+      assertEquals(cards.users.head.userId, mockUserId)
+      assertEquals(cards.users.head.meta.firstName, mockUser.meta.firstName)
+      assertEquals(cards.users.head.meta.lastName, mockUser.meta.lastName)
     }
 
   test("updateProfileMeta should update ONLY provided fields and keep old ones (PATCH semantics)"):

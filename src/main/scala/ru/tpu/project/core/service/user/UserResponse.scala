@@ -16,7 +16,7 @@ case class UserResponse(
   email: Email,
   profilePicture: Option[LimitedString[0, 2047]],
   capabilities: Set[UserCapability],
-  roles: Map[String, RoleResponceUpdate],
+  roles: Map[String, RoleResponseUpdate],
   meta: UserMeta
 )
 object UserResponse:
@@ -25,5 +25,5 @@ object UserResponse:
   def fromUser(user: User): UserResponse =
     user
       .into[UserResponse]
-      .withFieldComputed(_.roles, u => u.roles.map(r => r.getClass.getSimpleName -> RoleResponceUpdate.fromRole(r)).toMap)
+      .withFieldComputed(_.roles, u => u.roles.map(r => r.getClass.getSimpleName -> RoleResponseUpdate.fromRole(r)).toMap)
       .transform

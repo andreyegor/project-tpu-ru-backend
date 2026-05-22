@@ -241,9 +241,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/UserCardResponse'
+                $ref: '#/components/schemas/FindUserCardResponse'
         '400':
           description: 'Invalid value for: query parameter offset, Invalid value for:
             query parameter limit, Invalid value for: query parameter query'
@@ -424,7 +422,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RoleResponceUpdate'
+              $ref: '#/components/schemas/RoleResponseUpdate'
         required: true
       responses:
         '204':
@@ -562,19 +560,40 @@ components:
           type: string
         msg:
           type: string
-    Map_RoleResponceUpdate:
-      title: Map_RoleResponceUpdate
+    FindUserCardResponse:
+      title: FindUserCardResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserCard'
+        total:
+          type: integer
+          format: int32
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+    Map_RoleResponseUpdate:
+      title: Map_RoleResponseUpdate
       type: object
       additionalProperties:
-        $ref: '#/components/schemas/RoleResponceUpdate'
+        $ref: '#/components/schemas/RoleResponseUpdate'
     MentorUseCase:
       title: MentorUseCase
       type: object
     ModeratorUseCase:
       title: ModeratorUseCase
       type: object
-    RoleResponceUpdate:
-      title: RoleResponceUpdate
+    RoleResponseUpdate:
+      title: RoleResponseUpdate
       oneOf:
       - $ref: '#/components/schemas/AdminUseCase'
       - $ref: '#/components/schemas/CuratorUseCase'
@@ -622,8 +641,8 @@ components:
           type: string
         experience:
           type: string
-    UserCardResponse:
-      title: UserCardResponse
+    UserCard:
+      title: UserCard
       type: object
       required:
       - userId
@@ -634,6 +653,8 @@ components:
           type: integer
           format: int32
         email:
+          type: string
+        profilePicture:
           type: string
         roles:
           type: array
@@ -704,6 +725,6 @@ components:
           items:
             type: string
         roles:
-          $ref: '#/components/schemas/Map_RoleResponceUpdate'
+          $ref: '#/components/schemas/Map_RoleResponseUpdate'
         meta:
           $ref: '#/components/schemas/UserMeta'
