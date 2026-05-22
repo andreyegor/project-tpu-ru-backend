@@ -5,7 +5,7 @@ import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.{Project, ProjectId}
 
 trait ProjectRepository[F[_]]:
-  def create(project: Project): EitherT[F, RepositoryError, Project]
+  def create(project: CreateProjectPayload): EitherT[F, RepositoryError, Unit]
 
   def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]]
 

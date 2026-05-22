@@ -13,19 +13,13 @@ CREATE TABLE project_statuses_catalog
 );
 INSERT INTO project_statuses_catalog (status_name) VALUES ('Pending'), ('Active'), ('Completed'), ('Archived');
 
-CREATE TABLE checkpoints_catalog
-(
-    checkpoint_id VARCHAR(8) PRIMARY KEY,
-    name          VARCHAR(255) UNIQUE NOT NULL
-);
-
 CREATE TABLE projects
 (
     project_id      VARCHAR(8) PRIMARY KEY,
 
     type_id         INT                      NOT NULL REFERENCES project_types_catalog (type_id) ON DELETE RESTRICT,
     status_id       INT                      NOT NULL REFERENCES project_statuses_catalog (status_id) ON DELETE RESTRICT,
-    checkpoint_id   VARCHAR(8)               NOT NULL REFERENCES checkpoints_catalog (checkpoint_id) ON DELETE RESTRICT,
+    checkpoint_id   VARCHAR(16)              NOT NULL REFERENCES checkpoints (checkpoints_id) ON DELETE RESTRICT,
 
     owner_id        INT                      NOT NULL REFERENCES users (user_id) ON DELETE RESTRICT,
 

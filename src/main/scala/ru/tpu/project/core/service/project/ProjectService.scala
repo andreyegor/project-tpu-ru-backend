@@ -6,12 +6,13 @@ import cats.implicits.toBifunctorOps
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
-import ru.tpu.project.core.domain.project.{ProjectId, ProjectStatus}
+import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 
+
 trait ProjectService[F[_]]:
-  def createProject(managerId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectResponse]
+  def createProject(managerId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectId]
   def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse]
 
 object ProjectService:
@@ -19,7 +20,7 @@ object ProjectService:
                        userRepo: UserRepository[F]
                       ): ProjectService[F] =
     new ProjectService[F]:
-      override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectResponse] =
+      override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectId] =
         for {
           caps <- userRepo.findCapabilities(userId).leftWiden[AppError]
           _ <- EitherT.cond[F](
@@ -30,12 +31,10 @@ object ProjectService:
 
           now <- EitherT.liftF(Clock[F].realTimeInstant)
 
-          newId = ProjectId.random
+          newProject <- EitherT.fromEither[F](req.toCreateProjectPayload(using now))
 
-          newProject <- EitherT.fromEither[F](req.toProject(newId, ProjectStatus.Pending, now))
-
-          saved <- projectRepo.create(newProject).leftWiden[AppError]
-        } yield ProjectResponse.fromProject(saved)
+          _ <- projectRepo.create(newProject).leftWiden[AppError]
+        } yield newProject.id
 
       override def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse] =
         for {

@@ -1,0 +1,131 @@
+package ru.tpu.project.http.routes.project
+
+import cats.effect.Async
+import cats.syntax.all.*
+import org.http4s.HttpRoutes
+import sttp.tapir.*
+import sttp.tapir.json.circe.jsonBody
+import sttp.tapir.generic.auto._
+import io.circe.generic.auto.{deriveDecoder, deriveEncoder}
+
+import ru.tpu.project.core.algebra.crypto.TokensBuilder
+import ru.tpu.project.core.domain.project.checkpoint.{ProjectCheckpoint, ProjectCheckpointId, ProjectCheckpoints}
+import ru.tpu.project.core.domain.session.SessionAccessToken
+import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.service.checkpoint.{CheckpointListResponse, CheckpointService}
+import ru.tpu.project.http.common.TapirCommon.{appErrorToTapir, serverInterpreter}
+import ru.tpu.project.http.middleware.AuthenticationMiddleware
+import ru.tpu.project.http.routes.project.CheckpointErrors.checkpointErrorOutput
+
+case class CreateCheckpointPayload(
+  checkpoints: List[ProjectCheckpoint]
+)
+
+case class UpdateCheckpointPayload(
+  checkpoints: List[ProjectCheckpoint]
+)
+
+object CheckpointRoutes:
+  private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
+
+  private val listCheckpointsEndpoint = endpoint.get
+    .in("projects" / "checkpoints")
+    .in(query[Int]("offset").description("Offset for pagination"))
+    .in(query[Int]("limit").description("Limit for pagination"))
+    .out(jsonBody[CheckpointListResponse])
+    .errorOut(checkpointErrorOutput)
+
+  private val getCheckpointEndpoint = endpoint.get
+    .in("projects" / "checkpoints" / path[String]("checkpointId"))
+    .out(jsonBody[ProjectCheckpoints])
+    .errorOut(checkpointErrorOutput)
+
+  private val createCheckpointEndpoint = endpoint.post
+    .in("projects" / "checkpoints")
+    .in(jsonBody[CreateCheckpointPayload].description("Чекпоинты для создания"))
+    .out(jsonBody[String].description("ID созданного набора чекпоинтов"))
+    .errorOut(checkpointErrorOutput)
+
+  private val updateCheckpointEndpoint = endpoint.put
+    .in("projects" / "checkpoints" / path[String]("checkpointId"))
+    .in(jsonBody[UpdateCheckpointPayload].description("Чекпоинты для обновления"))
+    .out(jsonBody[Int])
+    .errorOut(checkpointErrorOutput)
+
+  private val deleteCheckpointEndpoint = endpoint.delete
+    .in("projects" / "checkpoints" / path[String]("checkpointId"))
+    .out(jsonBody[Int])
+    .errorOut(checkpointErrorOutput)
+
+  def publicEndpoints: List[AnyEndpoint] =
+    List(getCheckpointEndpoint).map(_.tag("checkpoint"))
+
+  def authedEndpoints: List[AnyEndpoint] =
+    List(
+      listCheckpointsEndpoint,
+      createCheckpointEndpoint,
+      updateCheckpointEndpoint,
+      deleteCheckpointEndpoint
+    ).map(_.tag("checkpoint"))
+
+  def public[F[_]: Async](checkpointService: CheckpointService[F]): HttpRoutes[F] =
+    val getCheckpointServer = getCheckpointEndpoint
+      .serverLogic { checkpointIdStr =>
+        val checkpointId = ProjectCheckpointId.unsafe(checkpointIdStr)
+        checkpointService
+          .get(checkpointId)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+    serverInterpreter[F].toRoutes(List(getCheckpointServer))
+
+  def authed[F[_]: Async](
+                           checkpointService: CheckpointService[F],
+                           tokensBuilder: TokensBuilder[F]
+                         ): HttpRoutes[F] =
+
+    val listCheckpointsServer = listCheckpointsEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => (offset, limit) =>
+        checkpointService
+          .findAll(userId, offset, limit)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
+    val createCheckpointServer = createCheckpointEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => payload =>
+        checkpointService
+          .create(userId, payload.checkpoints)
+          .value
+          .map(_.bimap(appErrorToTapir, _.value))
+      }
+
+    val updateCheckpointServer = updateCheckpointEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => (checkpointIdStr, payload) =>
+        val checkpointId = ProjectCheckpointId.unsafe(checkpointIdStr)
+        checkpointService
+          .update(userId, checkpointId, payload.checkpoints)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
+    val deleteCheckpointServer = deleteCheckpointEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => checkpointIdStr =>
+        val checkpointId = ProjectCheckpointId.unsafe(checkpointIdStr)
+        checkpointService
+          .delete(userId, checkpointId)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
+    serverInterpreter[F].toRoutes(
+      List(listCheckpointsServer, createCheckpointServer, updateCheckpointServer, deleteCheckpointServer)
+    )
