@@ -18,10 +18,12 @@ import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.project.CheckpointErrors.checkpointErrorOutput
 
 case class CreateCheckpointPayload(
+  name: String,
   checkpoints: List[ProjectCheckpoint]
 )
 
 case class UpdateCheckpointPayload(
+  name: String,
   checkpoints: List[ProjectCheckpoint]
 )
 
@@ -99,7 +101,7 @@ object CheckpointRoutes:
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
       .serverLogic { (userId: UserId) => payload =>
         checkpointService
-          .create(userId, payload.checkpoints)
+          .create(userId, payload.name, payload.checkpoints)
           .value
           .map(_.bimap(appErrorToTapir, _.value))
       }
@@ -110,7 +112,7 @@ object CheckpointRoutes:
       .serverLogic { (userId: UserId) => (checkpointIdStr, payload) =>
         val checkpointId = ProjectCheckpointId.unsafe(checkpointIdStr)
         checkpointService
-          .update(userId, checkpointId, payload.checkpoints)
+          .update(userId, checkpointId, payload.name, payload.checkpoints)
           .value
           .map(_.leftMap(appErrorToTapir))
       }

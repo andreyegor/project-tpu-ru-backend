@@ -11,10 +11,10 @@ import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 
 trait CheckpointService[F[_]]:
-  def create(userId: UserId,checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, ProjectCheckpointId]
+  def create(userId: UserId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, ProjectCheckpointId]
   def get(id: ProjectCheckpointId): EitherT[F, AppError, ProjectCheckpoints]
   def findAll(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, CheckpointListResponse]
-  def update(userId: UserId, id: ProjectCheckpointId, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, Int]
+  def update(userId: UserId, id: ProjectCheckpointId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, Int]
   def delete(userId: UserId, id: ProjectCheckpointId): EitherT[F, AppError, Int]
 
 object CheckpointService:
@@ -34,10 +34,10 @@ object CheckpointService:
           )
         } yield ()
 
-      override def create(userId: UserId, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, ProjectCheckpointId] =
+      override def create(userId: UserId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, ProjectCheckpointId] =
         for {
           _ <- requireCapability(userId)
-          result <- checkpointRepo.create(checkpoints).leftWiden[AppError]
+          result <- checkpointRepo.create(name, checkpoints).leftWiden[AppError]
         } yield result
 
       override def get(id: ProjectCheckpointId): EitherT[F, AppError, ProjectCheckpoints] =
@@ -60,10 +60,10 @@ object CheckpointService:
           limit = result.limit
         )
 
-      override def update(userId: UserId, id: ProjectCheckpointId, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, Int] =
+      override def update(userId: UserId, id: ProjectCheckpointId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, Int] =
         for {
           _ <- requireCapability(userId)
-          result <- checkpointRepo.update(id, checkpoints).leftWiden[AppError]
+          result <- checkpointRepo.update(id, name, checkpoints).leftWiden[AppError]
         } yield result
 
       override def delete(userId: UserId, id: ProjectCheckpointId): EitherT[F, AppError, Int] =

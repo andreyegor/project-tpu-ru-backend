@@ -1,6 +1,7 @@
 CREATE TABLE checkpoints
 (
-    checkpoints_id VARCHAR(16) PRIMARY KEY
+    checkpoints_id VARCHAR(16) PRIMARY KEY,
+    name           VARCHAR(255) NOT NULL
 );
 
 CREATE TABLE checkpoint_items

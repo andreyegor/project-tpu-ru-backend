@@ -152,6 +152,10 @@ object ProjectDoobie:
               for {
                 partner <- partnerEither.liftTo[ConnectionIO]
 
+                checkpointName <- sql"""
+                            SELECT name FROM checkpoints WHERE checkpoints_id = $checkId
+                          """.query[String].unique
+
                 checkpointRows <- sql"""
                             SELECT title, deadline
                             FROM checkpoint_items
@@ -163,7 +167,7 @@ object ProjectDoobie:
                   ProjectCheckpoint(SafeString.trust(title), deadline)
                 }
 
-                checkpoints = ProjectCheckpoints(ProjectCheckpointId.unsafe(checkId), checkpointsList)
+                checkpoints = ProjectCheckpoints(ProjectCheckpointId.unsafe(checkId), SafeString.trust(checkpointName), checkpointsList)
 
                 roleRows <- sql"""
                             SELECT role_id, places_count, min_places_count, meta_name, meta_description
