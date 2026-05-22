@@ -4,8 +4,8 @@ import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
 
-import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.algebra.repository.user.FindUserPayload
+import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString

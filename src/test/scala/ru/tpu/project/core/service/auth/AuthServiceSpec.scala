@@ -10,10 +10,10 @@ import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
-import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
 import ru.tpu.project.core.algebra.repository.user.FindUserPayload
+import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.error.AppError

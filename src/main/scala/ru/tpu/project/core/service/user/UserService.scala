@@ -3,6 +3,7 @@ package ru.tpu.project.core.service.user
 import cats.data.EitherT
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
+
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError

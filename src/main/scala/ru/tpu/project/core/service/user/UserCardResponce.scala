@@ -3,6 +3,7 @@ package ru.tpu.project.core.service.user
 import io.circe.Encoder
 import io.circe.generic.semiauto._
 import io.scalaland.chimney.dsl._
+
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.user.User
