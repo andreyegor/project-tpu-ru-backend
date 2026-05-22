@@ -1,7 +1,9 @@
 package ru.tpu.project.core.domain.error
 import cats.effect.Concurrent
-import io.circe.{Decoder, Encoder}
-import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
 import org.http4s.EntityEncoder
 import org.http4s.Response
 import org.http4s.circe.jsonEncoderOf

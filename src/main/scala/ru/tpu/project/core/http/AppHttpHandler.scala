@@ -2,10 +2,10 @@ package ru.tpu.project.core.http
 
 import cats.data.EitherT
 import cats.effect.Concurrent
-import cats.syntax.all._
+import cats.syntax.all.*
 import io.circe.Decoder
-import org.http4s._
-import org.http4s.circe.CirceEntityDecoder._
+import org.http4s.*
+import org.http4s.circe.CirceEntityDecoder.*
 
 import java.nio.charset.StandardCharsets
 

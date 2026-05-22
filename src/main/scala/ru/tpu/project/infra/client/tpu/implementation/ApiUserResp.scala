@@ -1,6 +1,6 @@
 package ru.tpu.project.infra.client.tpu.implementation
 
-import ru.tpu.project.core.domain.common.strings._
+import ru.tpu.project.core.domain.common.strings.*
 import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.user.UserId
 

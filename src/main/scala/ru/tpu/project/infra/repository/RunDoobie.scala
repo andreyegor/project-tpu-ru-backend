@@ -3,9 +3,9 @@ package ru.tpu.project.infra.repository
 import cats.MonadThrow
 import cats.data.EitherT
 import cats.effect.kernel.Async
-import cats.syntax.all._
-import doobie._
-import doobie.implicits._
+import cats.syntax.all.*
+import doobie.*
+import doobie.implicits.*
 
 import ru.tpu.project.core.domain.error.RepositoryError
 

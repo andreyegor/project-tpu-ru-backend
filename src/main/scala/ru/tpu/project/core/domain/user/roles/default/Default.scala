@@ -2,10 +2,10 @@ package ru.tpu.project.core.domain.user.roles.default
 
 import io.circe.Decoder
 import io.circe.Encoder
-import io.circe.generic.semiauto._
+import io.circe.generic.semiauto.*
 
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles._
+import ru.tpu.project.core.domain.user.roles.*
 
 case class Default(
   userId: UserId

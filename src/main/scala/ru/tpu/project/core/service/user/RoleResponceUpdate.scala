@@ -5,7 +5,7 @@ import io.circe.Encoder
 import io.circe.derivation.Configuration
 import io.circe.derivation.ConfiguredDecoder
 import io.circe.generic.semiauto.deriveEncoder
-import io.scalaland.chimney.dsl._
+import io.scalaland.chimney.dsl.*
 
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role

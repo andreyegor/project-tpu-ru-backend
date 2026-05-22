@@ -1,19 +1,20 @@
 package ru.tpu.project.core.service.project
 
 import cats.syntax.all.*
-import io.circe.{Decoder, Encoder}
+import io.circe.Decoder
+import io.circe.Encoder
+import sttp.tapir.Schema
 import io.circe.derivation.{Configuration, ConfiguredDecoder, ConfiguredEncoder}
 import io.scalaland.chimney.dsl._
 import ru.tpu.project.core.algebra.repository.project._
+
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project._
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.role.{ProjectRole, ProjectRoleId}
 import ru.tpu.project.core.domain.user.UserId
-import sttp.tapir.Schema
 import sttp.tapir.generic.auto.*
-
 import java.time.Instant
 
 given Configuration = Configuration.default.withDiscriminator("type")
@@ -32,6 +33,7 @@ sealed trait CreateProjectRequest derives ConfiguredDecoder, ConfiguredEncoder:
         placesCount = payload.placesCount,
         minPlacesCount = payload.minPlacesCount,
         places = Set.empty,
+        skills = payload.skills,
         meta = payload.meta
       )
     }.map(_.toSet)

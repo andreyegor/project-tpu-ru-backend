@@ -2,7 +2,7 @@ package ru.tpu.project.core.domain.user.usecase.dto
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.uniapi.ApiUserData
-import ru.tpu.project.core.domain.user._
+import ru.tpu.project.core.domain.user.*
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdateMeta
 
 case class DtoUserUpdate(

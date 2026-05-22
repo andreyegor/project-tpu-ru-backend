@@ -14,6 +14,7 @@ import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.{ProjectCheckpoint, ProjectCheckpointId, ProjectCheckpoints}
+import ru.tpu.project.core.domain.skill.{Skill, SkillId}
 import ru.tpu.project.core.domain.project.role.{ProjectRoleId, ProjectRoleMeta}
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.user.UserId
@@ -23,19 +24,15 @@ import java.time.{Instant, LocalDate}
 object ProjectDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): ProjectRepository[F] =
     val runDoobie = RunDoobie.impl[F](xa)
-
     new ProjectRepository[F]:
-
       override def create(p: CreateProjectPayload): EitherT[F, RepositoryError, Unit] =
         val (realPartnerId: Option[String], userPartnerId: Option[Int]) = p.partnerId match
-
           case partner: ProjectPartnerId =>
             (Some(partner.value.asInstanceOf[String]), None)
 
         val (projectType, insertDetails) = p match
           case s: CreateStudyProjectPayload =>
             val mvpArray = s.prdMeta.mvp.value.map(_.value)
-
             val query =
               sql"""
                         INSERT INTO study_project_details (project_id, title, description, problem, goal, mvp)
@@ -44,13 +41,11 @@ object ProjectDoobie:
                           ${s.prdMeta.problem.value}, ${s.prdMeta.goal.value}, $mvpArray
                         )
                       """.update.run
-
             ("Study", query)
 
           case c: CreateCaseProjectPayload =>
             val reqArray = c.prdMeta.requirements.value.map(_.value)
             val mvpArray = c.prdMeta.mvp.value.map(_.value)
-
             val query =
               sql"""
                         INSERT INTO case_project_details (project_id, title, description, problem, context, audience, requirements, mvp)
@@ -80,7 +75,6 @@ object ProjectDoobie:
             ("Real", query)
 
         val transaction: ConnectionIO[Unit] = for {
-
           _ <-
             sql"""
                       INSERT INTO projects (
@@ -99,11 +93,11 @@ object ProjectDoobie:
                         ${p.approvedAt}
                       )
                     """.update.run
-
           _ <- insertDetails
 
           _ <- p.roles.toList.traverse { role =>
-            sql"""
+            for {
+              _ <- sql"""
                         INSERT INTO project_roles (
                           role_id, project_id, places_count, min_places_count, meta_name, meta_description
                         ) VALUES (
@@ -111,14 +105,20 @@ object ProjectDoobie:
                           ${role.minPlacesCount}, ${role.meta.name.value}, ${role.meta.description.value}
                         )
                       """.update.run
+              _ <- role.skills.toList.traverse { skill =>
+                sql"""
+                    INSERT INTO project_role_skills (role_id, skill_id)
+                    VALUES (${role.roleId}, ${skill.skillId.value})
+                    ON CONFLICT (role_id, skill_id) DO NOTHING
+                  """.update.run
+              }
+            } yield ()
           }
-
         } yield ()
 
         runDoobie(transaction).map(_ => ())
 
       override def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]] =
-
         val query: ConnectionIO[Option[Project]] = for {
           baseOpt <- sql"""
                       SELECT p.owner_id, p.real_partner_id, p.user_partner_id,
@@ -142,7 +142,6 @@ object ProjectDoobie:
           project <- baseOpt match
             case None =>
               Option.empty[Project].pure[ConnectionIO]
-
             case Some((oId, realPartId, userPartId, typeName, statusName, checkId, createdAt, editedAt, approvedAt)) =>
 
               val partnerEither: Either[Throwable, ProjectPartnerId] =
@@ -179,15 +178,32 @@ object ProjectDoobie:
                             WHERE r.project_id = ${id.value}
                           """.query[(String, Int)].to[List]
 
-                // groupMap соберет мапу role_id:user_id
+                skillsRows <- sql"""
+                            SELECT prs.role_id, s.skill_id, s.skill_name
+                            FROM project_role_skills prs
+                            JOIN project_roles pr ON prs.role_id = pr.role_id
+                            JOIN skills s ON prs.skill_id = s.skill_id
+                            WHERE pr.project_id = ${id.value}
+                          """.query[(String, String, String)].to[List]
+
                 placesByRole: Map[String, List[Int]] = placesRows.groupMap(_._1)(_._2)
+
+                skillsByRole: Map[String, List[(String, String)]] = skillsRows.groupMap(_._1)(t => (t._2, t._3))
 
                 rolesEither = roleRows.traverse { case (rId, pCount, mpCount, mName, mDesc) =>
                   val userIds = placesByRole.getOrElse(rId, List.empty)
+                  val skillData = skillsByRole.getOrElse(rId, List.empty)
+                  val skills = skillData.map { case (skillId, skillName) =>
+                    Skill(
+                      skillId = SkillId.unsafe(skillId),
+                      skillName = SafeString.trust(skillName)
+                    )
+                  }.toSet
 
                   ProjectRole.create(
                     ProjectRoleId.unsafe(rId), pCount, mpCount,
                     userIds.map(UserId.apply).toSet,
+                    skills,
                     ProjectRoleMeta(SafeString.trust(mName), SafeString.trust(mDesc))
                   )
                 }
