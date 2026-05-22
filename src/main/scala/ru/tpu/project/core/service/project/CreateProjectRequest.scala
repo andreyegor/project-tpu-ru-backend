@@ -6,24 +6,17 @@ import io.circe.Encoder
 import io.circe.derivation.Configuration
 import io.circe.derivation.ConfiguredDecoder
 import io.circe.derivation.ConfiguredEncoder
+import io.scalaland.chimney.dsl.*
 import sttp.tapir.Schema
 import sttp.tapir.generic.auto.*
 
 import java.time.Instant
 
+import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
-import ru.tpu.project.core.domain.project.CasePrdMeta
-import ru.tpu.project.core.domain.project.CaseProject
-import ru.tpu.project.core.domain.project.Project
-import ru.tpu.project.core.domain.project.ProjectCheckpoint
-import ru.tpu.project.core.domain.project.ProjectId
-import ru.tpu.project.core.domain.project.ProjectMeta
-import ru.tpu.project.core.domain.project.ProjectStatus
-import ru.tpu.project.core.domain.project.RealPrdMeta
-import ru.tpu.project.core.domain.project.RealProject
-import ru.tpu.project.core.domain.project.StudyPrdMeta
-import ru.tpu.project.core.domain.project.StudyProject
+import ru.tpu.project.core.domain.project.*
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.user.UserId
@@ -35,11 +28,9 @@ sealed trait CreateProjectRequest derives ConfiguredDecoder, ConfiguredEncoder:
   def partnerId: ProjectPartnerId
   def meta: ProjectMeta
   def roles: Set[CreateProjectRolePayload]
-  def checkpoint: String
+  def checkpoints: ProjectCheckpointId
 
-  def toProject(projectId: ProjectId, status: ProjectStatus, now: Instant): Either[AppError, Project] =
-    val domainCheckpoint = ProjectCheckpoint.unsafe(checkpoint)
-
+  def toCreateProjectPayload(using now: Instant): Either[AppError, CreateProjectPayload] =
     val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
       ProjectRole.create(
         roleId = ProjectRoleId.random,
@@ -52,66 +43,69 @@ sealed trait CreateProjectRequest derives ConfiguredDecoder, ConfiguredEncoder:
     }.map(_.toSet)
 
     domainRolesEither.map { validRoles =>
-      buildSpecificProject(projectId, status, domainCheckpoint, validRoles, now)
+      toCreateSpecificProjectPayload(validRoles)
     }
 
-  protected def buildSpecificProject(
-    id: ProjectId,
-    status: ProjectStatus,
-    domainCheckpoint: ProjectCheckpoint,
-    validRoles: Set[ProjectRole],
-    now: Instant
-  ): Project
+  protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload
 
 object CreateProjectRequest:
   given Configuration = Configuration.default.withDiscriminator("type")
 
-  case class StudyProjectRequest(
+  case class CreateStudyProjectRequest(
     ownerId: UserId,
     partnerId: ProjectPartnerId,
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
-    checkpoint: String,
+    checkpoints: ProjectCheckpointId,
     prdMeta: StudyPrdMeta
   ) extends CreateProjectRequest:
 
-    override protected def buildSpecificProject(id: ProjectId, status: ProjectStatus, checkpoint: ProjectCheckpoint, rls: Set[ProjectRole], now: Instant): Project =
-      StudyProject(
-        id = id, ownerId = ownerId, partner = partnerId, status = status,
-        checkpoint = checkpoint, roles = rls, meta = meta, prdMeta = prdMeta,
-        createdAt = now, editedAt = Some(now), approvedAt = None
-      )
+    override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant) =
+      this.into[CreateStudyProjectPayload]
+        .withFieldConst(_.id, ProjectId.random)
+        .withFieldConst(_.status, ProjectStatus.Pending)
+        .withFieldConst(_.roles, validRoles)
+        .withFieldConst(_.createdAt, now)
+        .withFieldConst(_.editedAt, None)
+        .withFieldConst(_.approvedAt, None)
+        .transform
 
-  case class CaseProjectRequest(
+  case class CreateCaseProjectRequest(
     ownerId: UserId,
     partnerId: ProjectPartnerId,
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
-    checkpoint: String,
+    checkpoints: ProjectCheckpointId,
     prdMeta: CasePrdMeta
   ) extends CreateProjectRequest:
 
-    override protected def buildSpecificProject(id: ProjectId, status: ProjectStatus, checkpoint: ProjectCheckpoint, rls: Set[ProjectRole], now: Instant): Project =
-      CaseProject(
-        id = id, ownerId = ownerId, partner = partnerId, status = status,
-        checkpoint = checkpoint, roles = rls, meta = meta, prdMeta = prdMeta,
-        createdAt = now, editedAt = Some(now), approvedAt = None
-      )
+    override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant) =
+      this.into[CreateCaseProjectPayload]
+        .withFieldConst(_.id, ProjectId.random)
+        .withFieldConst(_.status, ProjectStatus.Pending)
+        .withFieldConst(_.roles, validRoles)
+        .withFieldConst(_.createdAt, now)
+        .withFieldConst(_.editedAt, None)
+        .withFieldConst(_.approvedAt, None)
+        .transform
 
-  case class RealProjectRequest(
+  case class CreateRealProjectRequest(
     ownerId: UserId,
     partnerId: ProjectPartnerId,
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
-    checkpoint: String,
+    checkpoints: ProjectCheckpointId,
     prdMeta: RealPrdMeta
   ) extends CreateProjectRequest:
 
-    override protected def buildSpecificProject(id: ProjectId, status: ProjectStatus, checkpoint: ProjectCheckpoint, rls: Set[ProjectRole], now: Instant): Project =
-      RealProject(
-        id = id, ownerId = ownerId, partner = partnerId, status = status,
-        checkpoint = checkpoint, roles = rls, meta = meta, prdMeta = prdMeta,
-        createdAt = now, editedAt = Some(now), approvedAt = None
-      )
+    override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant) =
+      this.into[CreateRealProjectPayload]
+        .withFieldConst(_.id, ProjectId.random)
+        .withFieldConst(_.status, ProjectStatus.Pending)
+        .withFieldConst(_.roles, validRoles)
+        .withFieldConst(_.createdAt, now)
+        .withFieldConst(_.editedAt, None)
+        .withFieldConst(_.approvedAt, None)
+        .transform
 
   given Schema[CreateProjectRequest] = Schema.derived[CreateProjectRequest]

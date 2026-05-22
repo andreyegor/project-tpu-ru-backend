@@ -6,6 +6,7 @@ import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
 
 import ru.tpu.project.core.algebra.repository.UserRepository
+import ru.tpu.project.core.algebra.repository.project.CreateProjectPayload
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.lists.LimitedList
@@ -13,6 +14,7 @@ import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role
@@ -36,12 +38,12 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     mvp = LimitedList.unsafe[1, 5, SafeString[1, 100]](List(SafeString.unsafe[1, 100]("MVP")))
   )
 
-  val createReq = CreateProjectRequest.StudyProjectRequest(
+  val createReq = CreateProjectRequest.CreateStudyProjectRequest(
     ownerId = managerId,
     partnerId = ProjectPartnerId(NanoId.unsafe("1234567890123456"), None),
     meta = reqMeta,
     prdMeta = reqPrdMeta,
-    checkpoint = "Этап 1",
+    checkpoints = ProjectCheckpointId.unsafe("1234567890123456"),
     roles = Set(CreateProjectRolePayload(1, 1, ProjectRoleMeta(SafeString.unsafe[4, 64]("Менеджер"), SafeString.unsafe[4, 512]("Управляет проектом")), Set.empty))
   )
 
@@ -64,11 +66,11 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
   test("createProject should assemble project with Pending status, roles, and save it"):
     val mockProjectRepo = new ProjectRepository[IO]:
-      override def create(p: Project): EitherT[IO, RepositoryError, Project] =
+      override def create(p: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] =
         assertEquals(p.status, ProjectStatus.Pending)
         assert(p.roles.nonEmpty, "Project must have roles created")
-        assert(p.checkpoint.value.nonEmpty, "Project must have checkpoint")
-        EitherT.pure(p)
+        assert(p.checkpoints.value.nonEmpty, "Project must have checkpoint")
+        EitherT.pure(())
 
       override def find(id: ProjectId): EitherT[IO, RepositoryError, Option[Project]] = ???
 
@@ -79,7 +81,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
   test("getProject should fail with PROJECT_NOT_FOUND if missing"):
     val mockProjectRepo = new ProjectRepository[IO]:
-      override def create(p: Project): EitherT[IO, RepositoryError, Project] = ???
+      override def create(p: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] = ???
 
       override def find(id: ProjectId): EitherT[IO, RepositoryError, Option[Project]] =
         EitherT.pure(None)

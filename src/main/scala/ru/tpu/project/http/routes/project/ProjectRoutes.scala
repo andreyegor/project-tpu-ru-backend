@@ -32,7 +32,7 @@ object ProjectRoutes:
   private val createProjectEndpoint = endpoint.post
     .in("projects")
     .in(jsonBody[CreateProjectRequest].description("Данные для создания проекта"))
-    .out(jsonBody[ProjectResponse].description("Созданный проект"))
+    .out(jsonBody[ProjectId].description("Id созданного проекта"))
     .errorOut(createProjectErrorOutput)
 
   def publicEndpoints: List[AnyEndpoint] =

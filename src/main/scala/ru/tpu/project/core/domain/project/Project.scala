@@ -3,6 +3,7 @@ package ru.tpu.project.core.domain.project
 import java.time.Instant
 
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.user.UserId
 
@@ -11,7 +12,7 @@ trait Project:
   def ownerId: UserId
   def partner: ProjectPartnerId
   def status: ProjectStatus
-  def checkpoint: ProjectCheckpoint
+  def checkpoints: ProjectCheckpoints
   def roles: Set[ProjectRole]
   def meta: ProjectMeta
   def prdMeta: ProjectPrdMeta
@@ -24,7 +25,7 @@ case class StudyProject(
   ownerId: UserId,
   partner: ProjectPartnerId,
   status: ProjectStatus,
-  checkpoint: ProjectCheckpoint,
+  checkpoints: ProjectCheckpoints,
   roles: Set[ProjectRole],
   meta: ProjectMeta,
   prdMeta: StudyPrdMeta,
@@ -38,7 +39,7 @@ case class CaseProject(
   ownerId: UserId,
   partner: ProjectPartnerId,
   status: ProjectStatus,
-  checkpoint: ProjectCheckpoint,
+  checkpoints: ProjectCheckpoints,
   roles: Set[ProjectRole],
   meta: ProjectMeta,
   prdMeta: CasePrdMeta,
@@ -52,7 +53,7 @@ case class RealProject(
   ownerId: UserId,
   partner: ProjectPartnerId,
   status: ProjectStatus,
-  checkpoint: ProjectCheckpoint,
+  checkpoints: ProjectCheckpoints,
   roles: Set[ProjectRole],
   meta: ProjectMeta,
   prdMeta: RealPrdMeta,
