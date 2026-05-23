@@ -2,7 +2,8 @@ package ru.tpu.project.core.service.tag
 
 import io.circe.{Decoder, Encoder}
 import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
-import ru.tpu.project.core.domain.project.tag.ProjectTagId
+import io.scalaland.chimney.dsl.into
+import ru.tpu.project.core.domain.project.tag.{ProjectTag, ProjectTagId}
 import sttp.tapir.Schema
 
 
@@ -10,7 +11,10 @@ import sttp.tapir.Schema
 case class UpdateTagRequest(
   tagId: Option[ProjectTagId] = None,
   tagName: String
-)
+) {
+  def toTag: ProjectTag =
+    this.into[ProjectTag].transform
+}
 
 object UpdateTagRequest:
   given Encoder[UpdateTagRequest] = deriveEncoder
