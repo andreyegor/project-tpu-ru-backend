@@ -12,6 +12,7 @@ final case class Modules[F[_]](
   projectService: service.project.ProjectService[F],
   partnerService: service.partner.PartnerService[F],
   skillsService: service.skill.SkillsService[F],
+  tagsService: service.tag.TagService[F],
   securityCookiesProvider: algebra.http.SecurityCookiesProvider,
   oauthSessionRepo: algebra.repository.oauthSession.OauthSessionRepository[F],
   userRepo: algebra.repository.UserRepository[F],
