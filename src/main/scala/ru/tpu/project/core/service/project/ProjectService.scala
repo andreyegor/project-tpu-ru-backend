@@ -16,7 +16,7 @@ import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 
 trait ProjectService[F[_]]:
-  def createProject(managerId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectResponse]
+  def createProject(managerId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectId]
   def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse]
   def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse]
   def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
@@ -27,23 +27,21 @@ object ProjectService:
     userRepo: UserRepository[F]
   ): ProjectService[F] =
     new ProjectService[F]:
-      override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectResponse] =
+      override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectId] =
         for {
           caps <- userRepo.findCapabilities(userId).leftWiden[AppError]
           _ <- EitherT.cond[F](
-            caps.contains(UserCapability.CanManageProjects),
+            caps.contains(UserCapability.CanCreateProjects),
             (),
             ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to create projects"): AppError
           )
 
           now <- EitherT.liftF(Clock[F].realTimeInstant)
 
-          newId = ProjectId.random
+          newProject <- EitherT.fromEither[F](req.toCreateProjectPayload(using now))
 
-          newProject <- EitherT.fromEither[F](req.toProject(newId, ProjectStatus.Pending, now))
-
-          saved <- projectRepo.create(newProject).leftWiden[AppError]
-        } yield ProjectResponse.fromProject(saved)
+          _ <- projectRepo.create(newProject).leftWiden[AppError]
+        } yield newProject.id
 
       override def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse] =
         for {

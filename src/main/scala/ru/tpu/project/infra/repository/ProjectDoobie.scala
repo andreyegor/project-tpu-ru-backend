@@ -9,6 +9,9 @@ import doobie.postgres.implicits.*
 import doobie.implicits.javatimedrivernative.*
 
 import java.time.Instant
+import java.time.LocalDate
+
+import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.lists.LimitedList
@@ -16,6 +19,14 @@ import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
+import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
+import ru.tpu.project.core.domain.skill.Skill
+import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.project.role.{ProjectRole, ProjectRoleId, ProjectRoleMeta}
 import ru.tpu.project.core.domain.project.usecase.dto.{DtoProjectUpdate, RoleUpdateData}
 import ru.tpu.project.core.domain.skill.{Skill, SkillId}
@@ -24,19 +35,15 @@ import ru.tpu.project.core.domain.user.UserId
 object ProjectDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): ProjectRepository[F] =
     val runDoobie = RunDoobie.impl[F](xa)
-
     new ProjectRepository[F]:
-
-      override def create(p: Project): EitherT[F, RepositoryError, Project] =
-        val (realPartnerId: Option[String], userPartnerId: Option[Int]) = p.partner match
-
+      override def create(p: CreateProjectPayload): EitherT[F, RepositoryError, Unit] =
+        val (realPartnerId: Option[String], userPartnerId: Option[Int]) = p.partnerId match
           case partner: ProjectPartnerId =>
             (Some(partner.value.asInstanceOf[String]), None)
 
         val (projectType, insertDetails) = p match
-          case s: StudyProject =>
+          case s: CreateStudyProjectPayload =>
             val mvpArray = s.prdMeta.mvp.value.map(_.value)
-
             val query =
               sql"""
                         INSERT INTO study_project_details (project_id, title, description, problem, goal, mvp)
@@ -45,13 +52,11 @@ object ProjectDoobie:
                           ${s.prdMeta.problem.value}, ${s.prdMeta.goal.value}, $mvpArray
                         )
                       """.update.run
-
             ("Study", query)
 
-          case c: CaseProject =>
+          case c: CreateCaseProjectPayload =>
             val reqArray = c.prdMeta.requirements.value.map(_.value)
             val mvpArray = c.prdMeta.mvp.value.map(_.value)
-
             val query =
               sql"""
                         INSERT INTO case_project_details (project_id, title, description, problem, context, audience, requirements, mvp)
@@ -64,7 +69,7 @@ object ProjectDoobie:
 
             ("Case", query)
 
-          case r: RealProject =>
+          case r: CreateRealProjectPayload =>
             val reqArray = r.prdMeta.requirements.value.map(_.value)
             val metricsArray = r.prdMeta.metrics.value.map(_.value)
 
@@ -81,7 +86,6 @@ object ProjectDoobie:
             ("Real", query)
 
         val transaction: ConnectionIO[Unit] = for {
-
           _ <-
             sql"""
                       INSERT INTO projects (
@@ -94,13 +98,12 @@ object ProjectDoobie:
                         $realPartnerId,
                         $userPartnerId,
                         (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${p.status.toString}),
-                        ${p.checkpoint.value},
+                        ${p.checkpoints.value},
                         ${p.createdAt},
                         ${p.editedAt},
                         ${p.approvedAt}
                       )
                     """.update.run
-
           _ <- insertDetails
 
           _ <- p.roles.toList.traverse { role =>
@@ -113,7 +116,6 @@ object ProjectDoobie:
                           ${role.minPlacesCount}, ${role.meta.name.value}, ${role.meta.description.value}
                         )
                       """.update.run
-
               _ <- role.skills.toList.traverse { skill =>
                 sql"""
                     INSERT INTO project_role_skills (role_id, skill_id)
@@ -123,13 +125,11 @@ object ProjectDoobie:
               }
             } yield ()
           }
-
         } yield ()
 
-        runDoobie(transaction).map(_ => p)
+        runDoobie(transaction).map(_ => ())
 
       override def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]] =
-
         val query: ConnectionIO[Option[Project]] = for {
           baseOpt <- sql"""
                       SELECT p.owner_id, p.real_partner_id, p.user_partner_id,
@@ -163,6 +163,23 @@ object ProjectDoobie:
 
               for {
                 partner <- partnerEither.liftTo[ConnectionIO]
+
+                checkpointName <- sql"""
+                            SELECT name FROM checkpoints WHERE checkpoints_id = $checkId
+                          """.query[String].unique
+
+                checkpointRows <- sql"""
+                            SELECT title, deadline
+                            FROM checkpoint_items
+                            WHERE checkpoints_id = $checkId
+                            ORDER BY deadline ASC
+                          """.query[(String, LocalDate)].to[List]
+
+                checkpointsList = checkpointRows.map { case (title, deadline) =>
+                  ProjectCheckpoint(SafeString.trust(title), deadline)
+                }
+
+                checkpoints = ProjectCheckpoints(ProjectCheckpointId.unsafe(checkId), SafeString.trust(checkpointName), checkpointsList)
 
                 roleRows <- sql"""
                             SELECT role_id, places_count, min_places_count, meta_name, meta_description
@@ -224,7 +241,7 @@ object ProjectDoobie:
                           LimitedList.trust(mvpArr.map(SafeString.trust))
                         )
                         Some(StudyProject(id, UserId(oId), partner,
-                          ProjectStatus.valueOf(statusName), ProjectCheckpoint.unsafe(checkId),
+                          ProjectStatus.valueOf(statusName), checkpoints,
                           roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
                       }
 
@@ -243,7 +260,7 @@ object ProjectDoobie:
                           LimitedList.trust(mvpArr.map(SafeString.trust))
                         )
                         Some(CaseProject(id, UserId(oId), partner,
-                          ProjectStatus.valueOf(statusName), ProjectCheckpoint.unsafe(checkId),
+                          ProjectStatus.valueOf(statusName), checkpoints,
                           roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
                       }
 
@@ -264,7 +281,7 @@ object ProjectDoobie:
                           LimitedList.trust(reqs.map(SafeString.trust))
                         )
                         Some(RealProject(id, UserId(oId), partner,
-                          ProjectStatus.valueOf(statusName), ProjectCheckpoint.unsafe(checkId),
+                          ProjectStatus.valueOf(statusName), checkpoints,
                           roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
                       }
 

@@ -20,6 +20,7 @@ enum UserCapability:
   // Admin
   case CanManageRoles
   case CanManagePartners
+  case CanEditCheckpoints
   case CanEditSkills
   case CanEditTags
 

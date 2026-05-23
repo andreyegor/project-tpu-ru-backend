@@ -10,7 +10,6 @@ import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.CasePrdMeta
 import ru.tpu.project.core.domain.project.CaseProject
 import ru.tpu.project.core.domain.project.Project
-import ru.tpu.project.core.domain.project.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectMeta
 import ru.tpu.project.core.domain.project.ProjectStatus
@@ -18,14 +17,16 @@ import ru.tpu.project.core.domain.project.RealPrdMeta
 import ru.tpu.project.core.domain.project.RealProject
 import ru.tpu.project.core.domain.project.StudyPrdMeta
 import ru.tpu.project.core.domain.project.StudyProject
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.user.UserId
+
 sealed trait ProjectResponse:
   def id: ProjectId
   def ownerId: UserId
   def partnerId: ProjectPartnerId
   def status: ProjectStatus
-  def checkpoint: ProjectCheckpoint
+  def checkpoints: ProjectCheckpoints
   def roles: Set[ProjectRole]
   def meta: ProjectMeta
 
@@ -36,7 +37,7 @@ object ProjectResponse:
     partnerId: ProjectPartnerId,
     status: ProjectStatus,
     meta: ProjectMeta,
-    checkpoint: ProjectCheckpoint,
+    checkpoints: ProjectCheckpoints,
     roles: Set[ProjectRole],
     prdMeta: StudyPrdMeta
   ) extends ProjectResponse
@@ -46,7 +47,7 @@ object ProjectResponse:
     partnerId: ProjectPartnerId,
     status: ProjectStatus,
     meta: ProjectMeta,
-    checkpoint: ProjectCheckpoint,
+    checkpoints: ProjectCheckpoints,
     roles: Set[ProjectRole],
     prdMeta: CasePrdMeta
   ) extends ProjectResponse
@@ -56,7 +57,7 @@ object ProjectResponse:
     partnerId: ProjectPartnerId,
     status: ProjectStatus,
     meta: ProjectMeta,
-    checkpoint: ProjectCheckpoint,
+    checkpoints: ProjectCheckpoints,
     roles: Set[ProjectRole],
     prdMeta: RealPrdMeta
   ) extends ProjectResponse
@@ -77,11 +78,11 @@ object ProjectResponse:
   def fromProject(p: Project): ProjectResponse =
     p match
       case s: StudyProject =>
-        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoint, s.roles, s.prdMeta)
+        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.prdMeta)
       case c: CaseProject =>
-        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoint, c.roles, c.prdMeta)
+        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles, c.prdMeta)
       case r: RealProject =>
-        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoint, r.roles, r.prdMeta)
+        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles, r.prdMeta)
 
   given Decoder[ProjectResponse] =
     summon[Decoder[StudyProjectResponse]].map(identity[ProjectResponse])

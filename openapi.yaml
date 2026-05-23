@@ -821,11 +821,14 @@ paths:
         required: true
       responses:
         '200':
-          description: Созданный проект
+          description: Id созданного проекта
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProjectResponse'
+                description: 'Уникальный идентификатор проекта (NanoId, 8 символов,
+                  алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+                type: string
+                format: nanoid
         '400':
           description: 'Invalid value for: body'
           content:
@@ -883,32 +886,6 @@ components:
           type: array
           items:
             type: string
-    CaseProjectRequest:
-      title: CaseProjectRequest
-      type: object
-      required:
-      - ownerId
-      - partnerId
-      - meta
-      - checkpoint
-      - prdMeta
-      properties:
-        ownerId:
-          type: integer
-          format: int32
-        partnerId:
-          $ref: '#/components/schemas/ProjectPartnerId'
-        meta:
-          $ref: '#/components/schemas/ProjectMeta'
-        roles:
-          type: array
-          uniqueItems: true
-          items:
-            $ref: '#/components/schemas/CreateProjectRolePayload'
-        checkpoint:
-          type: string
-        prdMeta:
-          $ref: '#/components/schemas/CasePrdMeta'
     CaseProjectResponse:
       title: CaseProjectResponse
       type: object
@@ -918,7 +895,7 @@ components:
       - partnerId
       - status
       - meta
-      - checkpoint
+      - checkpoints
       - prdMeta
       properties:
         id:
@@ -935,8 +912,8 @@ components:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
           $ref: '#/components/schemas/ProjectMeta'
-        checkpoint:
-          $ref: '#/components/schemas/ProjectCheckpoint'
+        checkpoints:
+          $ref: '#/components/schemas/ProjectCheckpoints'
         roles:
           type: array
           uniqueItems: true
@@ -955,6 +932,35 @@ components:
           type: string
         codeVerifier:
           type: string
+    CreateCaseProjectRequest:
+      title: CreateCaseProjectRequest
+      type: object
+      required:
+      - ownerId
+      - partnerId
+      - meta
+      - checkpoints
+      - prdMeta
+      properties:
+        ownerId:
+          type: integer
+          format: int32
+        partnerId:
+          $ref: '#/components/schemas/ProjectPartnerId'
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/CreateProjectRolePayload'
+        checkpoints:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        prdMeta:
+          $ref: '#/components/schemas/CasePrdMeta'
     CreatePartnerRequest:
       title: CreatePartnerRequest
       type: object
@@ -976,9 +982,9 @@ components:
     CreateProjectRequest:
       title: CreateProjectRequest
       oneOf:
-      - $ref: '#/components/schemas/CaseProjectRequest'
-      - $ref: '#/components/schemas/RealProjectRequest'
-      - $ref: '#/components/schemas/StudyProjectRequest'
+      - $ref: '#/components/schemas/CreateCaseProjectRequest'
+      - $ref: '#/components/schemas/CreateRealProjectRequest'
+      - $ref: '#/components/schemas/CreateStudyProjectRequest'
     CreateProjectRolePayload:
       title: CreateProjectRolePayload
       type: object
@@ -1000,6 +1006,35 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/Skill'
+    CreateRealProjectRequest:
+      title: CreateRealProjectRequest
+      type: object
+      required:
+      - ownerId
+      - partnerId
+      - meta
+      - checkpoints
+      - prdMeta
+      properties:
+        ownerId:
+          type: integer
+          format: int32
+        partnerId:
+          $ref: '#/components/schemas/ProjectPartnerId'
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/CreateProjectRolePayload'
+        checkpoints:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        prdMeta:
+          $ref: '#/components/schemas/RealPrdMeta'
     CreateSkillPayload:
       title: CreateSkillPayload
       type: object
@@ -1008,6 +1043,35 @@ components:
       properties:
         skillName:
           type: string
+    CreateStudyProjectRequest:
+      title: CreateStudyProjectRequest
+      type: object
+      required:
+      - ownerId
+      - partnerId
+      - meta
+      - checkpoints
+      - prdMeta
+      properties:
+        ownerId:
+          type: integer
+          format: int32
+        partnerId:
+          $ref: '#/components/schemas/ProjectPartnerId'
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/CreateProjectRolePayload'
+        checkpoints:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        prdMeta:
+          $ref: '#/components/schemas/StudyPrdMeta'
     CuratorUseCase:
       title: CuratorUseCase
       type: object
@@ -1053,10 +1117,32 @@ components:
       title: ProjectCheckpoint
       type: object
       required:
-      - value
+      - title
+      - deadline
       properties:
-        value:
+        title:
           type: string
+        deadline:
+          type: string
+          format: date
+    ProjectCheckpoints:
+      title: ProjectCheckpoints
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        name:
+          type: string
+        checkpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
     ProjectMeta:
       title: ProjectMeta
       type: object
@@ -1158,32 +1244,6 @@ components:
           type: array
           items:
             type: string
-    RealProjectRequest:
-      title: RealProjectRequest
-      type: object
-      required:
-      - ownerId
-      - partnerId
-      - meta
-      - checkpoint
-      - prdMeta
-      properties:
-        ownerId:
-          type: integer
-          format: int32
-        partnerId:
-          $ref: '#/components/schemas/ProjectPartnerId'
-        meta:
-          $ref: '#/components/schemas/ProjectMeta'
-        roles:
-          type: array
-          uniqueItems: true
-          items:
-            $ref: '#/components/schemas/CreateProjectRolePayload'
-        checkpoint:
-          type: string
-        prdMeta:
-          $ref: '#/components/schemas/RealPrdMeta'
     RealProjectResponse:
       title: RealProjectResponse
       type: object
@@ -1193,7 +1253,7 @@ components:
       - partnerId
       - status
       - meta
-      - checkpoint
+      - checkpoints
       - prdMeta
       properties:
         id:
@@ -1210,8 +1270,8 @@ components:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
           $ref: '#/components/schemas/ProjectMeta'
-        checkpoint:
-          $ref: '#/components/schemas/ProjectCheckpoint'
+        checkpoints:
+          $ref: '#/components/schemas/ProjectCheckpoints'
         roles:
           type: array
           uniqueItems: true
@@ -1284,32 +1344,6 @@ components:
           type: array
           items:
             type: string
-    StudyProjectRequest:
-      title: StudyProjectRequest
-      type: object
-      required:
-      - ownerId
-      - partnerId
-      - meta
-      - checkpoint
-      - prdMeta
-      properties:
-        ownerId:
-          type: integer
-          format: int32
-        partnerId:
-          $ref: '#/components/schemas/ProjectPartnerId'
-        meta:
-          $ref: '#/components/schemas/ProjectMeta'
-        roles:
-          type: array
-          uniqueItems: true
-          items:
-            $ref: '#/components/schemas/CreateProjectRolePayload'
-        checkpoint:
-          type: string
-        prdMeta:
-          $ref: '#/components/schemas/StudyPrdMeta'
     StudyProjectResponse:
       title: StudyProjectResponse
       type: object
@@ -1319,7 +1353,7 @@ components:
       - partnerId
       - status
       - meta
-      - checkpoint
+      - checkpoints
       - prdMeta
       properties:
         id:
@@ -1336,8 +1370,8 @@ components:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
           $ref: '#/components/schemas/ProjectMeta'
-        checkpoint:
-          $ref: '#/components/schemas/ProjectCheckpoint'
+        checkpoints:
+          $ref: '#/components/schemas/ProjectCheckpoints'
         roles:
           type: array
           uniqueItems: true
