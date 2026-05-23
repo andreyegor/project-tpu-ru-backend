@@ -919,6 +919,11 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/ProjectRole'
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/CasePrdMeta'
     CodeReq:
@@ -961,6 +966,11 @@ components:
           format: nanoid
         prdMeta:
           $ref: '#/components/schemas/CasePrdMeta'
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
     CreatePartnerRequest:
       title: CreatePartnerRequest
       type: object
@@ -1035,6 +1045,11 @@ components:
           format: nanoid
         prdMeta:
           $ref: '#/components/schemas/RealPrdMeta'
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
     CreateSkillPayload:
       title: CreateSkillPayload
       type: object
@@ -1072,6 +1087,11 @@ components:
           format: nanoid
         prdMeta:
           $ref: '#/components/schemas/StudyPrdMeta'
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
     CuratorUseCase:
       title: CuratorUseCase
       type: object
@@ -1219,6 +1239,17 @@ components:
       - Archived
       - Completed
       - Pending
+    ProjectTag:
+      title: ProjectTag
+      type: object
+      required:
+      - tagId
+      - tagName
+      properties:
+        tagId:
+          type: string
+        tagName:
+          type: string
     RealPrdMeta:
       title: RealPrdMeta
       type: object
@@ -1277,6 +1308,11 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/ProjectRole'
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/RealPrdMeta'
     RoleResponceUpdate:
@@ -1377,6 +1413,11 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/ProjectRole'
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/StudyPrdMeta'
     TeacherUseCase:
