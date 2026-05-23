@@ -7,12 +7,13 @@ import sttp.tapir.Schema
 opaque type ProjectTagId = NanoId[16]
 
 object ProjectTagId:
-  def apply(value: String) =
+  def apply(value: String): ProjectTagId =
     NanoId.fromString(value)
-  def unsafe(value: String) =
-    NanoId[16].unsafe(value)
+  def unsafe(value: String): ProjectTagId =
+    NanoId.unsafe(value)
   def random: ProjectTagId =
-    NanoId[16].random
+    NanoId.random
+  extension (id: ProjectTagId) def value: String = id.asInstanceOf[String]
 
   given Encoder[ProjectTagId] = Encoder.encodeString.contramap(_.toString)
   given Decoder[ProjectTagId] = Decoder.decodeString.map(ProjectTagId.unsafe)
