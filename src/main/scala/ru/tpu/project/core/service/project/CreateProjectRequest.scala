@@ -11,7 +11,6 @@ import sttp.tapir.Schema
 import sttp.tapir.generic.auto.*
 
 import java.time.Instant
-
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
@@ -19,6 +18,7 @@ import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.user.UserId
 
 given Configuration = Configuration.default.withDiscriminator("type")
@@ -29,6 +29,7 @@ sealed trait CreateProjectRequest derives ConfiguredDecoder, ConfiguredEncoder:
   def meta: ProjectMeta
   def roles: Set[CreateProjectRolePayload]
   def checkpoints: ProjectCheckpointId
+  def tags: Set[ProjectTagId]
 
   def toCreateProjectPayload(using now: Instant): Either[AppError, CreateProjectPayload] =
     val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
@@ -57,7 +58,9 @@ object CreateProjectRequest:
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
-    prdMeta: StudyPrdMeta
+    prdMeta: StudyPrdMeta,
+    tags: Set[ProjectTagId]
+
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant) =
@@ -76,7 +79,8 @@ object CreateProjectRequest:
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
-    prdMeta: CasePrdMeta
+    prdMeta: CasePrdMeta,
+    tags: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant) =
@@ -95,7 +99,8 @@ object CreateProjectRequest:
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
-    prdMeta: RealPrdMeta
+    prdMeta: RealPrdMeta,
+    tags: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant) =

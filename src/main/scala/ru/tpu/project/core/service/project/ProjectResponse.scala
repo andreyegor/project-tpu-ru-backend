@@ -19,6 +19,7 @@ import ru.tpu.project.core.domain.project.StudyPrdMeta
 import ru.tpu.project.core.domain.project.StudyProject
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.user.UserId
 
 sealed trait ProjectResponse:
@@ -28,6 +29,7 @@ sealed trait ProjectResponse:
   def status: ProjectStatus
   def checkpoints: ProjectCheckpoints
   def roles: Set[ProjectRole]
+  def tags: Set[ProjectTag]
   def meta: ProjectMeta
 
 object ProjectResponse:
@@ -39,6 +41,7 @@ object ProjectResponse:
     meta: ProjectMeta,
     checkpoints: ProjectCheckpoints,
     roles: Set[ProjectRole],
+    tags: Set[ProjectTag],
     prdMeta: StudyPrdMeta
   ) extends ProjectResponse
   case class CaseProjectResponse(
@@ -49,6 +52,7 @@ object ProjectResponse:
     meta: ProjectMeta,
     checkpoints: ProjectCheckpoints,
     roles: Set[ProjectRole],
+    tags: Set[ProjectTag],
     prdMeta: CasePrdMeta
   ) extends ProjectResponse
   case class RealProjectResponse(
@@ -59,6 +63,7 @@ object ProjectResponse:
     meta: ProjectMeta,
     checkpoints: ProjectCheckpoints,
     roles: Set[ProjectRole],
+    tags: Set[ProjectTag],
     prdMeta: RealPrdMeta
   ) extends ProjectResponse
   given Encoder[StudyProjectResponse] = deriveEncoder
@@ -78,11 +83,11 @@ object ProjectResponse:
   def fromProject(p: Project): ProjectResponse =
     p match
       case s: StudyProject =>
-        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.prdMeta)
+        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.tags,  s.prdMeta)
       case c: CaseProject =>
-        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles, c.prdMeta)
+        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles, c.tags, c.prdMeta)
       case r: RealProject =>
-        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles, r.prdMeta)
+        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles, r.tags, r.prdMeta)
 
   given Decoder[ProjectResponse] =
     summon[Decoder[StudyProjectResponse]].map(identity[ProjectResponse])
