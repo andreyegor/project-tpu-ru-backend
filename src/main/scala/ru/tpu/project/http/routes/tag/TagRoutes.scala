@@ -1,5 +1,4 @@
 package ru.tpu.project.http.routes.tag
-import cats.syntax.all.*
 import cats.effect.Async
 import cats.implicits.*
 import org.http4s.HttpRoutes
@@ -17,7 +16,7 @@ import sttp.tapir.*
 import sttp.tapir.server.http4s.Http4sServerInterpreter
 
 
-class TagRoutes {
+object TagRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
 
   private val findTagsEndpoint = endpoint.get
@@ -118,4 +117,3 @@ class TagRoutes {
       updateTagServer,
       deleteTagServer
     ))
-}

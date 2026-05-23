@@ -11,10 +11,9 @@ import sttp.tapir.Schema
 case class UpdateTagRequest(
   tagId: ProjectTagId,
   tagName: String
-) {
+):
   def toTag: ProjectTag =
     this.into[ProjectTag].transform
-}
 
 object UpdateTagRequest:
   given Encoder[UpdateTagRequest] = deriveEncoder

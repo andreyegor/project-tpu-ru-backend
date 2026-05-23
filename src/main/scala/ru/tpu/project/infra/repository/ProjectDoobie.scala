@@ -1,15 +1,15 @@
 package ru.tpu.project.infra.repository
 
-import cats.data.EitherT
 import cats.effect.Async
 import cats.syntax.all.*
+import cats.data.{EitherT, NonEmptyList}
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
 import doobie.implicits.javatimedrivernative.*
-
 import java.time.Instant
 import java.time.LocalDate
+
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
@@ -120,7 +120,7 @@ object ProjectDoobie:
                   """.update.run
               }
 
-              _ <- p.tagIds.toList.traverse { tagId =>
+              _ <- p.tags.toList.traverse { tagId =>
                 sql"""
                 INSERT INTO project_tags (project_id, tag_id)
                 VALUES (${p.id.value}, ${tagId.value})
@@ -377,7 +377,7 @@ object ProjectDoobie:
 
           runDoobie(query)
 
-      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] = {
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] =
         val transaction: ConnectionIO[Unit] = for {
           _ <- updateDto.details match
             case s: DtoProjectDetailsUpdate.Study =>
@@ -413,4 +413,17 @@ object ProjectDoobie:
         } yield ()
 
         runDoobie(transaction)
+
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[F, RepositoryError, Set[ProjectRoleId]] = {
+        val idsAsStrings: NonEmptyList[String] = roleIds.map(_.value)
+
+        val queryFragment = fr"SELECT DISTINCT role_id FROM project_role_places WHERE" ++ Fragments.in(fr"role_id", idsAsStrings)
+
+        val query = queryFragment
+          .query[String]
+          .map(ProjectRoleId.unsafe)
+          .to[List]
+          .map(_.toSet)
+
+        runDoobie(query)
       }

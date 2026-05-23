@@ -3,8 +3,8 @@ package ru.tpu.project.core.domain.common.strings
 import doobie.util.meta.Meta
 import io.circe.Decoder
 import io.circe.Encoder
+import io.scalaland.chimney.Transformer
 import sttp.tapir.Schema
-
 import ru.tpu.project.core.domain.error.ValidationError
 
 opaque type SafeString[Min <: Int, Max <: Int] = LimitedString[Min, Max]
@@ -93,3 +93,5 @@ object SafeString:
 
   inline given [Min <: Int & Singleton, Max <: Int & Singleton]: Meta[SafeString[Min, Max]] =
     Meta[String].imap(trust[Min, Max])(_.value)
+
+  given Transformer[String, SafeString[1, 64]] = str => SafeString.trust(str)

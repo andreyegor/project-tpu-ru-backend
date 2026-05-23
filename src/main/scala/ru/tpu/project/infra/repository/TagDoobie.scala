@@ -1,7 +1,6 @@
 package ru.tpu.project.infra.repository
 
 import doobie.*
-import doobie.implicits.*
 import cats.data.EitherT
 import cats.effect.Async
 import doobie.Transactor
@@ -17,7 +16,7 @@ object TagDoobie:
     val runDoobie = RunDoobie.impl[F](xa)
 
     new TagRepository[F]:
-      override def findAll(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, List[ProjectTag]] = {
+      override def findAll(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, List[ProjectTag]] =
         val searchPattern = s"%$query%"
 
         val sqlQuery = sql"""
@@ -31,7 +30,6 @@ object TagDoobie:
           .to[List]
 
         runDoobie(sqlQuery)
-      }
 
       override def findById(id: ProjectTagId): EitherT[F, RepositoryError, Option[ProjectTag]] =
         runDoobie(

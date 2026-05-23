@@ -15,7 +15,7 @@ trait CreateProjectPayload:
   def status: ProjectStatus
   def checkpoints: ProjectCheckpointId
   def roles: Set[ProjectRole]
-  def tagIds: Set[ProjectTagId]
+  def tags: Set[ProjectTagId]
   def meta: ProjectMeta
   def prdMeta: ProjectPrdMeta
   def createdAt: Instant
@@ -29,7 +29,7 @@ case class CreateStudyProjectPayload(
   status: ProjectStatus,
   checkpoints: ProjectCheckpointId,
   roles: Set[ProjectRole],
-  tagIds: Set[ProjectTagId],
+  tags: Set[ProjectTagId],
   meta: ProjectMeta,
   prdMeta: StudyPrdMeta,
   createdAt: Instant,
@@ -44,7 +44,7 @@ case class CreateCaseProjectPayload(
   status: ProjectStatus,
   checkpoints: ProjectCheckpointId,
   roles: Set[ProjectRole],
-  tagIds: Set[ProjectTagId],
+  tags: Set[ProjectTagId],
   meta: ProjectMeta,
   prdMeta: CasePrdMeta,
   createdAt: Instant,
@@ -59,7 +59,7 @@ case class CreateRealProjectPayload(
   status: ProjectStatus,
   checkpoints: ProjectCheckpointId,
   roles: Set[ProjectRole],
-  tagIds: Set[ProjectTagId],
+  tags: Set[ProjectTagId],
   meta: ProjectMeta,
   prdMeta: RealPrdMeta,
   createdAt: Instant,

@@ -45,11 +45,10 @@ object TagService:
         _ <- tagRepo.create(newTag).leftWiden[AppError]
       } yield newId
 
-    override def findTags(query: String, offset: Int, limit: Int): EitherT[F, AppError, List[ProjectTag]] = {
+    override def findTags(query: String, offset: Int, limit: Int): EitherT[F, AppError, List[ProjectTag]] =
       tagRepo.findAll(query, offset, limit).leftWiden[AppError]
-    }
 
-    override def findTag(id: ProjectTagId): EitherT[F, AppError, ProjectTag] = {
+    override def findTag(id: ProjectTagId): EitherT[F, AppError, ProjectTag] =
       for {
         tagOpt <- tagRepo.findById(id).leftWiden[AppError]
         tag <- EitherT.fromOption[F](
@@ -57,14 +56,12 @@ object TagService:
           RepositoryError.NotFound("TAG_NOT_FOUND", "Tag not found"): AppError
         )
       } yield tag
-    }
 
-    override def updateTag(adminId: UserId, request: UpdateTagRequest): EitherT[F, AppError, Unit] = {
+    override def updateTag(adminId: UserId, request: UpdateTagRequest): EitherT[F, AppError, Unit] =
       for {
         _ <- checkCanEditTags(adminId)
         _ <- tagRepo.update(request.toTag).leftWiden[AppError]
       } yield ()
-    }
 
     override def deleteTag(adminId: UserId, tagId: ProjectTagId): EitherT[F, AppError, Unit] = {
       for {

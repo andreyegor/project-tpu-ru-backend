@@ -1,6 +1,6 @@
 package ru.tpu.project.core.service.project
 
-import cats.data.EitherT
+import cats.data.{EitherT, NonEmptyList}
 import cats.effect.Clock
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
@@ -10,6 +10,7 @@ import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.{DtoProjectDetailsUpdate, DtoProjectUpdate, RoleUpdateData}
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
@@ -74,7 +75,20 @@ object ProjectService:
           incomingRoleIds = req.roles.flatMap(_.roleId).toSet
           roleIdsToDelete = existingRoleIds -- incomingRoleIds
 
-          // TODO: Проверить, нет ли юзеров в roleIdsToDelete, иначе кинуть ValidationError
+          occupiedRoles <- NonEmptyList.fromList(roleIdsToDelete.toList) match
+            case None =>
+              EitherT.pure[F, AppError](Set.empty[ProjectRoleId])
+            case Some(roleIdsList) =>
+              projectRepo.getOccupiedRoles(roleIdsList).leftWiden[AppError]
+
+          _ <- EitherT.cond[F](
+            occupiedRoles.isEmpty,
+            (),
+            ValidationError.Invalid(
+              "ROLES_OCCUPIED",
+              s"Невозможно удалить роли, так как на них уже есть участники. ID занятых ролей: ${occupiedRoles.map(_.value).mkString(", ")}"
+            ): AppError
+          )
 
           existingTagIds = existingProject.tags.map(_.tagId)
           incomingTagIds = req.tagIds
