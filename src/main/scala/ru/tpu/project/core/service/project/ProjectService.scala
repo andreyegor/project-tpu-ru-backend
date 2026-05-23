@@ -10,7 +10,7 @@ import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
-import ru.tpu.project.core.domain.project.usecase.dto.{DtoProjectUpdate, RoleUpdateData}
+import ru.tpu.project.core.domain.project.usecase.dto.{DtoProjectDetailsUpdate, DtoProjectUpdate, RoleUpdateData}
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 
@@ -60,40 +60,44 @@ object ProjectService:
             ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to manage projects"): AppError
           )
 
-          domainDetailsUpdate: DtoProjectUpdate = req match
-            case p: UpdateProjectRequest.Study => DtoProjectUpdate.Study(p.title, p.description, p.problem, p.goal, p.mvp)
-            case p: UpdateProjectRequest.Case => DtoProjectUpdate.Case(p.title, p.description, p.problem, p.context, p.audience, p.requirements, p.mvp)
-            case p: UpdateProjectRequest.Real => DtoProjectUpdate.Real(p.title, p.description, p.productVision, p.projectGoal, p.businessGoal, p.audience, p.requirements, p.metrics)
+          domainDetailsUpdate: DtoProjectDetailsUpdate = req match
+            case p: UpdateProjectRequest.Study => DtoProjectDetailsUpdate.Study(p.title, p.description, p.problem, p.goal, p.mvp)
+            case p: UpdateProjectRequest.Case => DtoProjectDetailsUpdate.Case(p.title, p.description, p.problem, p.context, p.audience, p.requirements, p.mvp)
+            case p: UpdateProjectRequest.Real => DtoProjectDetailsUpdate.Real(p.title, p.description, p.productVision, p.projectGoal, p.businessGoal, p.audience, p.requirements, p.metrics)
 
-          existingRoles <- projectRepo.getRolesByProjectId(projectId).leftWiden[AppError]
-          existingRoleIds = existingRoles.map(_.roleId).toSet
+          existingProject <- projectRepo.find(projectId)
+            .leftWiden[AppError]
+            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
+
+          existingRoleIds = existingProject.roles.map(_.roleId)
 
           incomingRoleIds = req.roles.flatMap(_.roleId).toSet
           roleIdsToDelete = existingRoleIds -- incomingRoleIds
 
           // TODO: Проверить, нет ли юзеров в roleIdsToDelete, иначе кинуть ValidationError
 
-          rolesToInsert = req.roles.filter(_.roleId.isEmpty).map(r =>
-            RoleUpdateData(r.placesCount, r.minPlacesCount, r.metaName, r.metaDescription)
+          existingTagIds = existingProject.tags.map(_.tagId)
+          incomingTagIds = req.tagIds
+
+          tagsToInsert = incomingTagIds -- existingTagIds
+          tagsToDelete = existingTagIds -- incomingTagIds
+
+          updateDto = DtoProjectUpdate(
+            details = domainDetailsUpdate,
+            roleIdsToDelete = existingRoleIds -- incomingRoleIds,
+            rolesToInsert = req.roles.filter(_.roleId.isEmpty).map(r =>
+              RoleUpdateData(r.placesCount, r.minPlacesCount, r.metaName, r.metaDescription)
+            ),
+            rolesToUpdate = req.roles.filter(_.roleId.isDefined).map(r =>
+              (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.metaName, r.metaDescription))
+            ),
+            tagsToInsert = incomingTagIds -- existingTagIds,
+            tagsToDelete = existingTagIds -- incomingTagIds
           )
 
-          rolesToUpdate = req.roles.filter(_.roleId.isDefined).map(r =>
-            (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.metaName, r.metaDescription))
-          )
-
-          project <- projectRepo.updateProjectAggregated(
-              projectId,
-              domainDetailsUpdate,
-              rolesToInsert,
-              rolesToUpdate,
-              roleIdsToDelete
-            ).leftWiden[AppError]
-
-          freshProjectOpt <- projectRepo.find(projectId).leftWiden[AppError]
-          freshProject <- EitherT.fromOption[F](
-            freshProjectOpt,
-            RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError
-          )
+          freshProject <- projectRepo.find(projectId)
+            .leftWiden[AppError]
+            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
         } yield ProjectResponse.fromProject(freshProject)
 
       override def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] = {

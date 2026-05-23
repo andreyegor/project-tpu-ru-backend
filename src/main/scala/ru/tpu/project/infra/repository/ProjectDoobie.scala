@@ -10,7 +10,6 @@ import doobie.implicits.javatimedrivernative.*
 
 import java.time.Instant
 import java.time.LocalDate
-
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
@@ -22,14 +21,11 @@ import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
-import ru.tpu.project.core.domain.project.role.ProjectRole
-import ru.tpu.project.core.domain.project.role.ProjectRoleId
-import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.project.role.{ProjectRole, ProjectRoleId, ProjectRoleMeta}
-import ru.tpu.project.core.domain.project.usecase.dto.{DtoProjectUpdate, RoleUpdateData}
-import ru.tpu.project.core.domain.skill.{Skill, SkillId}
+import ru.tpu.project.core.domain.project.tag.{ProjectTag, ProjectTagId}
+import ru.tpu.project.core.domain.project.usecase.dto.{DtoProjectDetailsUpdate, DtoProjectUpdate}
 import ru.tpu.project.core.domain.user.UserId
 
 object ProjectDoobie:
@@ -112,16 +108,23 @@ object ProjectDoobie:
                         INSERT INTO project_roles (
                           role_id, project_id, places_count, min_places_count, meta_name, meta_description
                         ) VALUES (
-                          ${role.roleId}, ${p.id}, ${role.placesCount},
+                          ${role.roleId.value}, ${p.id.value}, ${role.placesCount},
                           ${role.minPlacesCount}, ${role.meta.name.value}, ${role.meta.description.value}
                         )
                       """.update.run
               _ <- role.skills.toList.traverse { skill =>
                 sql"""
                     INSERT INTO project_role_skills (role_id, skill_id)
-                    VALUES (${role.roleId}, ${skill.skillId.value})
+                    VALUES (${role.roleId.value}, ${skill.skillId.value})
                     ON CONFLICT (role_id, skill_id) DO NOTHING
                   """.update.run
+              }
+
+              _ <- p.tagIds.toList.traverse { tagId =>
+                sql"""
+                INSERT INTO project_tags (project_id, tag_id)
+                VALUES (${p.id.value}, ${tagId.value})
+              """.update.run
               }
             } yield ()
           }
@@ -206,6 +209,17 @@ object ProjectDoobie:
 
                 skillsByRole: Map[String, List[(String, String)]] = skillsRows.groupMap(_._1)(t => (t._2, t._3))
 
+                tagsRows <- sql"""
+                            SELECT pt.tag_id, t.tag_name
+                            FROM project_tags pt
+                            JOIN tags t ON pt.tag_id = t.tag_id
+                            WHERE pt.project_id = ${id.value}
+                          """.query[(String, String)].to[List]
+
+                tagsSet = tagsRows.map { case (tId, tName) =>
+                  ProjectTag(ProjectTagId.unsafe(tId), SafeString.trust(tName))
+                }.toSet
+
                 rolesEither = roleRows.traverse { case (rId, pCount, mpCount, mName, mDesc) =>
                   val userIds = placesByRole.getOrElse(rId, List.empty)
                   val skillData = skillsByRole.getOrElse(rId, List.empty)
@@ -242,7 +256,7 @@ object ProjectDoobie:
                         )
                         Some(StudyProject(id, UserId(oId), partner,
                           ProjectStatus.valueOf(statusName), checkpoints,
-                          roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
+                          roles.toSet, tagsSet, meta, prdMeta, createdAt, editedAt, approvedAt))
                       }
 
                   case "Case" =>
@@ -261,7 +275,7 @@ object ProjectDoobie:
                         )
                         Some(CaseProject(id, UserId(oId), partner,
                           ProjectStatus.valueOf(statusName), checkpoints,
-                          roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
+                          roles.toSet, tagsSet, meta, prdMeta, createdAt, editedAt, approvedAt))
                       }
 
                   case "Real" =>
@@ -282,7 +296,7 @@ object ProjectDoobie:
                         )
                         Some(RealProject(id, UserId(oId), partner,
                           ProjectStatus.valueOf(statusName), checkpoints,
-                          roles.toSet, meta, prdMeta, createdAt, editedAt, approvedAt))
+                          roles.toSet, tagsSet, meta, prdMeta, createdAt, editedAt, approvedAt))
                       }
 
                   case unknown =>
@@ -363,36 +377,39 @@ object ProjectDoobie:
 
           runDoobie(query)
 
-
-      override def updateProjectAggregated(
-        projectId: ProjectId,
-        detailsUpdate: DtoProjectUpdate,
-        rolesToInsert: List[RoleUpdateData],
-        rolesToUpdate: List[(ProjectRoleId, RoleUpdateData)],
-        roleIdsToDelete: Set[ProjectRoleId]): EitherT[F, RepositoryError, Unit] = {
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] = {
         val transaction: ConnectionIO[Unit] = for {
-          _ <- detailsUpdate match
-            case s: DtoProjectUpdate.Study =>
+          _ <- updateDto.details match
+            case s: DtoProjectDetailsUpdate.Study =>
               sql"UPDATE study_project_details SET title=${s.title}, description=${s.description}, problem=${s.problem}, goal=${s.goal}, mvp=${s.mvp} WHERE project_id=${projectId.value}".update.run.void
-            case c: DtoProjectUpdate.Case =>
+            case c: DtoProjectDetailsUpdate.Case =>
               sql"UPDATE case_project_details SET title=${c.title}, description=${c.description}, problem=${c.problem}, context=${c.context}, audience=${c.audience}, requirements=${c.requirements}, mvp=${c.mvp} WHERE project_id=${projectId.value}".update.run.void
-            case r: DtoProjectUpdate.Real =>
+            case r: DtoProjectDetailsUpdate.Real =>
               sql"UPDATE real_project_details SET title=${r.title}, description=${r.description}, product_vision=${r.productVision}, project_goal=${r.projectGoal}, business_goal=${r.businessGoal}, audience=${r.audience}, requirements=${r.requirements}, metrics=${r.metrics} WHERE project_id=${projectId.value}".update.run.void
 
           _ <- sql"UPDATE projects SET edited_at = NOW() WHERE project_id=${projectId.value}".update.run.void
 
-          _ <- roleIdsToDelete.toList.traverse { id =>
+          _ <- updateDto.roleIdsToDelete.toList.traverse { id =>
             sql"DELETE FROM project_roles WHERE role_id=${id.value} AND project_id=${projectId.value}".update.run
           }
 
-          _ <- rolesToUpdate.traverse { case (roleId, data) =>
+          _ <- updateDto.rolesToUpdate.traverse { case (roleId, data) =>
             sql"UPDATE project_roles SET places_count=${data.placesCount}, min_places_count=${data.minPlacesCount}, meta_name=${data.metaName}, meta_description=${data.metaDescription} WHERE role_id=${roleId.value}".update.run
           }
 
-          _ <- rolesToInsert.traverse { r =>
+          _ <- updateDto.rolesToInsert.traverse { r =>
             val newRoleId: ProjectRoleId = ProjectRoleId.random
             sql"INSERT INTO project_roles (role_id, project_id, places_count, min_places_count, meta_name, meta_description) VALUES (${newRoleId.value}, ${projectId.value}, ${r.placesCount}, ${r.minPlacesCount}, ${r.metaName}, ${r.metaDescription})".update.run
           }
+
+          _ <- updateDto.tagsToDelete.toList.traverse { tagId =>
+            sql"DELETE FROM project_tags WHERE project_id=${projectId.value} AND tag_id=${tagId.value}".update.run
+          }
+
+          _ <- updateDto.tagsToInsert.toList.traverse { tagId =>
+            sql"INSERT INTO project_tags (project_id, tag_id) VALUES (${projectId.value}, ${tagId.value})".update.run
+          }
+
         } yield ()
 
         runDoobie(transaction)

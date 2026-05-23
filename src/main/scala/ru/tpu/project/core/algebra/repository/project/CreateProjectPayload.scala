@@ -1,11 +1,11 @@
 package ru.tpu.project.core.algebra.repository.project
 
 import java.time.Instant
-
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.user.UserId
 
 trait CreateProjectPayload:
@@ -15,6 +15,7 @@ trait CreateProjectPayload:
   def status: ProjectStatus
   def checkpoints: ProjectCheckpointId
   def roles: Set[ProjectRole]
+  def tagIds: Set[ProjectTagId]
   def meta: ProjectMeta
   def prdMeta: ProjectPrdMeta
   def createdAt: Instant
@@ -28,6 +29,7 @@ case class CreateStudyProjectPayload(
   status: ProjectStatus,
   checkpoints: ProjectCheckpointId,
   roles: Set[ProjectRole],
+  tagIds: Set[ProjectTagId],
   meta: ProjectMeta,
   prdMeta: StudyPrdMeta,
   createdAt: Instant,
@@ -42,6 +44,7 @@ case class CreateCaseProjectPayload(
   status: ProjectStatus,
   checkpoints: ProjectCheckpointId,
   roles: Set[ProjectRole],
+  tagIds: Set[ProjectTagId],
   meta: ProjectMeta,
   prdMeta: CasePrdMeta,
   createdAt: Instant,
@@ -56,6 +59,7 @@ case class CreateRealProjectPayload(
   status: ProjectStatus,
   checkpoints: ProjectCheckpointId,
   roles: Set[ProjectRole],
+  tagIds: Set[ProjectTagId],
   meta: ProjectMeta,
   prdMeta: RealPrdMeta,
   createdAt: Instant,
