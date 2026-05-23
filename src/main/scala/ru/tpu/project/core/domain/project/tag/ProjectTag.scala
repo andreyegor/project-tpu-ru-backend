@@ -10,7 +10,7 @@ case class ProjectTag(
                 tagName: SafeString[1, 64]
               )
 
-object Tag:
+object ProjectTag:
   given Encoder[ProjectTag] = deriveEncoder
   given Decoder[ProjectTag] = deriveDecoder
   given Schema[ProjectTag] = Schema.derived

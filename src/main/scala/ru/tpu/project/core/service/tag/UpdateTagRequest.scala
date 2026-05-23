@@ -9,7 +9,7 @@ import sttp.tapir.Schema
 
 // Для PUT /api/tags/{tagId}
 case class UpdateTagRequest(
-  tagId: Option[ProjectTagId] = None,
+  tagId: ProjectTagId,
   tagName: String
 ) {
   def toTag: ProjectTag =
