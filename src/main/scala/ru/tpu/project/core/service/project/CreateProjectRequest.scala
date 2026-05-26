@@ -29,7 +29,7 @@ sealed trait CreateProjectRequest derives ConfiguredDecoder, ConfiguredEncoder:
   def meta: ProjectMeta
   def roles: Set[CreateProjectRolePayload]
   def checkpoints: ProjectCheckpointId
-  def tags: Set[ProjectTagId]
+  def tagIds: Set[ProjectTagId]
 
   def toCreateProjectPayload(using now: Instant): Either[AppError, CreateProjectPayload] =
     val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
@@ -59,12 +59,13 @@ object CreateProjectRequest:
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
     prdMeta: StudyPrdMeta,
-    tags: Set[ProjectTagId]
+    tagIds: Set[ProjectTagId]
 
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant) =
       this.into[CreateStudyProjectPayload]
+        .withFieldRenamed(_.tagIds, _.tags)
         .withFieldConst(_.id, ProjectId.random)
         .withFieldConst(_.status, ProjectStatus.Pending)
         .withFieldConst(_.roles, validRoles)
@@ -80,11 +81,12 @@ object CreateProjectRequest:
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
     prdMeta: CasePrdMeta,
-    tags: Set[ProjectTagId]
+    tagIds: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant) =
       this.into[CreateCaseProjectPayload]
+        .withFieldRenamed(_.tagIds, _.tags)
         .withFieldConst(_.id, ProjectId.random)
         .withFieldConst(_.status, ProjectStatus.Pending)
         .withFieldConst(_.roles, validRoles)
@@ -100,11 +102,12 @@ object CreateProjectRequest:
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
     prdMeta: RealPrdMeta,
-    tags: Set[ProjectTagId]
+    tagIds: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant) =
       this.into[CreateRealProjectPayload]
+        .withFieldRenamed(_.tagIds, _.tags)
         .withFieldConst(_.id, ProjectId.random)
         .withFieldConst(_.status, ProjectStatus.Pending)
         .withFieldConst(_.roles, validRoles)
