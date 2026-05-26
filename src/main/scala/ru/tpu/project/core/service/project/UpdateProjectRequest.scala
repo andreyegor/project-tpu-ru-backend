@@ -1,15 +1,28 @@
 package ru.tpu.project.core.service.project
 
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.derivation.Configuration
+import io.circe.derivation.ConfiguredDecoder
+import io.circe.derivation.ConfiguredEncoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
+import sttp.tapir.Schema
+import sttp.tapir.generic.auto.*
+
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 
-sealed trait UpdateProjectRequest:
+given Configuration = Configuration.default.withDiscriminator("type")
+
+sealed trait UpdateProjectRequest derives ConfiguredDecoder, ConfiguredEncoder:
   def title: String
   def description: String
   def roles: List[RoleUpdateDto]
   def tagIds: Set[ProjectTagId]
 
 object UpdateProjectRequest:
+  given Configuration = Configuration.default.withDiscriminator("type")
 
   case class Study(
     title: String,
@@ -46,6 +59,7 @@ object UpdateProjectRequest:
     metrics: List[String]
   ) extends UpdateProjectRequest
 
+  given Schema[UpdateProjectRequest] = Schema.derived[UpdateProjectRequest]
 
 case class RoleUpdateDto(
   roleId: Option[ProjectRoleId],
@@ -54,3 +68,8 @@ case class RoleUpdateDto(
   metaName: String,
   metaDescription: String
 )
+
+object RoleUpdateDto:
+  given Decoder[RoleUpdateDto] = deriveDecoder[RoleUpdateDto]
+  given Encoder[RoleUpdateDto] = deriveEncoder[RoleUpdateDto]
+  given Schema[RoleUpdateDto] = Schema.derived[RoleUpdateDto]

@@ -109,10 +109,13 @@ object ProjectService:
             tagsToDelete = existingTagIds -- incomingTagIds
           )
 
+          _ <- projectRepo.updateProjectAggregated(projectId, updateDto).leftWiden[AppError]
+
           freshProject <- projectRepo.find(projectId)
             .leftWiden[AppError]
             .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
         } yield ProjectResponse.fromProject(freshProject)
+
 
       override def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] = {
         for {
