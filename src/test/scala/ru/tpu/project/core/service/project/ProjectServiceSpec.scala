@@ -50,7 +50,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     prdMeta = reqPrdMeta,
     checkpoints = ProjectCheckpointId.unsafe("1234567890123456"),
     roles = Set(CreateProjectRolePayload(1, 1, ProjectRoleMeta(SafeString.unsafe[4, 64]("Менеджер"), SafeString.unsafe[4, 512]("Управляет проектом")), Set.empty)),
-    tags = Set(ProjectTagId.random)
+    tagIds = Set(ProjectTagId.random)
   )
 
   val oldRoleId = ProjectRoleId.random
@@ -147,7 +147,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       case Left(RepositoryError.NotFound(code, _)) => assertEquals(code, "PROJECT_NOT_FOUND")
       case _ => fail("Expected PROJECT_NOT_FOUND")
 
-  test("updateProject should fail with ROLES_OCCUPIED if trying to delete a role that has users") {
+  test("updateProject should fail with ROLES_OCCUPIED if trying to delete a role that has users"):
     // В реквесте оставляем только keptRoleId. oldRoleId тут нет, значит сервис попытается его удалить.
     val updateReq = UpdateProjectRequest.Study(
       title = "New Title",
@@ -183,4 +183,3 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     result match
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "ROLES_OCCUPIED")
       case _ => fail("Expected ROLES_OCCUPIED")
-  }
