@@ -11,6 +11,7 @@ import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.project.CreateProjectRequest
+import ru.tpu.project.core.service.project.UpdateProjectRequest
 import ru.tpu.project.core.service.project.ProjectResponse
 import ru.tpu.project.core.service.project.ProjectService
 import ru.tpu.project.http.common.TapirCommon.appErrorToTapir
@@ -35,11 +36,24 @@ object ProjectRoutes:
     .out(jsonBody[ProjectId].description("Id созданного проекта"))
     .errorOut(createProjectErrorOutput)
 
+  // PATCH /api/projects/{projectId}
+  private val updateProjectEndpoint = endpoint.patch
+    .in("projects" / path[String]("projectId"))
+    .in(jsonBody[UpdateProjectRequest].description("Данные для обновления проекта"))
+    .out(jsonBody[ProjectResponse].description("Обновленный проект"))
+    .errorOut(createProjectErrorOutput)
+
+  // DELETE /api/projects/{projectId}
+  private val deleteProjectEndpoint = endpoint.delete
+    .in("projects" / path[String]("projectId"))
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Проект успешно удален"))
+    .errorOut(createProjectErrorOutput)
+
   def publicEndpoints: List[AnyEndpoint] =
     List(getProjectEndpoint).map(_.tag("project"))
 
   def authedEndpoints: List[AnyEndpoint] =
-    List(createProjectEndpoint).map(_.tag("project"))
+    List(createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint).map(_.tag("project"))
 
   def routes[F[_]: Async](
     projectService: ProjectService[F],
@@ -63,4 +77,31 @@ object ProjectRoutes:
           .map(_.leftMap(appErrorToTapir))
       }
 
-    serverInterpreter[F].toRoutes(List(getProjectsServer, postProjectServer))
+    val updateProjectServer = updateProjectEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => (projectIdStr, payload) =>
+        val projectId = ProjectId.unsafe(projectIdStr)
+        projectService
+          .updateProject(userId, projectId, payload)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
+    val deleteProjectServer = deleteProjectEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => projectIdStr =>
+        val projectId = ProjectId.unsafe(projectIdStr)
+        projectService
+          .deleteProject(userId, projectId)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
+    serverInterpreter[F].toRoutes(List(
+      getProjectsServer,
+      postProjectServer,
+      updateProjectServer,
+      deleteProjectServer
+    ))

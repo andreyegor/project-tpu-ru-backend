@@ -273,6 +273,107 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - project
+      operationId: deleteProjectsProjectid
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Проект успешно удален
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    patch:
+      tags:
+      - project
+      operationId: patchProjectsProjectid
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для обновления проекта
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+        required: true
+      responses:
+        '200':
+          description: Обновленный проект
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /skills:
     get:
       tags:
@@ -864,6 +965,43 @@ components:
     AdminUseCase:
       title: AdminUseCase
       type: object
+    Case:
+      title: Case
+      type: object
+      required:
+      - title
+      - description
+      - problem
+      - context
+      - audience
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleUpdateDto'
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        problem:
+          type: string
+        context:
+          type: string
+        audience:
+          type: string
+        requirements:
+          type: array
+          items:
+            type: string
+        mvp:
+          type: array
+          items:
+            type: string
     CasePrdMeta:
       title: CasePrdMeta
       type: object
@@ -919,6 +1057,11 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/ProjectRole'
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/CasePrdMeta'
     CodeReq:
@@ -961,6 +1104,11 @@ components:
           format: nanoid
         prdMeta:
           $ref: '#/components/schemas/CasePrdMeta'
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
     CreatePartnerRequest:
       title: CreatePartnerRequest
       type: object
@@ -1035,6 +1183,11 @@ components:
           format: nanoid
         prdMeta:
           $ref: '#/components/schemas/RealPrdMeta'
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
     CreateSkillPayload:
       title: CreateSkillPayload
       type: object
@@ -1072,6 +1225,11 @@ components:
           format: nanoid
         prdMeta:
           $ref: '#/components/schemas/StudyPrdMeta'
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
     CuratorUseCase:
       title: CuratorUseCase
       type: object
@@ -1219,6 +1377,57 @@ components:
       - Archived
       - Completed
       - Pending
+    ProjectTag:
+      title: ProjectTag
+      type: object
+      required:
+      - tagId
+      - tagName
+      properties:
+        tagId:
+          type: string
+        tagName:
+          type: string
+    Real:
+      title: Real
+      type: object
+      required:
+      - title
+      - description
+      - productVision
+      - projectGoal
+      - businessGoal
+      - audience
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleUpdateDto'
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        productVision:
+          type: string
+        projectGoal:
+          type: string
+        businessGoal:
+          type: string
+        audience:
+          type: string
+        requirements:
+          type: array
+          items:
+            type: string
+        metrics:
+          type: array
+          items:
+            type: string
     RealPrdMeta:
       title: RealPrdMeta
       type: object
@@ -1277,6 +1486,11 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/ProjectRole'
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/RealPrdMeta'
     RoleResponceUpdate:
@@ -1290,6 +1504,27 @@ components:
       - $ref: '#/components/schemas/RoopUseCase'
       - $ref: '#/components/schemas/StudentUseCase'
       - $ref: '#/components/schemas/TeacherUseCase'
+    RoleUpdateDto:
+      title: RoleUpdateDto
+      type: object
+      required:
+      - placesCount
+      - minPlacesCount
+      - metaName
+      - metaDescription
+      properties:
+        roleId:
+          type: string
+        placesCount:
+          type: integer
+          format: int32
+        minPlacesCount:
+          type: integer
+          format: int32
+        metaName:
+          type: string
+        metaDescription:
+          type: string
     RoopUseCase:
       title: RoopUseCase
       type: object
@@ -1329,6 +1564,36 @@ components:
           type: string
         meta:
           $ref: '#/components/schemas/StudentMeta'
+    Study:
+      title: Study
+      type: object
+      required:
+      - title
+      - description
+      - problem
+      - goal
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleUpdateDto'
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        problem:
+          type: string
+        goal:
+          type: string
+        mvp:
+          type: array
+          items:
+            type: string
     StudyPrdMeta:
       title: StudyPrdMeta
       type: object
@@ -1377,6 +1642,11 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/ProjectRole'
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/StudyPrdMeta'
     TeacherUseCase:
@@ -1392,6 +1662,12 @@ components:
           type: string
         experience:
           type: string
+    UpdateProjectRequest:
+      title: UpdateProjectRequest
+      oneOf:
+      - $ref: '#/components/schemas/Case'
+      - $ref: '#/components/schemas/Real'
+      - $ref: '#/components/schemas/Study'
     UpdateSkillPayload:
       title: UpdateSkillPayload
       type: object

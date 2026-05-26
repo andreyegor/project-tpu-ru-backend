@@ -3,12 +3,13 @@ package ru.tpu.project.app.run.local
 import cats.effect.Async
 import cats.syntax.all.toSemigroupKOps
 import org.http4s.HttpRoutes
-
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.http.routes.auth.AuthRoutes
+import ru.tpu.project.http.routes.checkpoint.CheckpointRoutes
 import ru.tpu.project.http.routes.partner.PartnerRoutes
 import ru.tpu.project.http.routes.project.ProjectRoutes
 import ru.tpu.project.http.routes.skills.SkillsRoutes
+import ru.tpu.project.http.routes.tag.TagRoutes
 import ru.tpu.project.http.routes.user.UserRoutes
 
 object Routes:
@@ -19,6 +20,8 @@ object Routes:
         modules.securityCookiesProvider,
         modules.tokensBuilder
       ) <+>
+      CheckpointRoutes.routes(modules.checkpointService, modules.tokensBuilder) <+>
       ProjectRoutes.routes(modules.projectService, modules.tokensBuilder) <+>
       PartnerRoutes.routes(modules.partnerService, modules.tokensBuilder) <+>
-      SkillsRoutes.routes(modules.skillsService, modules.tokensBuilder)
+      SkillsRoutes.routes(modules.skillsService, modules.tokensBuilder) <+>
+      TagRoutes.routes(modules.tagsService, modules.tokensBuilder)

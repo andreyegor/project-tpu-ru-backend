@@ -1,10 +1,10 @@
 package ru.tpu.project.core.domain.project
 
 import java.time.Instant
-
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.user.UserId
 
 trait Project:
@@ -14,6 +14,7 @@ trait Project:
   def status: ProjectStatus
   def checkpoints: ProjectCheckpoints
   def roles: Set[ProjectRole]
+  def tags: Set[ProjectTag]
   def meta: ProjectMeta
   def prdMeta: ProjectPrdMeta
   def createdAt: Instant
@@ -27,6 +28,7 @@ case class StudyProject(
   status: ProjectStatus,
   checkpoints: ProjectCheckpoints,
   roles: Set[ProjectRole],
+  tags: Set[ProjectTag],
   meta: ProjectMeta,
   prdMeta: StudyPrdMeta,
   createdAt: Instant,
@@ -41,6 +43,7 @@ case class CaseProject(
   status: ProjectStatus,
   checkpoints: ProjectCheckpoints,
   roles: Set[ProjectRole],
+  tags: Set[ProjectTag],
   meta: ProjectMeta,
   prdMeta: CasePrdMeta,
   createdAt: Instant,
@@ -55,6 +58,7 @@ case class RealProject(
   status: ProjectStatus,
   checkpoints: ProjectCheckpoints,
   roles: Set[ProjectRole],
+  tags: Set[ProjectTag],
   meta: ProjectMeta,
   prdMeta: RealPrdMeta,
   createdAt: Instant,

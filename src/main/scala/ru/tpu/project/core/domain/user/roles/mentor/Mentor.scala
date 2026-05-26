@@ -16,7 +16,7 @@ case class Mentor(
 
 object Mentor extends RoleObject:
   override val capabilities = Set(
-    UserCapability.CanCreateProjects
+    UserCapability.CanManageProjects
   )
   override val managedAutomatically = false
   override val name = "Mentor"
