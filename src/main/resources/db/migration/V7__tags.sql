@@ -1,6 +1,6 @@
 CREATE TABLE tags
 (
-    tag_id   VARCHAR(8) PRIMARY KEY,
+    tag_id   VARCHAR(16) PRIMARY KEY,
     tag_name VARCHAR(64) UNIQUE NOT NULL
 );
 

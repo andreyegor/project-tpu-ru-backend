@@ -17,6 +17,7 @@ object Admin extends RoleObject:
     CanManagePartners,
     CanManageProjects,
     CanCreateProjects,
+    CanEditCheckpoints,
     CanEditSkills,
     CanEditTags
   )
