@@ -4,16 +4,15 @@ import cats.data.EitherT
 import cats.effect.Sync
 import cats.syntax.all.*
 
-import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.checkpoint.CheckpointRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.service.common.CheckCapabilities
 
 trait CheckpointService[F[_]]:
   def create(userId: UserId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, ProjectCheckpointId]
@@ -25,23 +24,13 @@ trait CheckpointService[F[_]]:
 object CheckpointService:
   def impl[F[_]: Sync](
     checkpointRepo: CheckpointRepository[F],
-    userRepo: UserRepository[F]
+    checkCapabilities: CheckCapabilities[F]
   ): CheckpointService[F] =
     new CheckpointService[F]:
 
-      private def requireCapability(userId: UserId): EitherT[F, AppError, Unit] =
-        for {
-          caps <- userRepo.findCapabilities(userId).leftWiden[AppError]
-          _ <- EitherT.cond[F](
-            caps.contains(UserCapability.CanEditCheckpoints),
-            (),
-            ValidationError.Invalid("MISSING_CAPABILITY", "You do not have permission to edit checkpoints"): AppError
-          )
-        } yield ()
-
       override def create(userId: UserId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, ProjectCheckpointId] =
         for {
-          _ <- requireCapability(userId)
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanEditCheckpoints))
           result <- checkpointRepo.create(name, checkpoints).leftWiden[AppError]
         } yield result
 
@@ -56,7 +45,7 @@ object CheckpointService:
 
       override def findAll(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, CheckpointListResponse] =
         for {
-          _ <- requireCapability(userId)
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanEditCheckpoints))
           result <- checkpointRepo.findAll(offset, limit).leftWiden[AppError]
         } yield
           CheckpointListResponse(
@@ -68,12 +57,12 @@ object CheckpointService:
 
       override def update(userId: UserId, id: ProjectCheckpointId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, Int] =
         for {
-          _ <- requireCapability(userId)
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanEditCheckpoints))
           result <- checkpointRepo.update(id, name, checkpoints).leftWiden[AppError]
         } yield result
 
       override def delete(userId: UserId, id: ProjectCheckpointId): EitherT[F, AppError, Int] =
         for {
-          _ <- requireCapability(userId)
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanEditCheckpoints))
           result <- checkpointRepo.delete(id).leftWiden[AppError]
         } yield result
