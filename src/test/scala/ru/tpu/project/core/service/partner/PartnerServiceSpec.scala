@@ -5,19 +5,17 @@ import cats.effect.IO
 import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
 
-import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
 import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.partner.ProjectPartner
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
-import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+import ru.tpu.project.core.service.common.CheckCapabilities
 
 class PartnerServiceSpec extends CatsEffectSuite, Stubs:
   val adminId: UserId = UserId(99)
@@ -36,23 +34,11 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
     profilePicture = None
   )
 
-  val mockUserRepo = new UserRepository[IO]:
-    override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
-      if (u == adminId) EitherT.pure(Set(UserCapability.CanManagePartners))
-      else EitherT.pure(Set.empty) // У хакера прав нет
-
-    // Заглушки для компилятора
-    override def createOrUpdate(u: DtoUserUpdate) = ???
-
-    override def find(u: UserId) = ???
-
-    override def createOrUpdateRole[R <: Role](r: Role) = ???
-
-    override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
-
-    override def deleteRole(r: Role): EitherT[IO, RepositoryError, Int] = ???
-
-    override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = ???
+  val mockCheckCapabilities = new CheckCapabilities[IO]:
+    def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanManagePartners) else Set.empty)
+    def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
+    def subsetOrError(u: UserId, caps: Set[UserCapability]) =
+      isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
   test("createPartner should successfully create partner and return ID if user has CanManagePartners"):
     val mockPartnerRepo = new PartnerRepository[IO]:
@@ -61,7 +47,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
 
       override def find(id: NanoId[16]): EitherT[IO, RepositoryError, Option[ProjectPartner]] = ???
 
-    val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
+    val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
     val result = service.createPartner(adminId, createReq).value.unsafeRunSync()
 
     result match
@@ -77,7 +63,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
 
       override def find(id: NanoId[16]): EitherT[IO, RepositoryError, Option[ProjectPartner]] = ???
 
-    val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
+    val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
     val result = service.createPartner(hackerId, createReq).value.unsafeRunSync()
 
     result match
@@ -92,7 +78,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
         if (id == testPartnerId.value) EitherT.pure(Some(dbPartner))
         else EitherT.pure(None)
 
-    val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
+    val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
     val result = service.getPartner(testPartnerId.value).value.unsafeRunSync()
 
     result match
@@ -109,7 +95,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
 
       override def find(id: NanoId[16]): EitherT[IO, RepositoryError, Option[ProjectPartner]] = EitherT.pure(None)
 
-    val service = PartnerService.impl[IO](mockPartnerRepo, mockUserRepo)
+    val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
     val fakeId = ProjectPartnerId(NanoId.unsafe("0000000000000000"), None)
     val result = service.getPartner(fakeId.value).value.unsafeRunSync()
 
