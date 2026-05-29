@@ -7,19 +7,17 @@ import org.scalamock.stubs.Stubs
 
 import java.time.LocalDate
 
-import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.checkpoint.CheckpointRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
-import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+import ru.tpu.project.core.service.common.CheckCapabilities
 
 class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
 
@@ -38,17 +36,11 @@ class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
     checkpoints = testItems
   )
 
-  val mockUserRepo = new UserRepository[IO]:
-    override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
-      if (u == adminId) EitherT.pure(Set(UserCapability.CanEditCheckpoints))
-      else EitherT.pure(Set.empty)
-
-    override def createOrUpdate(u: DtoUserUpdate) = ???
-    override def find(u: UserId) = ???
-    override def createOrUpdateRole[R <: Role](r: Role) = ???
-    override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
-    override def deleteRole(r: Role): EitherT[IO, RepositoryError, Int] = ???
-    override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = ???
+  val mockCheckCapabilities = new CheckCapabilities[IO]:
+    def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanEditCheckpoints) else Set.empty)
+    def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
+    def subsetOrError(u: UserId, caps: Set[UserCapability]) =
+      isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
   test("create should return checkpoint ID if user has CanEditCheckpoints"):
     val mockRepo = new CheckpointRepository[IO]:
@@ -60,7 +52,7 @@ class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
       override def update(id: ProjectCheckpointId, name: String, checkpoints: List[ProjectCheckpoint]) = ???
       override def delete(id: ProjectCheckpointId) = ???
 
-    val service = CheckpointService.impl[IO](mockRepo, mockUserRepo)
+    val service = CheckpointService.impl[IO](mockRepo, mockCheckCapabilities)
     val result = service.create(adminId, testName, testItems).value.unsafeRunSync()
 
     result match
@@ -76,11 +68,11 @@ class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
       override def update(id: ProjectCheckpointId, name: String, checkpoints: List[ProjectCheckpoint]) = ???
       override def delete(id: ProjectCheckpointId) = ???
 
-    val service = CheckpointService.impl[IO](mockRepo, mockUserRepo)
+    val service = CheckpointService.impl[IO](mockRepo, mockCheckCapabilities)
     val result = service.create(hackerId, testName, testItems).value.unsafeRunSync()
 
     result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "MISSING_CAPABILITY")
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
       case _ => fail("Expected MISSING_CAPABILITY")
 
   test("get should return ProjectCheckpoints if found"):
@@ -92,7 +84,7 @@ class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
       override def update(id: ProjectCheckpointId, name: String, checkpoints: List[ProjectCheckpoint]) = ???
       override def delete(id: ProjectCheckpointId) = ???
 
-    val service = CheckpointService.impl[IO](mockRepo, mockUserRepo)
+    val service = CheckpointService.impl[IO](mockRepo, mockCheckCapabilities)
     val result = service.get(testCheckpointId).value.unsafeRunSync()
 
     result match
@@ -110,7 +102,7 @@ class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
       override def update(id: ProjectCheckpointId, name: String, checkpoints: List[ProjectCheckpoint]) = ???
       override def delete(id: ProjectCheckpointId) = ???
 
-    val service = CheckpointService.impl[IO](mockRepo, mockUserRepo)
+    val service = CheckpointService.impl[IO](mockRepo, mockCheckCapabilities)
     val result = service.get(testCheckpointId).value.unsafeRunSync()
 
     result match
@@ -127,7 +119,7 @@ class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
         EitherT.pure(1)
       override def delete(id: ProjectCheckpointId) = ???
 
-    val service = CheckpointService.impl[IO](mockRepo, mockUserRepo)
+    val service = CheckpointService.impl[IO](mockRepo, mockCheckCapabilities)
     val result = service.update(adminId, testCheckpointId, testName, testItems).value.unsafeRunSync()
 
     assert(result.isRight)
@@ -141,9 +133,9 @@ class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
         fail("Репозиторий не должен вызываться, если нет прав!")
       override def delete(id: ProjectCheckpointId) = ???
 
-    val service = CheckpointService.impl[IO](mockRepo, mockUserRepo)
+    val service = CheckpointService.impl[IO](mockRepo, mockCheckCapabilities)
     val result = service.update(hackerId, testCheckpointId, testName, testItems).value.unsafeRunSync()
 
     result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "MISSING_CAPABILITY")
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
       case _ => fail("Expected MISSING_CAPABILITY")

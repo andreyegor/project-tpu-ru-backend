@@ -4,7 +4,6 @@ import cats.data.{EitherT, NonEmptyList}
 import cats.effect.Clock
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
-import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -14,6 +13,7 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.{DtoProjectDetailsUpdate, DtoProjectUpdate, RoleUpdateData}
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.service.common.CheckCapabilities
 
 trait ProjectService[F[_]]:
   def createProject(managerId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectId]
@@ -24,17 +24,12 @@ trait ProjectService[F[_]]:
 object ProjectService:
   def impl[F[_]: Sync](
     projectRepo: ProjectRepository[F],
-    userRepo: UserRepository[F]
+    checkCapabilities: CheckCapabilities[F]
   ): ProjectService[F] =
     new ProjectService[F]:
       override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectId] =
         for {
-          caps <- userRepo.findCapabilities(userId).leftWiden[AppError]
-          _ <- EitherT.cond[F](
-            caps.contains(UserCapability.CanCreateProjects),
-            (),
-            ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to create projects"): AppError
-          )
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanCreateProjects))
 
           now <- EitherT.liftF(Clock[F].realTimeInstant)
 
@@ -54,12 +49,7 @@ object ProjectService:
 
       override def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse] =
         for {
-          caps <- userRepo.findCapabilities(userId).leftWiden[AppError]
-          _ <- EitherT.cond[F](
-            caps.contains(UserCapability.CanManageProjects),
-            (),
-            ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to manage projects"): AppError
-          )
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageProjects))
 
           domainDetailsUpdate: DtoProjectDetailsUpdate = req match
             case p: UpdateProjectRequest.Study => DtoProjectDetailsUpdate.Study(p.title, p.description, p.problem, p.goal, p.mvp)
@@ -117,15 +107,8 @@ object ProjectService:
         } yield ProjectResponse.fromProject(freshProject)
 
 
-      override def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] = {
+      override def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =
         for {
-          caps <- userRepo.findCapabilities(userId).leftWiden[AppError]
-          _ <- EitherT.cond[F](
-            caps.contains(UserCapability.CanManageProjects),
-            (),
-            ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to manage projects"): AppError
-          )
-
-          projectOpt <- projectRepo.delete(projectId).leftWiden[AppError]
-        } yield()
-      }
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageProjects))
+          _ <- projectRepo.delete(projectId).leftWiden[AppError]
+        } yield ()

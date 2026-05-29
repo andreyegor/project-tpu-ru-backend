@@ -4,13 +4,12 @@ import cats.data.{EitherT, NonEmptyList}
 import cats.effect.IO
 import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
-import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.project.CreateProjectPayload
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
-import ru.tpu.project.core.domain.error.{RepositoryError, ValidationError}
+import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.{ProjectCheckpoint, ProjectCheckpointId, ProjectCheckpoints}
@@ -18,11 +17,9 @@ import ru.tpu.project.core.domain.project.role.{ProjectRole, ProjectRoleId, Proj
 import ru.tpu.project.core.domain.project.tag.{ProjectTag, ProjectTagId}
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.skill.{Skill, SkillId}
-import ru.tpu.project.core.domain.user.{User, UserId}
-import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.RoleObject
+import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
-import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+import ru.tpu.project.core.service.common.CheckCapabilities
 
 import java.time.Instant
 import java.time.LocalDate.now
@@ -80,22 +77,11 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     approvedAt = None
   )
 
-  val mockUserRepo: UserRepository[IO] = new UserRepository[IO]:
-    override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
-      if (u == managerId) EitherT.pure(Set(UserCapability.CanManageProjects, UserCapability.CanCreateProjects))
-      else EitherT.pure(Set.empty)
-
-    override def find(u: UserId): EitherT[IO, RepositoryError, Option[User]] = ???
-
-    override def createOrUpdateRole[R <: ru.tpu.project.core.domain.user.roles.Role](r: ru.tpu.project.core.domain.user.roles.Role): EitherT[IO, RepositoryError, Int] = ???
-
-    override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] = ???
-
-    override def createOrUpdate(u: DtoUserUpdate): EitherT[IO, RepositoryError, Int] = ???
-
-    override def deleteRole(r: Role): EitherT[IO, RepositoryError, Int] = ???
-
-    override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = ???
+  val mockCheckCapabilities: CheckCapabilities[IO] = new CheckCapabilities[IO]:
+    def find(u: UserId) = EitherT.pure(if u == managerId then Set(UserCapability.CanManageProjects, UserCapability.CanCreateProjects) else Set.empty)
+    def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
+    def subsetOrError(u: UserId, caps: Set[UserCapability]) =
+      isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
   test("createProject should assemble project with Pending status, roles, and save it"):
     val mockProjectRepo = new ProjectRepository[IO]:
@@ -115,7 +101,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
 
-    val service = ProjectService.impl[IO](mockProjectRepo, mockUserRepo)
+    val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities)
     val result = service.createProject(managerId, createReq).value.unsafeRunSync()
 
     result match
@@ -139,7 +125,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
 
-    val service = ProjectService.impl[IO](mockProjectRepo, mockUserRepo)
+    val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities)
     val result = service.getProject(testProjectId).value.unsafeRunSync()
 
     assert(result.isLeft)
@@ -175,7 +161,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
       override def getRolesByProjectId(id: ProjectId): EitherT[IO, RepositoryError, List[ProjectRole]] = ???
 
-    val service = ProjectService.impl[IO](repoMock, mockUserRepo) // mockUserRepo должен выдавать права на апдейт
+    val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities) // mockUserRepo должен выдавать права на апдейт
 
     val result = service.updateProject(managerId, testProjectId, updateReq).value.unsafeRunSync()
 

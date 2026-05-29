@@ -17,6 +17,7 @@ import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdateMeta
+import ru.tpu.project.core.service.common.CheckCapabilities
 
 trait UserService[F[_]]:
   def getUserProfile(userId: UserId): EitherT[F, AppError, UserResponse]
@@ -25,7 +26,7 @@ trait UserService[F[_]]:
   def revokeRole(adminId: UserId, targetId: UserId, Role: RoleObject): EitherT[F, AppError, Unit]
 
 object UserService:
-  def impl[F[_]: Sync](userRepo: UserRepository[F]): UserService[F] =
+  def impl[F[_]: Sync](userRepo: UserRepository[F], checkCapabilities: CheckCapabilities[F]): UserService[F] =
     new UserService[F]:
 
       private def ensureUserExists(userId: UserId): EitherT[F, AppError, User] =
@@ -45,12 +46,7 @@ object UserService:
       override def updateProfileMeta(userId: UserId, updateReq: UpdateProfileMetaRequest): EitherT[F, AppError, Unit] =
         for {
           user <- ensureUserExists(userId)
-          capabilities <- userRepo.findCapabilities(userId).leftWiden[AppError]
-          _ <- EitherT.cond[F](
-            capabilities.contains(UserCapability.CanUpdateProfileDescription),
-            (),
-            ValidationError.Invalid("MISSING_CAPABILITY", "You do not have sufficient permissions to perform this action"): AppError
-          )
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanUpdateProfileDescription))
 
           updateDto = DtoUserUpdate(
             userID = userId,
@@ -75,12 +71,7 @@ object UserService:
             (),
             ValidationError.Invalid("AUTO_MANAGED", s"Role '${role.typeMeta.name}' is managed automatically by the system and cannot be set manually"): AppError
           )
-          admin <- ensureUserExists(adminId)
-          _ <- EitherT.cond[F](
-            admin.capabilities.contains(UserCapability.CanManageRoles),
-            (),
-            ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to manage roles"): AppError
-          )
+          _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanManageRoles))
           _ <- ensureUserExists(role.userId)
           _ <- userRepo.createOrUpdateRole(role).leftWiden[AppError]
         } yield ()
@@ -92,13 +83,8 @@ object UserService:
             (),
             ValidationError.Invalid("AUTO_MANAGED", s"Role '${role.name}' is managed automatically by the system and cannot be set manually"): AppError
           )
-          admin <- ensureUserExists(adminId)
+          _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanManageRoles))
           _ <- ensureUserExists(targetId)
-          _ <- EitherT.cond[F](
-            admin.capabilities.contains(UserCapability.CanManageRoles),
-            (),
-            ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to manage roles"): AppError
-          )
           _ <- EitherT.cond[F](
             !(adminId == targetId && role == Admin),
             (),
