@@ -90,10 +90,10 @@ object ProjectService:
             details = domainDetailsUpdate,
             roleIdsToDelete = existingRoleIds -- incomingRoleIds,
             rolesToInsert = req.roles.filter(_.roleId.isEmpty).map(r =>
-              RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleType, r.metaDescription)
+              RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId, r.metaDescription)
             ),
             rolesToUpdate = req.roles.filter(_.roleId.isDefined).map(r =>
-              (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleType, r.metaDescription))
+              (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId, r.metaDescription))
             ),
             tagsToInsert = incomingTagIds -- existingTagIds,
             tagsToDelete = existingTagIds -- incomingTagIds
