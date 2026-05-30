@@ -8,16 +8,15 @@ import io.circe.Encoder
 import io.scalaland.chimney.dsl.*
 import sttp.tapir.Schema
 
-import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.service.common.CheckCapabilities
 
 case class CreateSkillPayload(skillName: SafeString[0, 128]) derives Encoder, Decoder:
   def toSkill =
@@ -41,34 +40,24 @@ trait SkillsService[F[_]]:
   def findSkill(skillId: SkillId): EitherT[F, AppError, Skill]
 
 object SkillsService:
-  def impl[F[_]: Sync](skillsRepo: SkillsRepository[F], userRepo: UserRepository[F]) =
+  def impl[F[_]: Sync](skillsRepo: SkillsRepository[F], checkCapabilities: CheckCapabilities[F]) =
     new SkillsService[F]:
-      private def checkCanEditSkills(userId: UserId): EitherT[F, AppError, Unit] =
-        for {
-          caps <- userRepo.findCapabilities(userId).leftWiden[AppError]
-          _ <- EitherT.cond[F](
-            caps.contains(UserCapability.CanEditSkills),
-            (),
-            ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to edit skills"): AppError
-          )
-        } yield ()
-
       def createSkill(userId: UserId, createSkillPayload: CreateSkillPayload): EitherT[F, AppError, SkillId] =
         for {
-          _ <- checkCanEditSkills(userId)
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanEditSkills))
           skill = createSkillPayload.toSkill
           _ <- skillsRepo.create(skill).leftWiden[AppError]
         } yield skill.skillId
 
       def updateSkill(userId: UserId, updateSkillPayload: UpdateSkillPayload): EitherT[F, AppError, Unit] =
         for {
-          _ <- checkCanEditSkills(userId)
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanEditSkills))
           _ <- skillsRepo.update(updateSkillPayload.toSkill).leftWiden[AppError]
         } yield ()
 
       def deleteSkill(userId: UserId, skillId: SkillId): EitherT[F, AppError, Unit] =
         for {
-          _ <- checkCanEditSkills(userId)
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanEditSkills))
           _ <- skillsRepo.delete(skillId).leftWiden[AppError]
         } yield ()
 

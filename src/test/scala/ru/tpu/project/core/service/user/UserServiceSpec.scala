@@ -8,6 +8,7 @@ import org.scalamock.stubs.Stubs
 
 import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
+import ru.tpu.project.core.service.common.CheckCapabilities
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
@@ -76,7 +77,8 @@ class UserServiceSpec extends CatsEffectSuite, Stubs:
 
   final private class Env:
     val userRepo: Stub[UserRepository[IO]] = stub[UserRepository[IO]]
-    val service: UserService[IO] = UserService.impl[IO](userRepo)
+    val checkCapabilities: CheckCapabilities[IO] = CheckCapabilities.impl(userRepo)
+    val service: UserService[IO] = UserService.impl[IO](userRepo, checkCapabilities)
 
     (userRepo.find(_: UserId)).returnsWith(repoOk(None))
     (userRepo.createOrUpdate(_: DtoUserUpdate)).returnsWith(repoOk(1))
@@ -170,7 +172,7 @@ class UserServiceSpec extends CatsEffectSuite, Stubs:
       assert(result.left.exists(_.isInstanceOf[RepositoryError.NotFound]))
     }
 
-  test("updateProfileMeta should fail with MISSING_CAPABILITY if user lacks capability"):
+  test("updateProfileMeta should fail with INSUFFICIENT_PERMISSIONS if user lacks capability"):
     val env = new Env
     val updateReq = UpdateProfileMetaRequest(bio = Some(SafeString.unsafe[0, 512]("Hack")))
 
@@ -178,14 +180,16 @@ class UserServiceSpec extends CatsEffectSuite, Stubs:
     env.userRepo.findCapabilities.returnsWith(repoOk(Set.empty))
 
     env.service.updateProfileMeta(mockUserId, updateReq).value.map { result =>
-      assertInvalidCode(result, "MISSING_CAPABILITY")
+      assertInvalidCode(result, "INSUFFICIENT_PERMISSIONS")
     }
 
   test("assignRole should successfully assign role if admin has CanManageRoles"):
     val env = new Env
 
+    env.userRepo.findCapabilities.returns:
+      case `mockAdminId` => repoOk(Set(UserCapability.CanManageRoles))
+      case _ => repoOk(Set.empty)
     env.userRepo.find.returns:
-      case `mockAdminId` => repoOk(Some(mockAdminUser))
       case `mockUserId` => repoOk(Some(mockUser))
       case _ => repoOk(None)
 
@@ -195,12 +199,8 @@ class UserServiceSpec extends CatsEffectSuite, Stubs:
 
   test("assignRole should fail with INSUFFICIENT_PERMISSIONS if admin lacks CanManageRoles"):
     val env = new Env
-    val adminWithoutRights = mockAdminUser.copy(capabilities = Set.empty)
 
-    env.userRepo.find.returns:
-      case `mockAdminId` => repoOk(Some(adminWithoutRights))
-      case `mockUserId` => repoOk(Some(mockUser))
-      case _ => repoOk(None)
+    env.userRepo.findCapabilities.returnsWith(repoOk(Set.empty))
 
     env.service.assignRole(mockAdminId, Teacher(mockUserId)).value.map { result =>
       assertInvalidCode(result, "INSUFFICIENT_PERMISSIONS")
@@ -216,8 +216,10 @@ class UserServiceSpec extends CatsEffectSuite, Stubs:
   test("revokeRole should successfully revoke role from another user"):
     val env = new Env
 
+    env.userRepo.findCapabilities.returns:
+      case `mockAdminId` => repoOk(Set(UserCapability.CanManageRoles))
+      case _ => repoOk(Set.empty)
     env.userRepo.find.returns:
-      case `mockAdminId` => repoOk(Some(mockAdminUser))
       case `mockUserId` => repoOk(Some(mockUser))
       case _ => repoOk(None)
 
@@ -228,9 +230,8 @@ class UserServiceSpec extends CatsEffectSuite, Stubs:
   test("revokeRole should fail with ADMIN_SUICIDE if admin tries to revoke their own admin role"):
     val env = new Env
 
-    env.userRepo.find.returns:
-      case `mockAdminId` => repoOk(Some(mockAdminUser))
-      case _ => repoOk(None)
+    env.userRepo.findCapabilities.returnsWith(repoOk(Set(UserCapability.CanManageRoles)))
+    env.userRepo.find.returnsWith(repoOk(Some(mockAdminUser)))
 
     env.service.revokeRole(mockAdminId, mockAdminId, Admin).value.map { result =>
       assertInvalidCode(result, "ADMIN_SUICIDE")
@@ -239,9 +240,8 @@ class UserServiceSpec extends CatsEffectSuite, Stubs:
   test("revokeRole should allow admin to revoke own non-admin roles"):
     val env = new Env
 
-    env.userRepo.find.returns:
-      case `mockAdminId` => repoOk(Some(mockAdminUser))
-      case _ => repoOk(None)
+    env.userRepo.findCapabilities.returnsWith(repoOk(Set(UserCapability.CanManageRoles)))
+    env.userRepo.find.returnsWith(repoOk(Some(mockAdminUser)))
 
     env.service.revokeRole(mockAdminId, mockAdminId, Curator).value.map { result =>
       assert(result.isRight)

@@ -53,13 +53,15 @@ object ModulesBuilder:
         tokenEncryptor
       )
 
-      userServiceAlg = service.user.UserService.impl(userRepo)
+      checkCapabilities = service.common.CheckCapabilities.impl(userRepo)
 
-      projectServiceAlg = service.project.ProjectService.impl(projectRepo, userRepo)
-      partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, userRepo)
-      skillsServiceAlg = service.skill.SkillsService.impl(skillsRepo, userRepo)
-      tagServiceAlg = service.tag.TagService.impl(tagRepo, userRepo)
-      checkpointServiceAlg = service.checkpoint.CheckpointService.impl(checkpointRepo, userRepo)
+      userServiceAlg = service.user.UserService.impl(userRepo, checkCapabilities)
+
+      projectServiceAlg = service.project.ProjectService.impl(projectRepo, checkCapabilities)
+      partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, checkCapabilities)
+      skillsServiceAlg = service.skill.SkillsService.impl(skillsRepo, checkCapabilities)
+      tagServiceAlg = service.tag.TagService.impl(tagRepo, checkCapabilities)
+      checkpointServiceAlg = service.checkpoint.CheckpointService.impl(checkpointRepo, checkCapabilities)
 
       modules = Modules[F](
         tokensBuilder,
