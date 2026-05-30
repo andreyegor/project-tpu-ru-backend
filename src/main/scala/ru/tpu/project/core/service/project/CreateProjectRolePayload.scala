@@ -2,11 +2,12 @@ package ru.tpu.project.core.service.project
 
 import io.circe.Decoder
 import io.circe.Encoder
-import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
+import ru.tpu.project.core.domain.project.role.{ProjectRoleMeta, ProjectRoleType}
 import ru.tpu.project.core.domain.skill.Skill
 import sttp.tapir.Schema
 
 case class CreateProjectRolePayload(
+  roleType: ProjectRoleType,
   placesCount: Int,
   minPlacesCount: Int,
   meta: ProjectRoleMeta,

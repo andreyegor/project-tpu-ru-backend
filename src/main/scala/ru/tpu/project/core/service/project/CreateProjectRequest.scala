@@ -32,6 +32,7 @@ sealed trait CreateProjectRequest:
     val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
       ProjectRole.create(
         roleId = ProjectRoleId.random,
+        roleType = payload.roleType,
         placesCount = payload.placesCount,
         minPlacesCount = payload.minPlacesCount,
         places = Set.empty,

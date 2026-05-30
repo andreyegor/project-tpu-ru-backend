@@ -23,6 +23,7 @@ enum UserCapability:
   case CanEditCheckpoints
   case CanEditSkills
   case CanEditTags
+  case CanManageProjectRoleTypes
 
 object UserCapability:
   given Encoder[UserCapability] = Encoder.encodeString.contramap[UserCapability](_.toString)

@@ -6,7 +6,7 @@ import io.circe.derivation.Configuration
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
-import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.{ProjectRoleId, ProjectRoleType}
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 
 sealed trait UpdateProjectRequest:
@@ -65,7 +65,7 @@ case class RoleUpdateDto(
   roleId: Option[ProjectRoleId],
   placesCount: Int,
   minPlacesCount: Int,
-  metaName: String,
+  roleType: ProjectRoleType,
   metaDescription: String
 )
 

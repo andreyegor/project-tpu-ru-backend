@@ -13,7 +13,7 @@ trait ProjectRepository[F[_]]:
 
   def delete(id: ProjectId): EitherT[F, RepositoryError, Unit]
 
-  def getRolesByProjectId(id: ProjectId): EitherT[F, RepositoryError, List[ProjectRole]]
+  // def getRolesByProjectId(id: ProjectId): EitherT[F, RepositoryError, List[ProjectRole]]
   def updateProjectAggregated(
     projectId: ProjectId,
     updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit]
