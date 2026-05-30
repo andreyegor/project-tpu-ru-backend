@@ -9,7 +9,6 @@ import sttp.tapir.Schema
 import ru.tpu.project.core.domain.common.strings.SafeString
 
 case class ProjectRoleMeta(
-  name: SafeString[4, 64],
   description: SafeString[4, 512]
 )
 object ProjectRoleMeta:
