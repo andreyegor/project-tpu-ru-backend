@@ -581,6 +581,371 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /tags:
+    get:
+      tags:
+      - tags
+      operationId: getTags
+      parameters:
+      - name: query
+        in: query
+        description: Поисковый запрос
+        required: false
+        schema:
+          default: ''
+          type: string
+      - name: offset
+        in: query
+        description: Смещение
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит результатов
+        required: false
+        schema:
+          default: 10
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectTag'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - tags
+      operationId: postTags
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания тега
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTagRequest'
+        required: true
+      responses:
+        '200':
+          description: Созданный тег
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectTag'
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление тегами. Нужна роль с CanEditTags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit tags
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /tags/{tagId}:
+    get:
+      tags:
+      - tags
+      operationId: getTagsTagid
+      parameters:
+      - name: tagId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectTag'
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    put:
+      tags:
+      - tags
+      operationId: putTagsTagid
+      parameters:
+      - name: tagId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для обновления тега
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTagRequest'
+        required: true
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление тегами. Нужна роль с CanEditTags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit tags
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - tags
+      operationId: deleteTagsTagid
+      parameters:
+      - name: tagId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление тегами. Нужна роль с CanEditTags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit tags
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /role-types:
+    get:
+      tags:
+      - role-types
+      operationId: getRole-types
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectRoleType'
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление типами ролей. Нужна роль с
+            CanManageProjectRoleTypes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to manage project role types
+        '422':
+          description: Тип роли не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_TYPE_NOT_FOUND
+                msg: Project role type not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - role-types
+      operationId: postRole-types
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания типа роли
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRoleTypeRequest'
+        required: true
+      responses:
+        '200':
+          description: Созданный тип роли
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectRoleType'
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление типами ролей. Нужна роль с
+            CanManageProjectRoleTypes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to manage project role types
+        '422':
+          description: Тип роли не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_TYPE_NOT_FOUND
+                msg: Project role type not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /auth/status:
     get:
       tags:
@@ -960,6 +1325,118 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /role-types/{roleTypeId}:
+    put:
+      tags:
+      - role-types
+      operationId: putRole-typesRoletypeid
+      parameters:
+      - name: roleTypeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для обновления типа роли
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRoleTypeRequest'
+        required: true
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление типами ролей. Нужна роль с
+            CanManageProjectRoleTypes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to manage project role types
+        '422':
+          description: Тип роли не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_TYPE_NOT_FOUND
+                msg: Project role type not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - role-types
+      operationId: deleteRole-typesRoletypeid
+      parameters:
+      - name: roleTypeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление типами ролей. Нужна роль с
+            CanManageProjectRoleTypes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to manage project role types
+        '422':
+          description: Тип роли не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_TYPE_NOT_FOUND
+                msg: Project role type not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
 components:
   schemas:
     AdminUseCase:
@@ -1137,10 +1614,13 @@ components:
       title: CreateProjectRolePayload
       type: object
       required:
+      - roleTypeId
       - placesCount
       - minPlacesCount
       - meta
       properties:
+        roleTypeId:
+          type: string
         placesCount:
           type: integer
           format: int32
@@ -1154,6 +1634,14 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/Skill'
+    CreateProjectRoleTypeRequest:
+      title: CreateProjectRoleTypeRequest
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
     CreateRealProjectRequest:
       title: CreateRealProjectRequest
       type: object
@@ -1230,6 +1718,14 @@ components:
           uniqueItems: true
           items:
             type: string
+    CreateTagRequest:
+      title: CreateTagRequest
+      type: object
+      required:
+      - tagName
+      properties:
+        tagName:
+          type: string
     CuratorUseCase:
       title: CuratorUseCase
       type: object
@@ -1333,12 +1829,15 @@ components:
       type: object
       required:
       - roleId
+      - roleType
       - placesCount
       - minPlacesCount
       - meta
       properties:
         roleId:
           type: string
+        roleType:
+          $ref: '#/components/schemas/ProjectRoleType'
         placesCount:
           type: integer
           format: int32
@@ -1362,12 +1861,20 @@ components:
       title: ProjectRoleMeta
       type: object
       required:
-      - name
       - description
       properties:
-        name:
-          type: string
         description:
+          type: string
+    ProjectRoleType:
+      title: ProjectRoleType
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
           type: string
     ProjectStatus:
       title: ProjectStatus
@@ -1508,12 +2015,14 @@ components:
       title: RoleUpdateDto
       type: object
       required:
+      - roleTypeId
       - placesCount
       - minPlacesCount
-      - metaName
       - metaDescription
       properties:
         roleId:
+          type: string
+        roleTypeId:
           type: string
         placesCount:
           type: integer
@@ -1521,8 +2030,6 @@ components:
         minPlacesCount:
           type: integer
           format: int32
-        metaName:
-          type: string
         metaDescription:
           type: string
     RoopUseCase:
@@ -1668,6 +2175,17 @@ components:
       - $ref: '#/components/schemas/Case'
       - $ref: '#/components/schemas/Real'
       - $ref: '#/components/schemas/Study'
+    UpdateProjectRoleTypeRequest:
+      title: UpdateProjectRoleTypeRequest
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
     UpdateSkillPayload:
       title: UpdateSkillPayload
       type: object
@@ -1681,6 +2199,17 @@ components:
           type: string
           format: nanoid
         skillName:
+          type: string
+    UpdateTagRequest:
+      title: UpdateTagRequest
+      type: object
+      required:
+      - tagId
+      - tagName
+      properties:
+        tagId:
+          type: string
+        tagName:
           type: string
     UserIDResp:
       title: UserIDResp
