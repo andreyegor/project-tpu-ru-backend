@@ -8,7 +8,6 @@ import _root_.ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.tag.{CreateTagRequest, TagService, UpdateTagRequest}
-import ru.tpu.project.http.common.TapirCommon.appErrorToTapir
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import sttp.tapir.json.circe.jsonBody
 import sttp.tapir.{AnyEndpoint, endpoint, path, query}
@@ -65,7 +64,7 @@ object TagRoutes:
       tagService
         .findTags(query, offset, limit)
         .value
-        .map(_.leftMap(appErrorToTapir))
+        .map(_.leftMap(_.toTapir))
     }
 
     // Публичный GET по ID
@@ -74,7 +73,7 @@ object TagRoutes:
       tagService
         .findTag(tagId)
         .value
-        .map(_.leftMap(appErrorToTapir))
+        .map(_.leftMap(_.toTapir))
     }
 
     val createTagServer = createTagEndpoint
@@ -84,7 +83,7 @@ object TagRoutes:
         (for {
           tagId <- tagService.createTag(userId, payload)
           tag <- tagService.findTag(tagId)
-        } yield tag).value.map(_.leftMap(appErrorToTapir))
+        } yield tag).value.map(_.leftMap(_.toTapir))
       }
 
     val updateTagServer = updateTagEndpoint
@@ -95,7 +94,7 @@ object TagRoutes:
         tagService
           .updateTag(userId, payload.copy(tagId = tagId))
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     val deleteTagServer = deleteTagEndpoint
@@ -107,7 +106,7 @@ object TagRoutes:
           tagService
             .deleteTag(userId, tagId)
             .value
-            .map(_.leftMap(appErrorToTapir))
+            .map(_.leftMap(_.toTapir))
       }
 
     Http4sServerInterpreter[F]().toRoutes(List(

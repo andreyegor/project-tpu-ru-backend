@@ -17,7 +17,7 @@ final case class Modules[F[_]](
   projectRoleTypeService: service.projectRoleType.ProjectRoleTypeService[F],
   securityCookiesProvider: algebra.http.SecurityCookiesProvider,
   oauthSessionRepo: algebra.repository.oauthSession.OauthSessionRepository[F],
-  userRepo: algebra.repository.UserRepository[F],
+  userRepo: algebra.repository.user.UserRepository[F],
   sessionRepo: algebra.repository.session.SessionRepository[F],
   uniApiClient: algebra.client.university.UniversityApi[F],
   tokenEncryptor: algebra.crypto.TokenEncryptor

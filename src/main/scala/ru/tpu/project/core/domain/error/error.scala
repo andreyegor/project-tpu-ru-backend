@@ -4,11 +4,14 @@ import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
+import org.http4s.Challenge
 import org.http4s.EntityEncoder
 import org.http4s.Response
 import org.http4s.circe.jsonEncoderOf
 import org.http4s.dsl.Http4sDsl
 import sttp.tapir.Schema
+import org.http4s.headers.`WWW-Authenticate`
+import sttp.model.StatusCode
 
 sealed trait AppError extends Throwable with Product with Serializable:
   val code: String
@@ -31,9 +34,23 @@ sealed trait AppError extends Throwable with Product with Serializable:
       case _: ValidationError => BadRequest(payload)
       case _: SecurityError.NotValid => Forbidden(payload)
       case _: AccessError.Forbidden => Forbidden(payload)
-      case _: AccessError.AuthorizationFailed => Forbidden(payload)
+      case _: AccessError.AuthorizationFailed => Unauthorized(`WWW-Authenticate`(Challenge("Cookie", "project-tpu-ru")), payload)
       case _: ClientError.Timeout => GatewayTimeout(payload)
       case _: ClientError => BadGateway(payload)
+
+  def toTapir: (StatusCode, ErrorPayload) =
+    val payload = ErrorPayload(this.code, this.msg)
+
+    this match
+      case _: RepositoryError.NotFound => (StatusCode.UnprocessableEntity, payload)
+      case _: RepositoryError.Conflict => (StatusCode.Conflict, payload)
+      case _: UserError.Conflict => (StatusCode.Conflict, payload)
+      case _: ValidationError => (StatusCode.BadRequest, payload)
+      case _: SecurityError.NotValid => (StatusCode.Forbidden, payload)
+      case _: AccessError.Forbidden => (StatusCode.Forbidden, payload)
+      case _: AccessError.AuthorizationFailed => (StatusCode.Unauthorized, payload)
+      case _: ClientError.Timeout => (StatusCode.GatewayTimeout, payload)
+      case _: ClientError => (StatusCode.BadGateway, payload)
 
 case class ErrorPayload(code: String, msg: String)
 

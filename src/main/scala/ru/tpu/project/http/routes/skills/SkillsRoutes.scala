@@ -14,7 +14,6 @@ import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.skill.CreateSkillPayload
 import ru.tpu.project.core.service.skill.SkillsService
 import ru.tpu.project.core.service.skill.UpdateSkillPayload
-import ru.tpu.project.http.common.TapirCommon.appErrorToTapir
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.skills.SkillsErrors.*
@@ -66,7 +65,7 @@ object SkillsRoutes:
       skillsService
         .findSkills(query, offset, limit)
         .value
-        .map(_.leftMap(appErrorToTapir))
+        .map(_.leftMap(_.toTapir))
     }
 
     val findSkillByIdServer = findSkillByIdEndpoint.serverLogic { skillIdStr =>
@@ -74,7 +73,7 @@ object SkillsRoutes:
       skillsService
         .findSkill(skillId)
         .value
-        .map(_.leftMap(appErrorToTapir))
+        .map(_.leftMap(_.toTapir))
     }
 
     val createSkillServer = createSkillEndpoint
@@ -84,7 +83,7 @@ object SkillsRoutes:
         (for {
           skillId <- skillsService.createSkill(userId, payload)
           skill <- skillsService.findSkill(skillId)
-        } yield skill).value.map(_.leftMap(appErrorToTapir))
+        } yield skill).value.map(_.leftMap(_.toTapir))
       }
 
     val updateSkillServer = updateSkillEndpoint
@@ -95,7 +94,7 @@ object SkillsRoutes:
         skillsService
           .updateSkill(userId, payload.copy(skillId = skillId))
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     val deleteSkillServer = deleteSkillEndpoint
@@ -106,7 +105,7 @@ object SkillsRoutes:
         skillsService
           .deleteSkill(userId, skillId)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     serverInterpreter[F].toRoutes(List(
@@ -123,7 +122,7 @@ object SkillsRoutes:
       skillsService
         .findSkills(query, offset, limit)
         .value
-        .map(_.leftMap(appErrorToTapir))
+        .map(_.leftMap(_.toTapir))
     }
 
     val findSkillByIdServer = findSkillByIdEndpoint.serverLogic { skillIdStr =>
@@ -131,7 +130,7 @@ object SkillsRoutes:
       skillsService
         .findSkill(skillId)
         .value
-        .map(_.leftMap(appErrorToTapir))
+        .map(_.leftMap(_.toTapir))
     }
 
     serverInterpreter[F].toRoutes(List(findSkillsServer, findSkillByIdServer))

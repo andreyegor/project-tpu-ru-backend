@@ -16,8 +16,8 @@ import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.service.user.RoleResponceUpdate
-import ru.tpu.project.core.service.user.RoleResponceUpdate.*
+import ru.tpu.project.core.service.user.RoleResponseUpdate
+import ru.tpu.project.core.service.user.RoleResponseUpdate._
 import ru.tpu.project.core.service.user.UpdateProfileMetaRequest
 import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService
@@ -40,6 +40,14 @@ object UserRoutes:
     .out(jsonBody[UserResponse].description("Профиль пользователя. Поле roles содержит структуры разных ролей."))
     .errorOut(getUserErrorOutput)
 
+  private val searchUserPublicEndpoint = endpoint.get
+    .in("users")
+    .in(query[Int]("offset").default(0).validate(Validator.min(0)))
+    .in(query[Int]("limit").default(20).validate(Validator.inRange(1, 50)))
+    .in(query[String]("query"))
+    .out(jsonBody[ru.tpu.project.core.service.user.FindUserCardResponse].description("Список карточек пользователей"))
+    .errorOut(getUserErrorOutput)
+
   private val getMeAuthedEndpoint = endpoint.get
     .in("users")
     .in("me")
@@ -58,7 +66,7 @@ object UserRoutes:
     .in(path[Int]("targetId"))
     .in("roles")
     .in(path[String]("roleName"))
-    .in(jsonBody[RoleResponceUpdate].description("Тело запроса зависит от роли (oneOf: Admin/Curator/Default/Mentor/Moderator/Roop/Student/Teacher)."))
+    .in(jsonBody[RoleResponseUpdate].description("Тело запроса зависит от роли (oneOf: Admin/Curator/Default/Mentor/Moderator/Roop/Student/Teacher)."))
     .out(statusCode(StatusCode.NoContent).description("Роль назначена"))
     .errorOut(assignRoleAuthedErrorOutput)
 
@@ -79,7 +87,7 @@ object UserRoutes:
     ).map(_.tag("user"))
 
   def publicEndpoints: List[AnyEndpoint] =
-    List(getUserByIdPublicEndpoint).map(_.tag("user"))
+    List(getUserByIdPublicEndpoint, searchUserPublicEndpoint).map(_.tag("user"))
 
   def routes[F[_]: Async](
     userService: UserService[F],
@@ -89,7 +97,7 @@ object UserRoutes:
       userService
         .getUserProfile(UserId(userId))
         .value
-        .map(_.leftMap(appErrorToTapir))
+        .map(_.leftMap(_.toTapir))
 
     val getMeServer = getMeAuthedEndpoint
       .securityIn(accessCookieInput)
@@ -98,7 +106,8 @@ object UserRoutes:
         userService
           .getUserProfile(userId)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
+
       }
 
     val updateProfileServer = updateProfileAuthedEndpoint
@@ -108,24 +117,26 @@ object UserRoutes:
         userService
           .updateProfileMeta(userId, payload)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
+
       }
 
     val assignRoleServer = assignRoleAuthedEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { userId => (input: (Int, String, RoleResponceUpdate)) =>
+      .serverLogic { userId => (input: (Int, String, RoleResponseUpdate)) =>
         val (targetId, roleNameStr, payload) = input
         Role.fromName(roleNameStr) match
           case None =>
-            Left(appErrorToTapir(ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role"))).pure[F]
+            Left(ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role").toTapir).pure[F]
           case Some(roleObj) if payload.role != roleObj =>
-            Left(appErrorToTapir(ValidationError.Invalid("UNSUPPORTED_ROLE", "Unsupported role"))).pure[F]
+            Left(ValidationError.Invalid("UNSUPPORTED_ROLE", "Unsupported role").toTapir).pure[F]
           case Some(_) =>
             userService
               .assignRole(userId, payload.toRole(UserId(targetId)))
               .value
-              .map(_.leftMap(appErrorToTapir))
+              .map(_.leftMap(_.toTapir))
+
       }
 
     val revokeRoleServer = revokeRoleAuthedEndpoint
@@ -135,12 +146,13 @@ object UserRoutes:
         val (targetId, roleNameStr) = input
         Role.fromName(roleNameStr) match
           case None =>
-            Left(appErrorToTapir(ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role"))).pure[F]
+            Left(ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role").toTapir).pure[F]
           case Some(roleObj) =>
             userService
               .revokeRole(userId, UserId(targetId), roleObj)
               .value
-              .map(_.leftMap(appErrorToTapir))
+              .map(_.leftMap(_.toTapir))
+
       }
 
     serverInterpreter[F].toRoutes(
@@ -159,7 +171,7 @@ object UserRoutes:
         userService
           .getUserProfile(userId)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     val updateProfileServer = updateProfileAuthedEndpoint
@@ -169,24 +181,24 @@ object UserRoutes:
         userService
           .updateProfileMeta(userId, payload)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     val assignRoleServer = assignRoleAuthedEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { userId => (input: (Int, String, RoleResponceUpdate)) =>
+      .serverLogic { userId => (input: (Int, String, RoleResponseUpdate)) =>
         val (targetId, roleNameStr, payload) = input
         Role.fromName(roleNameStr) match
           case None =>
-            Left(appErrorToTapir(ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role"))).pure[F]
+            Left((ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role")).toTapir).pure[F]
           case Some(roleObj) if payload.role != roleObj =>
-            Left(appErrorToTapir(ValidationError.Invalid("UNSUPPORTED_ROLE", "Unsupported role"))).pure[F]
+            Left((ValidationError.Invalid("UNSUPPORTED_ROLE", "Unsupported role")).toTapir).pure[F]
           case Some(_) =>
             userService
               .assignRole(userId, payload.toRole(UserId(targetId)))
               .value
-              .map(_.leftMap(appErrorToTapir))
+              .map(_.leftMap(_.toTapir))
       }
 
     val revokeRoleServer = revokeRoleAuthedEndpoint
@@ -196,12 +208,12 @@ object UserRoutes:
         val (targetId, roleNameStr) = input
         Role.fromName(roleNameStr) match
           case None =>
-            Left(appErrorToTapir(ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role"))).pure[F]
+            Left((ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role")).toTapir).pure[F]
           case Some(roleObj) =>
             userService
               .revokeRole(userId, UserId(targetId), roleObj)
               .value
-              .map(_.leftMap(appErrorToTapir))
+              .map(_.leftMap(_.toTapir))
       }
 
     serverInterpreter[F].toRoutes(
@@ -214,6 +226,12 @@ object UserRoutes:
       userService
         .getUserProfile(UserId(userId))
         .value
-        .map(_.leftMap(appErrorToTapir))
+        .map(_.leftMap(_.toTapir))
 
-    serverInterpreter[F].toRoutes(List(getUserPublicServer))
+    val searchUserPublicServer = searchUserPublicEndpoint.serverLogic: (offset: Int, limit: Int, query: String) =>
+      userService
+        .findUsersCards(query, offset, limit)
+        .value
+        .map(_.leftMap(_.toTapir))
+
+    serverInterpreter[F].toRoutes(List(getUserPublicServer, searchUserPublicServer))

@@ -115,7 +115,7 @@ object SecurityCookiesProvider:
       content = value,
       path = path,
       maxAge = maxAgeSeconds,
-      httpOnly = false,
-      secure = false,
-      sameSite = Some(SameSite.Lax)
+      httpOnly = true,
+      secure = true,
+      sameSite = Some(SameSite.None)
     )

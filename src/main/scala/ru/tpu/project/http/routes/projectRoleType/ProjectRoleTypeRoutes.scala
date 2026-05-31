@@ -9,7 +9,6 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.projectRoleType.{CreateProjectRoleTypeRequest, ProjectRoleTypeService, UpdateProjectRoleTypeRequest}
-import ru.tpu.project.http.common.TapirCommon.appErrorToTapir
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import sttp.tapir.json.circe.jsonBody
 import sttp.tapir.{AnyEndpoint, endpoint, path}
@@ -56,7 +55,7 @@ object ProjectRoleTypeRoutes:
       projectRoleTypeService
         .findAll()
         .value
-        .map(_.leftMap(appErrorToTapir))
+        .map(_.leftMap(_.toTapir))
     }
 
     val createRoleTypeServer = createRoleTypeEndpoint
@@ -66,7 +65,7 @@ object ProjectRoleTypeRoutes:
         projectRoleTypeService
           .createRoleType(userId, payload)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     val updateRoleTypeServer = updateRoleTypeEndpoint
@@ -77,7 +76,7 @@ object ProjectRoleTypeRoutes:
         projectRoleTypeService
           .updateRoleType(userId, payload.copy(id = roleTypeId))
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     val deleteRoleTypeServer = deleteRoleTypeEndpoint
@@ -88,7 +87,7 @@ object ProjectRoleTypeRoutes:
         projectRoleTypeService
           .deleteRoleType(userId, roleTypeId)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     Http4sServerInterpreter[F]().toRoutes(List(

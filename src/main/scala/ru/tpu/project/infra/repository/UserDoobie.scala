@@ -1,13 +1,14 @@
 package ru.tpu.project.infra.repository
 
 import cats.data.EitherT
+import cats.data.NonEmptyList
 import cats.effect.Async
 import cats.syntax.all.*
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
 
-import ru.tpu.project.core.algebra.repository.UserRepository
+import ru.tpu.project.core.algebra.repository.user._
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
@@ -53,6 +54,101 @@ object UserDoobie:
     val runDoobie = RunDoobie.impl[F](xa)
     new UserRepository[F]:
 
+      private type UserRow = (Int, String, Option[String], String, String, String, String, String, Array[String])
+
+      private def loadUsersBatch(rows: List[UserRow]): ConnectionIO[List[User]] =
+        if rows.isEmpty then List.empty.pure[ConnectionIO]
+        else
+          val userIds = rows.map(_._1)
+          val nel = NonEmptyList.fromListUnsafe(userIds)
+          for {
+            rolesByUser <- (fr"""
+              SELECT ur.user_id, urc.role_name
+              FROM user_roles ur
+              JOIN user_roles_catalog urc ON ur.role_id = urc.role_id
+              WHERE """ ++ Fragments.in(fr"ur.user_id", nel))
+              .query[(Int, String)]
+              .to[List]
+              .map(_.groupMap(_._1)(_._2))
+
+            studentDetailsByUser <- (fr"""
+              SELECT ud.user_id, ud.study_group, cc.course_name
+              FROM user_student_details ud
+              JOIN courses_catalog cc ON ud.course_id = cc.course_id
+              WHERE """ ++ Fragments.in(fr"ud.user_id", nel))
+              .query[(Int, String, String)]
+              .to[List]
+              .map(_.groupMap(_._1)(r => (r._2, r._3)))
+
+            studentSchoolByUser <- (fr"""
+              SELECT urs.user_id, sc.school_name
+              FROM user_roles_schools urs
+              JOIN schools_catalog sc ON urs.school_id = sc.school_id
+              JOIN user_roles_catalog urc ON urs.role_id = urc.role_id
+              WHERE urc.role_name = 'Student'
+              AND """ ++ Fragments.in(fr"urs.user_id", nel))
+              .query[(Int, String)]
+              .to[List]
+              .map(_.toMap)
+
+          } yield
+            rows.map { row =>
+              val (userId, email, profilePic, firstName, lastName, bio, skills, experience, excludedCaps) = row
+              val roleNames = rolesByUser.getOrElse(userId, List.empty)
+
+              val excludedSet = excludedCaps
+                .flatMap(cap =>
+                  try Some(UserCapability.valueOf(cap))
+                  catch { case _: Exception => None }
+                )
+                .toSet
+
+              val capabilities = combineCapabilities(roleNames, excludedSet)
+
+              val roles: Set[Role] = roleNames.flatMap {
+                case Student.name =>
+                  for {
+                    (group, courseName) <- studentDetailsByUser.getOrElse(userId, List.empty).headOption
+                    schoolName <- studentSchoolByUser.get(userId)
+                    course = Course.values.find(_.name == courseName).getOrElse(Course.First)
+                    school = School.values.find(_.name == schoolName).getOrElse(School.BS)
+                    groupStr = LimitedString.from[0, 63](group).getOrElse(LimitedString.from[0, 63]("").toOption.get)
+                  } yield Student(UserId(userId), course, school, StudentMeta(groupStr)): Role
+                case Teacher.name => Some(Teacher(UserId(userId)): Role)
+                case Mentor.name => Some(Mentor(UserId(userId)): Role)
+                case Admin.name => Some(Admin(UserId(userId)): Role)
+                case Curator.name => Some(Curator(UserId(userId)): Role)
+                case Moderator.name => Some(Moderator(UserId(userId)): Role)
+                case Roop.name => Some(Roop(UserId(userId)): Role)
+                case Default.name => Some(Default(UserId(userId)): Role)
+                case _ => None
+              }.toSet
+
+              User(
+                userId = UserId(userId),
+                email = Email.from(email).fold(_ => Email.from("corrupted@b.c").toOption.get, identity),
+                profilePicture = profilePic.flatMap(p => LimitedString.from[0, 2047](p).toOption),
+                capabilities = capabilities,
+                roles = roles,
+                meta = UserMeta(
+                  firstName = LimitedString.from[1, 255](firstName).fold(_ => LimitedString.trust[1, 255]("Corrupted"), identity),
+                  lastName = LimitedString.from[1, 255](lastName).fold(_ => LimitedString.trust[1, 255]("Corrupted"), identity),
+                  bio = SafeString.from[0, 511](bio).fold(_ => SafeString.trust[0, 511](""), identity),
+                  skills = SafeString.from[0, 255](skills).fold(_ => SafeString.trust[0, 255](""), identity),
+                  experience = SafeString.from[0, 255](experience).fold(_ => SafeString.trust[0, 255](""), identity)
+                )
+              )
+            }
+
+      private def loadUserById(userId: Int): ConnectionIO[Option[User]] =
+        sql"""
+          SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
+          FROM users
+          WHERE user_id = $userId
+        """.query[UserRow].option.flatMap:
+          case None => None.pure[ConnectionIO]
+          case Some(row) => loadUsersBatch(List(row)).map(l => Some(l.head))
+
       override def createOrUpdate(u: DtoUserUpdate): EitherT[F, RepositoryError, Int] =
         val email = u.email.map(_.value)
         val profilePictureProvided = u.profilePicture.isDefined
@@ -91,81 +187,47 @@ object UserDoobie:
         )
 
       override def find(u: UserId): EitherT[F, RepositoryError, Option[User]] =
-        runDoobie(
-          sql"""
-            SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
-            FROM users
-            WHERE user_id = ${u.value}
-          """.query[(Int, String, Option[String], String, String, String, String, String, Array[String])].option
-            .flatMap {
-              case None => None.pure[ConnectionIO]
-              case Some((userId, email, profilePic, firstName, lastName, bio, skills, experience, excludedCaps)) =>
-                for {
-                  roleNames <- sql"""
-                    SELECT urc.role_name
-                    FROM user_roles ur
-                    JOIN user_roles_catalog urc ON ur.role_id = urc.role_id
-                    WHERE ur.user_id = $userId
-                  """.query[String].to[List]
+        runDoobie(loadUserById(u.value))
 
-                  roles <- buildRoles(userId, roleNames)
-                } yield {
-                  // Не очень мне по душе это конечно, но затаскивать капабилити полностью в бд тоже не хочу
-                  val excludedSet = excludedCaps
-                    .flatMap(cap =>
-                      try Some(UserCapability.valueOf(cap))
-                      catch { case _: Exception => None }
-                    )
-                    .toSet
+      override def find(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, FindUserPayload] =
+        val normalizedQuery = query.trim
+        val userRowsAndTotal: ConnectionIO[FindUserPayload] =
+          if normalizedQuery.isEmpty then
+            for
+              total <- sql"""
+                SELECT COUNT(*) FROM users
+              """.query[Int].unique
+              rows <- sql"""
+                SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
+                FROM users
+                ORDER BY user_id
+                LIMIT $limit
+                OFFSET $offset
+              """.query[UserRow].to[List]
+              users <- loadUsersBatch(rows)
+            yield FindUserPayload(users, total, offset, limit)
+          else
+            for
+              _ <- sql"SET LOCAL pg_trgm.word_similarity_threshold = 0.2".update.run
+              total <- sql"""
+                SELECT COUNT(*) FROM users
+                WHERE lower($normalizedQuery) <% lower(email || ' ' || first_name || ' ' || last_name)
+              """.query[Int].unique
+              rows <- sql"""
+                SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
+                FROM users
+                WHERE lower($normalizedQuery) <% lower(email || ' ' || first_name || ' ' || last_name)
+                ORDER BY word_similarity(
+                  lower($normalizedQuery),
+                  lower(email || ' ' || first_name || ' ' || last_name)
+                ) DESC, user_id
+                LIMIT $limit
+                OFFSET $offset
+              """.query[UserRow].to[List]
+              users <- loadUsersBatch(rows)
+            yield FindUserPayload(users, total, offset, limit)
 
-                  val capabilities = combineCapabilities(roleNames, excludedSet)
-
-                  val emailResult = Email.from(email).fold(
-                    _ => Email.from("a@b.c").toOption.get,
-                    identity
-                  )
-                  val profilePictureResult = profilePic.flatMap(pic =>
-                    LimitedString.from[0, 2047](pic).toOption
-                  )
-                  val firstNameResult = LimitedString.from[1, 255](firstName).fold(
-                    _ => LimitedString.trust[1, 255]("N"),
-                    identity
-                  )
-                  val lastNameResult = LimitedString.from[1, 255](lastName).fold(
-                    _ => LimitedString.trust[1, 255]("N"),
-                    identity
-                  )
-                  val bioResult = SafeString.from[0, 511](bio).fold(
-                    _ => SafeString.trust[0, 511](""),
-                    identity
-                  )
-                  val skillsResult = SafeString.from[0, 255](skills).fold(
-                    _ => SafeString.trust[0, 255](""),
-                    identity
-                  )
-                  val experienceResult = SafeString.from[0, 255](experience).fold(
-                    _ => SafeString.trust[0, 255](""),
-                    identity
-                  )
-
-                  val user = User(
-                    userId = UserId(userId),
-                    email = emailResult,
-                    profilePicture = profilePictureResult,
-                    capabilities = capabilities,
-                    roles = roles,
-                    meta = UserMeta(
-                      firstName = firstNameResult,
-                      lastName = lastNameResult,
-                      bio = bioResult,
-                      skills = skillsResult,
-                      experience = experienceResult
-                    )
-                  )
-                  Some(user)
-                }
-            }
-        )
+        runDoobie(userRowsAndTotal)
 
       override def createOrUpdateRole[R <: Role](r: Role): EitherT[F, RepositoryError, Int] =
         runDoobie(
@@ -223,8 +285,6 @@ object UserDoobie:
                 """.update.run
 
               } yield deletedCount
-
-            // Роли нет в каталоге -> 0 удаленных строк
             case None =>
               0.pure[ConnectionIO]
         } yield result
@@ -288,78 +348,6 @@ object UserDoobie:
           case _: Default =>
             1.pure[ConnectionIO]
 
-      private def buildRoles(userId: Int, roleNames: List[String]): ConnectionIO[Set[Role]] =
-        for {
-          studentOpt <-
-            if (roleNames.contains("Student"))
-              sql"""
-                SELECT ud.study_group, cc.course_name
-                FROM user_student_details ud
-                JOIN courses_catalog cc ON ud.course_id = cc.course_id
-                WHERE ud.user_id = $userId
-                LIMIT 1
-              """.query[(String, String)].option
-            else
-              None.pure[ConnectionIO]
-
-          _ <-
-            if (roleNames.contains("Student") && studentOpt.isEmpty)
-              new Exception("Student role data not found").raiseError[ConnectionIO, Unit]
-            else
-              ().pure[ConnectionIO]
-
-          studentSchoolOpt <-
-            if (roleNames.contains("Student"))
-              sql"""
-                SELECT sc.school_name
-                FROM user_roles_schools urs
-                JOIN schools_catalog sc ON urs.school_id = sc.school_id
-                JOIN user_roles_catalog urc ON urs.role_id = urc.role_id
-                WHERE urs.user_id = $userId AND urc.role_name = 'Student'
-                LIMIT 1
-              """.query[String].option
-            else
-              None.pure[ConnectionIO]
-
-          _ <-
-            if (roleNames.contains("Student") && studentSchoolOpt.isEmpty)
-              new Exception("Student school data not found").raiseError[ConnectionIO, Unit]
-            else
-              ().pure[ConnectionIO]
-        } yield
-
-          val roles = roleNames.map:
-            case Student.name =>
-              val (group, courseName) = studentOpt.get
-              val course = Course.values.find(_.name == courseName).getOrElse(Course.First)
-              val school = School.values
-                .find(_.name == studentSchoolOpt.get)
-                .getOrElse(School.BS)
-              val groupStr = LimitedString.from[0, 63](group).getOrElse(LimitedString.from[0, 63]("").toOption.get)
-              Student(
-                userId = UserId(userId),
-                course = course,
-                school = school,
-                meta = StudentMeta(groupStr)
-              ): Role
-
-            case Teacher.name =>
-              Teacher(userId = UserId(userId)): Role
-            case Mentor.name =>
-              Mentor(userId = UserId(userId)): Role
-            case Admin.name =>
-              Admin(userId = UserId(userId)): Role
-            case Curator.name =>
-              Curator(userId = UserId(userId)): Role
-            case Moderator.name =>
-              Moderator(userId = UserId(userId)): Role
-            case Roop.name =>
-              Roop(userId = UserId(userId)): Role
-            case Default.name =>
-              Default(userId = UserId(userId)): Role
-
-          roles.toSet
-
       override def findCapabilities(u: UserId): EitherT[F, RepositoryError, Set[UserCapability]] =
         val query: ConnectionIO[Set[UserCapability]] = for {
           roleNames <- sql"""
@@ -374,10 +362,7 @@ object UserDoobie:
       FROM users
       WHERE user_id = ${u.value}
     """.query[List[UserCapability]].option
-
-          // Если не найдены - пустой сет
           excluded = excludedOpt.getOrElse(List.empty).toSet
-
         } yield combineCapabilities(roleNames, excluded)
 
         runDoobie(query)

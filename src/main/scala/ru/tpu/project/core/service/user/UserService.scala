@@ -4,7 +4,7 @@ import cats.data.EitherT
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
 
-import ru.tpu.project.core.algebra.repository.UserRepository
+import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -20,6 +20,7 @@ import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdateMeta
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 trait UserService[F[_]]:
+  def findUsersCards(query: String, offset: Int, limit: Int): EitherT[F, AppError, FindUserCardResponse]
   def getUserProfile(userId: UserId): EitherT[F, AppError, UserResponse]
   def updateProfileMeta(userId: UserId, updateReq: UpdateProfileMetaRequest): EitherT[F, AppError, Unit]
   def assignRole(adminId: UserId, role: Role): EitherT[F, AppError, Unit]
@@ -42,6 +43,23 @@ object UserService:
         for {
           user <- ensureUserExists(userId)
         } yield UserResponse.fromUser(user)
+
+      override def findUsersCards(
+        query: String,
+        offset: Int,
+        limit: Int
+      ): EitherT[F, AppError, FindUserCardResponse] =
+        userRepo
+          .find(query, offset, limit)
+          .leftWiden[AppError]
+          .map(u =>
+            FindUserCardResponse(
+              u.users.map(UserCard.fromUser),
+              u.total,
+              u.offset,
+              u.limit
+            )
+          )
 
       override def updateProfileMeta(userId: UserId, updateReq: UpdateProfileMetaRequest): EitherT[F, AppError, Unit] =
         for {

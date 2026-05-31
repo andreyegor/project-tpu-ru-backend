@@ -16,7 +16,6 @@ import ru.tpu.project.core.service.partner.CreatePartnerRequest
 import ru.tpu.project.core.service.partner.CreatePartnerResponse
 import ru.tpu.project.core.service.partner.PartnerResponse
 import ru.tpu.project.core.service.partner.PartnerService
-import ru.tpu.project.http.common.TapirCommon.appErrorToTapir
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.partner.PartnerErrors.createPartnerErrorOutput
@@ -49,7 +48,7 @@ object PartnerRoutes:
     tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
     val getPartnerServer = getPartnerEndpoint.serverLogic { partnerId =>
-      partnerService.getPartner(partnerId).value.map(_.leftMap(appErrorToTapir))
+      partnerService.getPartner(partnerId).value.map(_.leftMap(_.toTapir))
     }
 
     val postPartnerServer = createPartnerEndpoint
@@ -59,7 +58,7 @@ object PartnerRoutes:
         partnerService
           .createPartner(adminId, payload)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     serverInterpreter[F].toRoutes(List(getPartnerServer, postPartnerServer))

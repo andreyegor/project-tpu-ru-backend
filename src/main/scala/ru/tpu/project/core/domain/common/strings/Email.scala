@@ -3,6 +3,7 @@ package ru.tpu.project.core.domain.common.strings
 import io.circe.Decoder
 import io.circe.Encoder
 import scala.util.matching.Regex
+import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.error.ValidationError
 
@@ -56,3 +57,5 @@ object Email:
         case Right(v) => Right(v)
         case Left(err) => Left(err.toString)
     }
+
+  given Schema[Email] = Schema.string

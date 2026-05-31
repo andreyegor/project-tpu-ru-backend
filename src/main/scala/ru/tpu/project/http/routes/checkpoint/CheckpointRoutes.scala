@@ -17,7 +17,6 @@ import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.checkpoint.CheckpointListResponse
 import ru.tpu.project.core.service.checkpoint.CheckpointService
-import ru.tpu.project.http.common.TapirCommon.appErrorToTapir
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.checkpoint.CheckpointErrors.checkpointErrorOutput
@@ -82,7 +81,7 @@ object CheckpointRoutes:
         checkpointService
           .get(checkpointId)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
     serverInterpreter[F].toRoutes(List(getCheckpointServer))
 
@@ -98,7 +97,7 @@ object CheckpointRoutes:
         checkpointService
           .findAll(userId, offset, limit)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     val createCheckpointServer = createCheckpointEndpoint
@@ -108,7 +107,7 @@ object CheckpointRoutes:
         checkpointService
           .create(userId, payload.name, payload.checkpoints)
           .value
-          .map(_.bimap(appErrorToTapir, _.value))
+          .map(_.bimap(_.toTapir, _.value))
       }
 
     val updateCheckpointServer = updateCheckpointEndpoint
@@ -119,7 +118,7 @@ object CheckpointRoutes:
         checkpointService
           .update(userId, checkpointId, payload.name, payload.checkpoints)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     val deleteCheckpointServer = deleteCheckpointEndpoint
@@ -130,7 +129,7 @@ object CheckpointRoutes:
         checkpointService
           .delete(userId, checkpointId)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     serverInterpreter[F].toRoutes(

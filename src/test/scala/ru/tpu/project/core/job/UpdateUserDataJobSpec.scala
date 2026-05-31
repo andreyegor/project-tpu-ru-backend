@@ -12,9 +12,10 @@ import java.time.Instant
 
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
-import ru.tpu.project.core.algebra.repository.UserRepository
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
+import ru.tpu.project.core.algebra.repository.user.FindUserPayload
+import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.error.ClientError
@@ -65,6 +66,9 @@ class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
 
     override def find(u: UserId): EitherT[IO, RepositoryError, Option[ru.tpu.project.core.domain.user.User]] =
       repoOk(None)
+
+    override def find(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, FindUserPayload] =
+      repoOk(FindUserPayload(Nil, 0, offset, limit))
 
     override def createOrUpdateRole[R <: Role](r: Role): EitherT[IO, RepositoryError, Int] =
       createOrUpdateRoleCalled = true

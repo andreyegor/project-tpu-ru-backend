@@ -14,7 +14,6 @@ import ru.tpu.project.core.service.project.CreateProjectRequest
 import ru.tpu.project.core.service.project.UpdateProjectRequest
 import ru.tpu.project.core.service.project.ProjectResponse
 import ru.tpu.project.core.service.project.ProjectService
-import ru.tpu.project.http.common.TapirCommon.appErrorToTapir
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.project.ProjectErrors.createProjectErrorOutput
@@ -64,7 +63,7 @@ object ProjectRoutes:
       projectService
         .getProject(projectId)
         .value
-        .map(_.leftMap(appErrorToTapir))
+        .map(_.leftMap(_.toTapir))
     }
 
     val postProjectServer = createProjectEndpoint
@@ -74,7 +73,7 @@ object ProjectRoutes:
         projectService
           .createProject(adminId, payload)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     val updateProjectServer = updateProjectEndpoint
@@ -85,7 +84,7 @@ object ProjectRoutes:
         projectService
           .updateProject(userId, projectId, payload)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     val deleteProjectServer = deleteProjectEndpoint
@@ -96,7 +95,7 @@ object ProjectRoutes:
         projectService
           .deleteProject(userId, projectId)
           .value
-          .map(_.leftMap(appErrorToTapir))
+          .map(_.leftMap(_.toTapir))
       }
 
     serverInterpreter[F].toRoutes(List(
