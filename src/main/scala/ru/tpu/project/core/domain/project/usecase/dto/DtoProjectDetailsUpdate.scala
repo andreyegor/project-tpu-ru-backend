@@ -1,5 +1,7 @@
 package ru.tpu.project.core.domain.project.usecase.dto
 
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
+
 sealed trait DtoProjectDetailsUpdate
 
 object DtoProjectDetailsUpdate:
@@ -10,6 +12,6 @@ object DtoProjectDetailsUpdate:
 case class RoleUpdateData(
   placesCount: Int,
   minPlacesCount: Int,
-  metaName: String,
+  roleTypeId: ProjectRoleTypeId,
   metaDescription: String
 )

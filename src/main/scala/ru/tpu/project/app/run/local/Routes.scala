@@ -11,6 +11,7 @@ import ru.tpu.project.http.routes.project.ProjectRoutes
 import ru.tpu.project.http.routes.skills.SkillsRoutes
 import ru.tpu.project.http.routes.tag.TagRoutes
 import ru.tpu.project.http.routes.user.UserRoutes
+import ru.tpu.project.http.routes.projectRoleType.ProjectRoleTypeRoutes
 
 object Routes:
   def make[F[_]: Async](modules: Modules[F]): HttpRoutes[F] =
@@ -24,4 +25,5 @@ object Routes:
       ProjectRoutes.routes(modules.projectService, modules.tokensBuilder) <+>
       PartnerRoutes.routes(modules.partnerService, modules.tokensBuilder) <+>
       SkillsRoutes.routes(modules.skillsService, modules.tokensBuilder) <+>
-      TagRoutes.routes(modules.tagsService, modules.tokensBuilder)
+      TagRoutes.routes(modules.tagsService, modules.tokensBuilder) <+>
+      ProjectRoleTypeRoutes.routes(modules.projectRoleTypeService, modules.tokensBuilder)

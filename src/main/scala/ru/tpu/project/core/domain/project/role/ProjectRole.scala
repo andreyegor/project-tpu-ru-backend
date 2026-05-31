@@ -13,6 +13,7 @@ import ru.tpu.project.core.domain.user.UserId
 
 case class ProjectRole private (
   roleId: ProjectRoleId,
+  roleType: ProjectRoleType,
   placesCount: Int,
   minPlacesCount: Int,
   places: Set[UserId],
@@ -23,6 +24,7 @@ case class ProjectRole private (
 object ProjectRole:
   def create(
     roleId: ProjectRoleId,
+    roleType: ProjectRoleType,
     placesCount: Int,
     minPlacesCount: Int,
     places: Set[UserId],
@@ -32,6 +34,7 @@ object ProjectRole:
     if minPlacesCount <= placesCount then
       Right(new ProjectRole(
         roleId,
+        roleType,
         placesCount,
         minPlacesCount,
         places,

@@ -2,7 +2,7 @@ package ru.tpu.project.core.algebra.repository.project
 
 import cats.data.{EitherT, NonEmptyList}
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.project.role.{ProjectRole, ProjectRoleId}
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.project.{Project, ProjectId}
 
@@ -13,7 +13,7 @@ trait ProjectRepository[F[_]]:
 
   def delete(id: ProjectId): EitherT[F, RepositoryError, Unit]
 
-  def getRolesByProjectId(id: ProjectId): EitherT[F, RepositoryError, List[ProjectRole]]
+  // def getRolesByProjectId(id: ProjectId): EitherT[F, RepositoryError, List[ProjectRole]]
   def updateProjectAggregated(
     projectId: ProjectId,
     updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit]

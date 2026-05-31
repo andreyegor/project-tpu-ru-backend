@@ -20,6 +20,9 @@ import ru.tpu.project.core.domain.user.UserId
 
 import CreateProjectRequest.given_Configuration
 
+import ru.tpu.project.core.domain.project.role.ProjectRoleType
+import ru.tpu.project.core.domain.common.strings.SafeString
+
 sealed trait CreateProjectRequest:
   def ownerId: UserId
   def partnerId: ProjectPartnerId
@@ -32,6 +35,7 @@ sealed trait CreateProjectRequest:
     val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
       ProjectRole.create(
         roleId = ProjectRoleId.random,
+        roleType = ProjectRoleType(payload.roleTypeId, SafeString.trust("")),
         placesCount = payload.placesCount,
         minPlacesCount = payload.minPlacesCount,
         places = Set.empty,
