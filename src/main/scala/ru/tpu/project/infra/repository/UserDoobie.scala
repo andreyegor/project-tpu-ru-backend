@@ -8,7 +8,7 @@ import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
 
-import ru.tpu.project.core.algebra.repository.user._
+import ru.tpu.project.core.algebra.repository.user.*
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString

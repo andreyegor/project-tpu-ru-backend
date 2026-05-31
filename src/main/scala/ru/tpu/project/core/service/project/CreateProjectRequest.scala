@@ -8,20 +8,20 @@ import io.scalaland.chimney.dsl.*
 import sttp.tapir.Schema
 
 import java.time.Instant
+
 import ru.tpu.project.core.algebra.repository.project.*
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.user.UserId
 
 import CreateProjectRequest.given_Configuration
-
-import ru.tpu.project.core.domain.project.role.ProjectRoleType
-import ru.tpu.project.core.domain.common.strings.SafeString
 
 sealed trait CreateProjectRequest:
   def ownerId: UserId
@@ -61,7 +61,6 @@ object CreateProjectRequest:
     checkpoints: ProjectCheckpointId,
     prdMeta: StudyPrdMeta,
     tagIds: Set[ProjectTagId]
-
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =

@@ -16,10 +16,10 @@ import ru.tpu.project.http.openapi.OpenApiHeader
 import ru.tpu.project.http.routes.auth.AuthRoutes
 import ru.tpu.project.http.routes.partner.PartnerRoutes
 import ru.tpu.project.http.routes.project.ProjectRoutes
-import ru.tpu.project.http.routes.skills.SkillsRoutes
-import ru.tpu.project.http.routes.user.UserRoutes
-import ru.tpu.project.http.routes.tag.TagRoutes
 import ru.tpu.project.http.routes.projectRoleType.ProjectRoleTypeRoutes
+import ru.tpu.project.http.routes.skills.SkillsRoutes
+import ru.tpu.project.http.routes.tag.TagRoutes
+import ru.tpu.project.http.routes.user.UserRoutes
 
 object GenerateOpenApi extends IOApp.Simple:
   private val accessCookieInput =

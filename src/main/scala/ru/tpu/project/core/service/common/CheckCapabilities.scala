@@ -3,6 +3,7 @@ package ru.tpu.project.core.service.common
 import cats.data.EitherT
 import cats.effect.Sync
 import cats.syntax.all.*
+
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.ValidationError

@@ -17,7 +17,7 @@ import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.service.user.RoleResponseUpdate
-import ru.tpu.project.core.service.user.RoleResponseUpdate._
+import ru.tpu.project.core.service.user.RoleResponseUpdate.*
 import ru.tpu.project.core.service.user.UpdateProfileMetaRequest
 import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService

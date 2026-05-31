@@ -9,4 +9,5 @@ case class DtoProjectUpdate(
   rolesToUpdate: List[(ProjectRoleId, RoleUpdateData)],
   roleIdsToDelete: Set[ProjectRoleId],
   tagsToInsert: Set[ProjectTagId],
-  tagsToDelete: Set[ProjectTagId])
+  tagsToDelete: Set[ProjectTagId]
+)

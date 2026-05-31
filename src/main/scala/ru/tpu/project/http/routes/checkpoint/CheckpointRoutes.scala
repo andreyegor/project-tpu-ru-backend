@@ -133,12 +133,12 @@ object CheckpointRoutes:
       }
 
     serverInterpreter[F].toRoutes(
-       List(listCheckpointsServer, createCheckpointServer,
-         updateCheckpointServer, deleteCheckpointServer)
+      List(listCheckpointsServer, createCheckpointServer,
+        updateCheckpointServer, deleteCheckpointServer)
     )
 
-  def routes[F[_] : Async](
-              checkpointService: CheckpointService[F],
-              tokensBuilder: TokensBuilder[F]
+  def routes[F[_]: Async](
+    checkpointService: CheckpointService[F],
+    tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
     public(checkpointService) <+> authed(checkpointService, tokensBuilder)

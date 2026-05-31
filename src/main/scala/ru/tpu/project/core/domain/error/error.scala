@@ -9,9 +9,9 @@ import org.http4s.EntityEncoder
 import org.http4s.Response
 import org.http4s.circe.jsonEncoderOf
 import org.http4s.dsl.Http4sDsl
-import sttp.tapir.Schema
 import org.http4s.headers.`WWW-Authenticate`
 import sttp.model.StatusCode
+import sttp.tapir.Schema
 
 sealed trait AppError extends Throwable with Product with Serializable:
   val code: String

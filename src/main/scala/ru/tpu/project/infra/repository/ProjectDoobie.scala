@@ -1,14 +1,16 @@
 package ru.tpu.project.infra.repository
 
+import cats.data.EitherT
+import cats.data.NonEmptyList
 import cats.effect.Async
 import cats.syntax.all.*
-import cats.data.{EitherT, NonEmptyList}
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
 
 import java.time.Instant
 import java.time.LocalDate
+
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
@@ -20,11 +22,17 @@ import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
+import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
+import ru.tpu.project.core.domain.project.role.ProjectRoleType
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
+import ru.tpu.project.core.domain.project.tag.ProjectTag
+import ru.tpu.project.core.domain.project.tag.ProjectTagId
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
-import ru.tpu.project.core.domain.project.role.{ProjectRole, ProjectRoleId, ProjectRoleMeta, ProjectRoleType, ProjectRoleTypeId}
-import ru.tpu.project.core.domain.project.tag.{ProjectTag, ProjectTagId}
-import ru.tpu.project.core.domain.project.usecase.dto.{DtoProjectDetailsUpdate, DtoProjectUpdate}
 import ru.tpu.project.core.domain.user.UserId
 
 object ProjectDoobie:
@@ -142,15 +150,15 @@ object ProjectDoobie:
                       WHERE p.project_id = ${id.value}
                     """.query[(
             Int,
-              Option[String],
-              Option[Int],
-              String,
-              String,
-              String,
-              Instant,
-              Option[Instant],
-              Option[Instant]
-            )].option
+            Option[String],
+            Option[Int],
+            String,
+            String,
+            String,
+            Instant,
+            Option[Instant],
+            Option[Instant]
+          )].option
 
           project <- baseOpt match
             case None =>
@@ -314,7 +322,6 @@ object ProjectDoobie:
 
         runDoobie(query)
 
-
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] =
         val transaction: ConnectionIO[Unit] = for {
           _ <- updateDto.details match
@@ -370,7 +377,7 @@ object ProjectDoobie:
 
         runDoobie(transaction)
 
-      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[F, RepositoryError, Set[ProjectRoleId]] = {
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[F, RepositoryError, Set[ProjectRoleId]] =
         val idsAsStrings: NonEmptyList[String] = roleIds.map(_.value)
 
         val queryFragment = fr"SELECT DISTINCT role_id FROM project_role_places WHERE" ++ Fragments.in(fr"role_id", idsAsStrings)
@@ -382,4 +389,3 @@ object ProjectDoobie:
           .map(_.toSet)
 
         runDoobie(query)
-      }

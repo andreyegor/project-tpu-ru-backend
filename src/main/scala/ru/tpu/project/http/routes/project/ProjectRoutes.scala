@@ -11,9 +11,9 @@ import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.project.CreateProjectRequest
-import ru.tpu.project.core.service.project.UpdateProjectRequest
 import ru.tpu.project.core.service.project.ProjectResponse
 import ru.tpu.project.core.service.project.ProjectService
+import ru.tpu.project.core.service.project.UpdateProjectRequest
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.project.ProjectErrors.createProjectErrorOutput

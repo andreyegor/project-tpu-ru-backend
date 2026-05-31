@@ -1,8 +1,10 @@
 package ru.tpu.project.core.domain.project.role
 
-import io.circe.{Decoder, Encoder}
-import ru.tpu.project.core.domain.common.id.NanoId
+import io.circe.Decoder
+import io.circe.Encoder
 import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.common.id.NanoId
 
 opaque type ProjectRoleTypeId = NanoId[16]
 
@@ -18,6 +20,3 @@ object ProjectRoleTypeId:
   given Encoder[ProjectRoleTypeId] = Encoder.encodeString.contramap(_.value)
   given Decoder[ProjectRoleTypeId] = Decoder.decodeString.map(ProjectRoleTypeId.unsafe)
   given Schema[ProjectRoleTypeId] = Schema.string
-
-
-

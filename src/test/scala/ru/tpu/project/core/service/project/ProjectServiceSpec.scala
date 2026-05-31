@@ -1,28 +1,40 @@
 package ru.tpu.project.core.service.project
 
-import cats.data.{EitherT, NonEmptyList}
+import cats.data.EitherT
+import cats.data.NonEmptyList
 import cats.effect.IO
 import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
+
+import java.time.Instant
+import java.time.LocalDate.now
+
 import ru.tpu.project.core.algebra.repository.project.CreateProjectPayload
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
-import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
-import ru.tpu.project.core.domain.project.checkpoint.{ProjectCheckpoint, ProjectCheckpointId, ProjectCheckpoints}
-import ru.tpu.project.core.domain.project.role.{ProjectRole, ProjectRoleId, ProjectRoleMeta, ProjectRoleType, ProjectRoleTypeId}
-import ru.tpu.project.core.domain.project.tag.{ProjectTag, ProjectTagId}
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
+import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
+import ru.tpu.project.core.domain.project.role.ProjectRoleType
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
+import ru.tpu.project.core.domain.project.tag.ProjectTag
+import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
-import ru.tpu.project.core.domain.skill.{Skill, SkillId}
+import ru.tpu.project.core.domain.skill.Skill
+import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
-
-import java.time.Instant
-import java.time.LocalDate.now
 
 class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 

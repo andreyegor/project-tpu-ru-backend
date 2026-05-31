@@ -6,7 +6,9 @@ import io.circe.derivation.Configuration
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
-import ru.tpu.project.core.domain.project.role.{ProjectRoleId, ProjectRoleTypeId}
+
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 
 sealed trait UpdateProjectRequest:

@@ -1,14 +1,16 @@
 package ru.tpu.project.infra.repository
 
-import doobie.*
-import doobie.implicits.toSqlInterpolator
 import cats.data.EitherT
 import cats.effect.Async
 import cats.syntax.functor.toFunctorOps
+import doobie.*
+import doobie.implicits.toSqlInterpolator
+
 import ru.tpu.project.core.algebra.repository.projectRoleType.ProjectRoleTypeRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.project.role.{ProjectRoleType, ProjectRoleTypeId}
+import ru.tpu.project.core.domain.project.role.ProjectRoleType
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 
 object RoleTypeDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): ProjectRoleTypeRepository[F] =

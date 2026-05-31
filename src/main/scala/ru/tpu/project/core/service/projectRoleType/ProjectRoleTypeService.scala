@@ -3,10 +3,12 @@ package ru.tpu.project.core.service.projectRoleType
 import cats.data.EitherT
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
+
 import ru.tpu.project.core.algebra.repository.projectRoleType.ProjectRoleTypeRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.project.role.{ProjectRoleType, ProjectRoleTypeId}
+import ru.tpu.project.core.domain.project.role.ProjectRoleType
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
@@ -19,9 +21,9 @@ trait ProjectRoleTypeService[F[_]]:
 
 object ProjectRoleTypeService:
   def impl[F[_]: Sync](
-                        roleTypeRepo: ProjectRoleTypeRepository[F],
-                        checkCaps: CheckCapabilities[F]
-                      ): ProjectRoleTypeService[F] = new ProjectRoleTypeService[F]:
+    roleTypeRepo: ProjectRoleTypeRepository[F],
+    checkCaps: CheckCapabilities[F]
+  ): ProjectRoleTypeService[F] = new ProjectRoleTypeService[F]:
 
     override def createRoleType(adminId: UserId, payload: CreateProjectRoleTypeRequest): EitherT[F, AppError, ProjectRoleType] =
       for {

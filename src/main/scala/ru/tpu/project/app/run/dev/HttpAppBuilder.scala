@@ -2,8 +2,8 @@ package ru.tpu.project.app.run.dev
 
 import cats.effect.Async
 import cats.syntax.all.*
+import org.http4s.*
 import org.http4s.HttpApp
-import org.http4s._
 import org.http4s.headers.Origin
 import org.http4s.server.Router
 import org.http4s.server.middleware.CORS

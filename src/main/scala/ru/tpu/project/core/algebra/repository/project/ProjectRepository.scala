@@ -1,10 +1,13 @@
 package ru.tpu.project.core.algebra.repository.project
 
-import cats.data.{EitherT, NonEmptyList}
+import cats.data.EitherT
+import cats.data.NonEmptyList
+
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.Project
+import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
-import ru.tpu.project.core.domain.project.{Project, ProjectId}
 
 trait ProjectRepository[F[_]]:
   def create(project: CreateProjectPayload): EitherT[F, RepositoryError, Unit]
@@ -16,6 +19,7 @@ trait ProjectRepository[F[_]]:
   // def getRolesByProjectId(id: ProjectId): EitherT[F, RepositoryError, List[ProjectRole]]
   def updateProjectAggregated(
     projectId: ProjectId,
-    updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit]
+    updateDto: DtoProjectUpdate
+  ): EitherT[F, RepositoryError, Unit]
 
   def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[F, RepositoryError, Set[ProjectRoleId]]

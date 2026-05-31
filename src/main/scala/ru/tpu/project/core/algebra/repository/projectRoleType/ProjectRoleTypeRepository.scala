@@ -1,8 +1,10 @@
 package ru.tpu.project.core.algebra.repository.projectRoleType
 
 import cats.data.EitherT
+
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.project.role.{ProjectRoleType, ProjectRoleTypeId}
+import ru.tpu.project.core.domain.project.role.ProjectRoleType
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 
 trait ProjectRoleTypeRepository[F[_]]:
 
@@ -13,4 +15,3 @@ trait ProjectRoleTypeRepository[F[_]]:
   def delete(id: ProjectRoleTypeId): EitherT[F, RepositoryError, Unit]
 
   def create(newRoleType: ProjectRoleType): EitherT[F, RepositoryError, ProjectRoleType]
-

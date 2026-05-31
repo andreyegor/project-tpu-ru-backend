@@ -3,17 +3,22 @@ package ru.tpu.project.http.routes.projectRoleType
 import cats.effect.Async
 import cats.implicits.*
 import org.http4s.HttpRoutes
+import sttp.tapir.*
+import sttp.tapir.AnyEndpoint
+import sttp.tapir.endpoint
+import sttp.tapir.json.circe.jsonBody
+import sttp.tapir.path
+import sttp.tapir.server.http4s.Http4sServerInterpreter
+
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.projectRoleType.{CreateProjectRoleTypeRequest, ProjectRoleTypeService, UpdateProjectRoleTypeRequest}
+import ru.tpu.project.core.service.projectRoleType.CreateProjectRoleTypeRequest
+import ru.tpu.project.core.service.projectRoleType.ProjectRoleTypeService
+import ru.tpu.project.core.service.projectRoleType.UpdateProjectRoleTypeRequest
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
-import sttp.tapir.json.circe.jsonBody
-import sttp.tapir.{AnyEndpoint, endpoint, path}
-import sttp.tapir.*
-import sttp.tapir.server.http4s.Http4sServerInterpreter
 
 object ProjectRoleTypeRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
@@ -47,9 +52,9 @@ object ProjectRoleTypeRoutes:
     List(createRoleTypeEndpoint, updateRoleTypeEndpoint, deleteRoleTypeEndpoint).map(_.tag("role-types"))
 
   def routes[F[_]: Async](
-                           projectRoleTypeService: ProjectRoleTypeService[F],
-                           tokensBuilder: TokensBuilder[F]
-                         ): HttpRoutes[F] =
+    projectRoleTypeService: ProjectRoleTypeService[F],
+    tokensBuilder: TokensBuilder[F]
+  ): HttpRoutes[F] =
 
     val findRoleTypesServer = findRoleTypesEndpoint.serverLogic { _ =>
       projectRoleTypeService

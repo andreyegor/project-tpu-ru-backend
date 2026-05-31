@@ -1,16 +1,20 @@
 package ru.tpu.project.core.service.project
 
-import cats.data.{EitherT, NonEmptyList}
+import cats.data.EitherT
+import cats.data.NonEmptyList
 import cats.effect.Clock
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
+
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
-import ru.tpu.project.core.domain.project.usecase.dto.{DtoProjectDetailsUpdate, DtoProjectUpdate, RoleUpdateData}
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
+import ru.tpu.project.core.domain.project.usecase.dto.RoleUpdateData
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
@@ -105,7 +109,6 @@ object ProjectService:
             .leftWiden[AppError]
             .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
         } yield ProjectResponse.fromProject(freshProject)
-
 
       override def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =
         for {

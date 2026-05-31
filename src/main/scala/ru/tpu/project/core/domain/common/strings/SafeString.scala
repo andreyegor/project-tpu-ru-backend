@@ -5,6 +5,7 @@ import io.circe.Decoder
 import io.circe.Encoder
 import io.scalaland.chimney.Transformer
 import sttp.tapir.Schema
+
 import ru.tpu.project.core.domain.error.ValidationError
 
 opaque type SafeString[Min <: Int, Max <: Int] = LimitedString[Min, Max]

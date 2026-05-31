@@ -3,10 +3,13 @@ package ru.tpu.project.core.service.tag
 import cats.data.EitherT
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
+
 import ru.tpu.project.core.algebra.repository.tag.TagRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
-import ru.tpu.project.core.domain.error.{AppError, RepositoryError}
-import ru.tpu.project.core.domain.project.tag.{ProjectTag, ProjectTagId}
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.tag.ProjectTag
+import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
@@ -20,9 +23,9 @@ trait TagService[F[_]]:
 
 object TagService:
   def impl[F[_]: Sync](
-                        tagRepo: TagRepository[F],
-                        checkCapabilities: CheckCapabilities[F]
-                      ): TagService[F] = new TagService[F]:
+    tagRepo: TagRepository[F],
+    checkCapabilities: CheckCapabilities[F]
+  ): TagService[F] = new TagService[F]:
 
     override def createTag(adminId: UserId, payload: CreateTagRequest): EitherT[F, AppError, ProjectTagId] =
       for {

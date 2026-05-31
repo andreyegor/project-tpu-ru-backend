@@ -1,15 +1,16 @@
 package ru.tpu.project.infra.repository
 
-import doobie.*
 import cats.data.EitherT
 import cats.effect.Async
+import doobie.*
 import doobie.Transactor
 import doobie.implicits.toSqlInterpolator
 
 import ru.tpu.project.core.algebra.repository.tag.TagRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.project.tag.{ProjectTag, ProjectTagId}
+import ru.tpu.project.core.domain.project.tag.ProjectTag
+import ru.tpu.project.core.domain.project.tag.ProjectTagId
 
 object TagDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): TagRepository[F] =

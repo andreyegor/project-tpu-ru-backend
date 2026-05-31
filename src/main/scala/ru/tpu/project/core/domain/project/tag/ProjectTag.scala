@@ -1,14 +1,17 @@
 package ru.tpu.project.core.domain.project.tag
 
-import io.circe.{Decoder, Encoder}
-import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
-import ru.tpu.project.core.domain.common.strings.SafeString
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
+import ru.tpu.project.core.domain.common.strings.SafeString
+
 case class ProjectTag(
-                tagId: ProjectTagId,
-                tagName: SafeString[1, 64]
-              )
+  tagId: ProjectTagId,
+  tagName: SafeString[1, 64]
+)
 
 object ProjectTag:
   given Encoder[ProjectTag] = deriveEncoder

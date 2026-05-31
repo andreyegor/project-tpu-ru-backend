@@ -83,7 +83,7 @@ object ProjectResponse:
   def fromProject(p: Project): ProjectResponse =
     p match
       case s: StudyProject =>
-        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.tags,  s.prdMeta)
+        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.tags, s.prdMeta)
       case c: CaseProject =>
         CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles, c.tags, c.prdMeta)
       case r: RealProject =>
