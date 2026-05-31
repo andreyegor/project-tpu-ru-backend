@@ -1,7 +1,7 @@
 package ru.tpu.project.core.domain.user.roles
 
 import doobie.Meta
-import doobie.postgres.implicits._
+import doobie.postgres.implicits.*
 import io.circe.Encoder
 import sttp.tapir.Schema
 
@@ -13,8 +13,17 @@ enum UserCapability:
   // Student
   case CanApplyOnProjectRoles
 
+  // Manager
+  case CanManageProjects
+  case CanCreateProjects
+
   // Admin
   case CanManageRoles
+  case CanManagePartners
+  case CanEditCheckpoints
+  case CanEditSkills
+  case CanEditTags
+  case CanManageProjectRoleTypes
 
 object UserCapability:
   given Encoder[UserCapability] = Encoder.encodeString.contramap[UserCapability](_.toString)

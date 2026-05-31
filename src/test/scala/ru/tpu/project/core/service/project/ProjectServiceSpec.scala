@@ -1,0 +1,193 @@
+package ru.tpu.project.core.service.project
+
+import cats.data.EitherT
+import cats.data.NonEmptyList
+import cats.effect.IO
+import munit.CatsEffectSuite
+import org.scalamock.stubs.Stubs
+
+import java.time.Instant
+import java.time.LocalDate.now
+
+import ru.tpu.project.core.algebra.repository.project.CreateProjectPayload
+import ru.tpu.project.core.algebra.repository.project.ProjectRepository
+import ru.tpu.project.core.domain.common.id.NanoId
+import ru.tpu.project.core.domain.common.lists.LimitedList
+import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.partner.ProjectPartnerId
+import ru.tpu.project.core.domain.project.*
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
+import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
+import ru.tpu.project.core.domain.project.role.ProjectRoleType
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
+import ru.tpu.project.core.domain.project.tag.ProjectTag
+import ru.tpu.project.core.domain.project.tag.ProjectTagId
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
+import ru.tpu.project.core.domain.skill.Skill
+import ru.tpu.project.core.domain.skill.SkillId
+import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.service.common.CheckCapabilities
+
+class ProjectServiceSpec extends CatsEffectSuite, Stubs:
+
+  val managerId: UserId = UserId(1)
+  val hackerId: UserId = UserId(2)
+  val testProjectId: ProjectId = ProjectId.unsafe("PRJFTEST")
+
+  val reqMeta = ProjectMeta(
+    title = SafeString.unsafe[1, 64]("Тестовый проект"),
+    description = SafeString.unsafe[1, 512]("Описание")
+  )
+  val reqPrdMeta = StudyPrdMeta(
+    problem = SafeString.unsafe[1, 500]("ДОБРО И ПОЗИТИВ"),
+    goal = SafeString.unsafe[1, 500]("Цель"),
+    mvp = LimitedList.unsafe[1, 5, SafeString[1, 100]](List(SafeString.unsafe[1, 100]("MVP")))
+  )
+
+  val createReq = CreateProjectRequest.CreateStudyProjectRequest(
+    ownerId = managerId,
+    partnerId = ProjectPartnerId(NanoId.unsafe("1234567890123456"), None),
+    meta = reqMeta,
+    prdMeta = reqPrdMeta,
+    checkpoints = ProjectCheckpointId.unsafe("1234567890123456"),
+    roles = Set(CreateProjectRolePayload(roleTypeId = ProjectRoleTypeId.random, placesCount = 1, minPlacesCount = 1, meta = ProjectRoleMeta(SafeString.unsafe[4, 512]("Управляет проектом")), skills = Set.empty)),
+    tagIds = Set(ProjectTagId.random)
+  )
+
+  val oldRoleId = ProjectRoleId.random
+  val keptRoleId = ProjectRoleId.random
+  val oldTag = ProjectTag(ProjectTagId.random, SafeString.trust("СТАРЫЙ ТЕГ 123456"))
+  val keptTag = ProjectTag(ProjectTagId.random, SafeString.trust("ОЧЕНЬ КРУТОЙ И КЛАССНЫЙ ТЕГ 987"))
+
+  val javaSkill = Skill(SkillId.random, SafeString.trust("Java Spring"))
+  val scalaSkill = Skill(SkillId.random, SafeString.trust("Scala Cats Effect"))
+  val dbSkill = Skill(SkillId.random, SafeString.trust("Postgres"))
+  // Имитация проекта, который уже лежит в БД
+  val existingProject = StudyProject(
+    id = testProjectId,
+    ownerId = managerId,
+    partner = ProjectPartnerId.apply(NanoId.random, None),
+    status = ProjectStatus.Pending,
+    checkpoints = ProjectCheckpoints(ProjectCheckpointId.random, name = SafeString.trust("chk_1"), checkpoints = List(ProjectCheckpoint(SafeString.trust("ЗАГОЛОВОК ЧЕКПОИНТА"), now))),
+    roles = Set(
+      ProjectRole.create(
+        oldRoleId,
+        ProjectRoleType(ProjectRoleTypeId.random, SafeString.trust("role")),
+        5,
+        1,
+        Set.empty,
+        Set(javaSkill, dbSkill),
+        ProjectRoleMeta(SafeString.unsafe[4, 512]("........."))
+      ).toOption.get,
+      ProjectRole.create(
+        keptRoleId,
+        ProjectRoleType(ProjectRoleTypeId.random, SafeString.trust("role")),
+        3,
+        1,
+        Set.empty,
+        Set(scalaSkill, dbSkill),
+        ProjectRoleMeta(SafeString.unsafe[4, 512]("........"))
+      ).toOption.get
+    ),
+    tags = Set(oldTag, keptTag),
+    meta = reqMeta,
+    prdMeta = reqPrdMeta,
+    createdAt = Instant.now(),
+    editedAt = None,
+    approvedAt = None
+  )
+
+  val mockCheckCapabilities: CheckCapabilities[IO] = new CheckCapabilities[IO]:
+    def find(u: UserId) = EitherT.pure(if u == managerId then Set(UserCapability.CanManageProjects, UserCapability.CanCreateProjects) else Set.empty)
+    def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
+    def subsetOrError(u: UserId, caps: Set[UserCapability]) =
+      isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+
+  test("createProject should assemble project with Pending status, roles, and save it"):
+    val mockProjectRepo = new ProjectRepository[IO]:
+      override def create(p: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] =
+        assertEquals(p.status, ProjectStatus.Pending)
+        assert(p.roles.nonEmpty, "Project must have roles created")
+        assert(p.checkpoints.value.nonEmpty, "Project must have checkpoint")
+        EitherT.pure(())
+
+      override def find(id: ProjectId): EitherT[IO, RepositoryError, Option[Project]] = ???
+
+      override def delete(id: ProjectId): EitherT[IO, RepositoryError, Unit] = ???
+
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[IO, RepositoryError, Unit] = ???
+
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
+
+    val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities)
+    val result = service.createProject(managerId, createReq).value.unsafeRunSync()
+
+    result match
+      case Right(project) =>
+        assert(true)
+      case Left(error) =>
+        fail(s"Expected Right(Project), but got Left: $error")
+
+  test("getProject should fail with PROJECT_NOT_FOUND if missing"):
+    val mockProjectRepo = new ProjectRepository[IO]:
+      override def create(p: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] = ???
+
+      override def find(id: ProjectId): EitherT[IO, RepositoryError, Option[Project]] =
+        EitherT.pure(None)
+
+      override def delete(id: ProjectId): EitherT[IO, RepositoryError, Unit] = ???
+
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[IO, RepositoryError, Unit] = ???
+
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
+
+    val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities)
+    val result = service.getProject(testProjectId).value.unsafeRunSync()
+
+    assert(result.isLeft)
+    result match
+      case Left(RepositoryError.NotFound(code, _)) => assertEquals(code, "PROJECT_NOT_FOUND")
+      case _ => fail("Expected PROJECT_NOT_FOUND")
+
+  test("updateProject should fail with ROLES_OCCUPIED if trying to delete a role that has users"):
+    // В реквесте оставляем только keptRoleId. oldRoleId тут нет, значит сервис попытается его удалить.
+    val updateReq = UpdateProjectRequest.Study(
+      title = "New Title",
+      description = "New Desc",
+      problem = "P", goal = "G", mvp = List.empty,
+      roles = List(
+        RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1, metaDescription = "...")
+      ),
+      tagIds = Set(keptTag.tagId)
+    )
+
+    val repoMock = new ProjectRepository[IO]:
+      override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
+
+      // oldRoleId занята юзером!
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) =
+        EitherT.pure(Set(oldRoleId))
+
+      override def updateProjectAggregated(projectId: ProjectId, dtoUpd: DtoProjectUpdate) =
+        fail("Не должен был дойти до сохранения!")
+
+      override def create(project: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] = ???
+
+      override def delete(id: ProjectId): EitherT[IO, RepositoryError, Unit] = ???
+
+    val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities) // mockUserRepo должен выдавать права на апдейт
+
+    val result = service.updateProject(managerId, testProjectId, updateReq).value.unsafeRunSync()
+
+    assert(result.isLeft)
+    result match
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "ROLES_OCCUPIED")
+      case _ => fail("Expected ROLES_OCCUPIED")

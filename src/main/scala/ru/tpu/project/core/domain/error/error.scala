@@ -1,6 +1,8 @@
 package ru.tpu.project.core.domain.error
 import cats.effect.Concurrent
+import io.circe.Decoder
 import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 import org.http4s.Challenge
 import org.http4s.EntityEncoder
@@ -9,6 +11,7 @@ import org.http4s.circe.jsonEncoderOf
 import org.http4s.dsl.Http4sDsl
 import org.http4s.headers.`WWW-Authenticate`
 import sttp.model.StatusCode
+import sttp.tapir.Schema
 
 sealed trait AppError extends Throwable with Product with Serializable:
   val code: String
@@ -67,6 +70,9 @@ object AppError:
 
 object ErrorPayload:
   given Encoder[ErrorPayload] = deriveEncoder
+  given Decoder[ErrorPayload] = deriveDecoder
+
+  given Schema[ErrorPayload] = Schema.derived[ErrorPayload]
 
   given [F[_]]: EntityEncoder[F, ErrorPayload] = jsonEncoderOf[F, ErrorPayload]
 

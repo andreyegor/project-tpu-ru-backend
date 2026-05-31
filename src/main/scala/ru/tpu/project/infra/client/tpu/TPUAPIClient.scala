@@ -4,16 +4,16 @@ import cats.data.EitherT
 import cats.effect.Async
 import cats.effect.Clock
 import cats.effect.kernel.Sync
-import cats.syntax.all._
+import cats.syntax.all.*
 import io.circe.Decoder
-import io.circe.generic.auto._
-import org.http4s._
+import io.circe.generic.auto.*
+import org.http4s.*
+import org.http4s.circe.*
 import org.http4s.circe.CirceEntityDecoder.circeEntityDecoder
-import org.http4s.circe._
 import org.http4s.client.Client
-import org.http4s.headers._
+import org.http4s.headers.*
 import org.typelevel.ci.CIStringSyntax
-import scala.concurrent.duration._
+import scala.concurrent.duration.*
 
 import java.net.SocketException
 import java.net.SocketTimeoutException
@@ -23,13 +23,13 @@ import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.error.ClientError
-import ru.tpu.project.core.domain.uniapi._
+import ru.tpu.project.core.domain.uniapi.*
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.infra.client.tpu.implementation._
+import ru.tpu.project.infra.client.tpu.implementation.*
 
 object TPUAPIClient:
   def impl[F[_]: Async: Clock](

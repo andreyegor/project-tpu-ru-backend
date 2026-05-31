@@ -2,12 +2,12 @@ package ru.tpu.project.http.routes.auth
 
 import cats.data.EitherT
 import cats.effect.Async
-import cats.syntax.all._
-import io.circe.generic.auto._
-import org.http4s._
-import sttp.tapir._
-import sttp.tapir.generic.auto._
-import sttp.tapir.json.circe._
+import cats.syntax.all.*
+import io.circe.generic.auto.*
+import org.http4s.*
+import sttp.tapir.*
+import sttp.tapir.generic.auto.*
+import sttp.tapir.json.circe.*
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
@@ -17,7 +17,7 @@ import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.session.SessionRefreshToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.auth.AuthService
-import ru.tpu.project.http.common.TapirCommon._
+import ru.tpu.project.http.common.TapirCommon.*
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 
 import AuthErrors.loginErrorOutput
@@ -89,9 +89,10 @@ object AuthRoutes:
   private def clearTokenHeaders(cce: SecurityCookiesProvider): (String, String) =
     (cce.deleteAccesCookie.toString, cce.deleteRefreshCookie.toString)
 
-  def public[F[_]: Async](
+  def routes[F[_]: Async](
     alg: AuthService[F],
-    cce: SecurityCookiesProvider
+    cce: SecurityCookiesProvider,
+    tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
     val login = loginPublicEndpoint
       .serverLogic { req =>
@@ -129,11 +130,6 @@ object AuthRoutes:
         action.value.map(_.leftMap(_.toTapir))
       }
 
-    serverInterpreter[F].toRoutes(List(login, refresh, logout))
-
-  def authed[F[_]: Async](
-    tokensBuilder: TokensBuilder[F]
-  ): HttpRoutes[F] =
     val statusServer = statusAuthedEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
@@ -141,6 +137,6 @@ object AuthRoutes:
         UserIDResp(userID).pure[F]
       }
 
-    serverInterpreter[F].toRoutes(statusServer)
+    serverInterpreter[F].toRoutes(List(login, refresh, logout, statusServer))
 
   case class UserIDResp(userID: UserId)

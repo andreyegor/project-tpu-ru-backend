@@ -2,7 +2,7 @@ package ru.tpu.project.http.middleware
 
 import cats.data.EitherT
 import cats.effect.Concurrent
-import cats.syntax.all._
+import cats.syntax.all.*
 import sttp.model.StatusCode
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder

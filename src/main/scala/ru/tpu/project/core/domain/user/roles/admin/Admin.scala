@@ -2,12 +2,12 @@ package ru.tpu.project.core.domain.user.roles.admin
 
 import io.circe.Decoder
 import io.circe.Encoder
-import io.circe.generic.semiauto._
+import io.circe.generic.semiauto.*
 
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
-import ru.tpu.project.core.domain.user.roles.UserCapability.CanManageRoles
+import ru.tpu.project.core.domain.user.roles.UserCapability.*
 
 case class Admin(
   userId: UserId
@@ -16,7 +16,14 @@ case class Admin(
 
 object Admin extends RoleObject:
   override val capabilities = Set(
-    CanManageRoles
+    CanManageRoles,
+    CanManagePartners,
+    CanManageProjects,
+    CanCreateProjects,
+    CanEditCheckpoints,
+    CanEditSkills,
+    CanEditTags,
+    CanManageProjectRoleTypes
   )
   override val managedAutomatically = false
   override val name = "Admin"

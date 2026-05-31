@@ -1,0 +1,97 @@
+package ru.tpu.project.core.service.project
+
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
+import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.partner.ProjectPartnerId
+import ru.tpu.project.core.domain.project.CasePrdMeta
+import ru.tpu.project.core.domain.project.CaseProject
+import ru.tpu.project.core.domain.project.Project
+import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.ProjectMeta
+import ru.tpu.project.core.domain.project.ProjectStatus
+import ru.tpu.project.core.domain.project.RealPrdMeta
+import ru.tpu.project.core.domain.project.RealProject
+import ru.tpu.project.core.domain.project.StudyPrdMeta
+import ru.tpu.project.core.domain.project.StudyProject
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
+import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.tag.ProjectTag
+import ru.tpu.project.core.domain.user.UserId
+
+sealed trait ProjectResponse:
+  def id: ProjectId
+  def ownerId: UserId
+  def partnerId: ProjectPartnerId
+  def status: ProjectStatus
+  def checkpoints: ProjectCheckpoints
+  def roles: Set[ProjectRole]
+  def tags: Set[ProjectTag]
+  def meta: ProjectMeta
+
+object ProjectResponse:
+  case class StudyProjectResponse(
+    id: ProjectId,
+    ownerId: UserId,
+    partnerId: ProjectPartnerId,
+    status: ProjectStatus,
+    meta: ProjectMeta,
+    checkpoints: ProjectCheckpoints,
+    roles: Set[ProjectRole],
+    tags: Set[ProjectTag],
+    prdMeta: StudyPrdMeta
+  ) extends ProjectResponse
+  case class CaseProjectResponse(
+    id: ProjectId,
+    ownerId: UserId,
+    partnerId: ProjectPartnerId,
+    status: ProjectStatus,
+    meta: ProjectMeta,
+    checkpoints: ProjectCheckpoints,
+    roles: Set[ProjectRole],
+    tags: Set[ProjectTag],
+    prdMeta: CasePrdMeta
+  ) extends ProjectResponse
+  case class RealProjectResponse(
+    id: ProjectId,
+    ownerId: UserId,
+    partnerId: ProjectPartnerId,
+    status: ProjectStatus,
+    meta: ProjectMeta,
+    checkpoints: ProjectCheckpoints,
+    roles: Set[ProjectRole],
+    tags: Set[ProjectTag],
+    prdMeta: RealPrdMeta
+  ) extends ProjectResponse
+  given Encoder[StudyProjectResponse] = deriveEncoder
+  given Decoder[StudyProjectResponse] = deriveDecoder
+
+  given Encoder[CaseProjectResponse] = deriveEncoder
+  given Decoder[CaseProjectResponse] = deriveDecoder
+
+  given Encoder[RealProjectResponse] = deriveEncoder
+  given Decoder[RealProjectResponse] = deriveDecoder
+
+  given Encoder[ProjectResponse] = Encoder.instance:
+    case s: StudyProjectResponse => summon[Encoder[StudyProjectResponse]].apply(s)
+    case c: CaseProjectResponse => summon[Encoder[CaseProjectResponse]].apply(c)
+    case r: RealProjectResponse => summon[Encoder[RealProjectResponse]].apply(r)
+
+  def fromProject(p: Project): ProjectResponse =
+    p match
+      case s: StudyProject =>
+        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.tags, s.prdMeta)
+      case c: CaseProject =>
+        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles, c.tags, c.prdMeta)
+      case r: RealProject =>
+        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles, r.tags, r.prdMeta)
+
+  given Decoder[ProjectResponse] =
+    summon[Decoder[StudyProjectResponse]].map(identity[ProjectResponse])
+      .or(summon[Decoder[CaseProjectResponse]].map(identity[ProjectResponse]))
+      .or(summon[Decoder[RealProjectResponse]].map(identity[ProjectResponse]))
+
+  given Schema[ProjectResponse] = Schema.derived

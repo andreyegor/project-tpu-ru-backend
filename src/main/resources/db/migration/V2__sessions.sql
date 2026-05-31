@@ -6,6 +6,7 @@ CREATE TABLE sessions (
   expires_at TIMESTAMP NOT NULL,
   is_revoked BOOLEAN NOT NULL DEFAULT FALSE
 );
+CREATE EXTENSION IF NOT EXISTS pg_cron;
 SELECT cron.schedule(
     'cleanup_sessions',
     '0 3 * * *',

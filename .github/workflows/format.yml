@@ -26,7 +26,7 @@ jobs:
       - name: Setup sbt
         uses: sbt/setup-sbt@v1
       - name: Format code
-        run: sbt "scalafmtAll; scalafixAll"
+        run: sbt "scalafmtAll; compile; Test/compile; scalafixAll"
       - name: Commit and push formatting changes
         run: |
           git config user.name "github-actions[bot]"

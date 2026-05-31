@@ -6,20 +6,19 @@ import doobie.util.transactor.Transactor
 import fs2.io.net.Network
 import org.http4s.client.Client
 import org.http4s.ember.client.EmberClientBuilder
-import org.typelevel.log4cats.Logger
+import scala.annotation.unused
 
-import ru.tpu.project._
+import ru.tpu.project.*
 import ru.tpu.project.app.domain.Modules
-import ru.tpu.project.core._
-import ru.tpu.project.core.service._
+import ru.tpu.project.core.*
+import ru.tpu.project.core.service.*
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
 
 object ModulesBuilder:
   def make[F[_]: Async: Network](
     secrets: Secrets,
-    httpClient: Client[F],
+    @unused httpClient: Client[F],
     repo: Transactor[F]
-  )(using Logger[F]
   ): Resource[F, Modules[F]] =
     for {
       client <- EmberClientBuilder.default[F].build
@@ -35,11 +34,16 @@ object ModulesBuilder:
       securityCookiesProvider = infra.http.SecurityCookiesProvider
         .developmentImpl
 
-      uniApiClient = infra.client.tpu.TPUAPIClient
-        .impl[F](secrets.apiConfig, httpClient, tokenEncryptor)
+      uniApiClient = infra.client.uniMock.MockAPIClient.impl[F]()
       userRepo = infra.repository.UserDoobie.impl(xa)
       sessionRepo = infra.repository.SessionDoobie.impl(xa)
       oauthSessionRepo = infra.repository.OauthSessionsDoobie.impl(xa)
+      projectRepo = infra.repository.ProjectDoobie.impl(xa)
+      partnerRepo = infra.repository.PartnerDoobie.impl(xa)
+      skillsRepo = infra.repository.SkillsDoobie.impl(xa)
+      tagRepo = infra.repository.TagDoobie.impl(xa)
+      checkpointRepo = infra.repository.CheckpointDoobie.impl(xa)
+      roleTypeRepo = infra.repository.RoleTypeDoobie.impl(xa)
 
       authServiseAlg = auth.AuthService.impl(
         tokensBuilder,
@@ -50,12 +54,27 @@ object ModulesBuilder:
         tokenEncryptor
       )
 
-      userServiceAlg = service.user.UserService.impl(userRepo)
+      checkCapabilities = service.common.CheckCapabilities.impl(userRepo)
+
+      userServiceAlg = service.user.UserService.impl(userRepo, checkCapabilities)
+
+      projectServiceAlg = service.project.ProjectService.impl(projectRepo, checkCapabilities)
+      partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, checkCapabilities)
+      skillsServiceAlg = service.skill.SkillsService.impl(skillsRepo, checkCapabilities)
+      tagServiceAlg = service.tag.TagService.impl(tagRepo, checkCapabilities)
+      checkpointServiceAlg = service.checkpoint.CheckpointService.impl(checkpointRepo, checkCapabilities)
+      projectRoleTypeServiceAlg = service.projectRoleType.ProjectRoleTypeService.impl(roleTypeRepo, checkCapabilities)
 
       modules = Modules[F](
         tokensBuilder,
         authServiseAlg,
         userServiceAlg,
+        projectServiceAlg,
+        partnerServiceAlg,
+        skillsServiceAlg,
+        checkpointServiceAlg,
+        tagServiceAlg,
+        projectRoleTypeServiceAlg,
         securityCookiesProvider,
         oauthSessionRepo,
         userRepo,

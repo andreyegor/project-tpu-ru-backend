@@ -2,7 +2,7 @@ package ru.tpu.project.core.domain.user.roles.roop
 
 import io.circe.Decoder
 import io.circe.Encoder
-import io.circe.generic.semiauto._
+import io.circe.generic.semiauto.*
 
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role

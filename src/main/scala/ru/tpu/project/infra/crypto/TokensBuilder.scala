@@ -3,13 +3,13 @@ package ru.tpu.project.infra.crypto
 import cats.data.OptionT
 import cats.effect.Clock
 import cats.effect.Sync
-import cats.syntax.all._
+import cats.syntax.all.*
 import pdi.jwt.Jwt
 import pdi.jwt.JwtAlgorithm
 import pdi.jwt.JwtClaim
 
 import java.security.SecureRandom
-import java.time.{Clock => JavaClock}
+import java.time.Clock as JavaClock
 import java.util.Base64
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder

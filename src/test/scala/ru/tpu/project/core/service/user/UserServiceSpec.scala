@@ -26,6 +26,7 @@ import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+import ru.tpu.project.core.service.common.CheckCapabilities
 
 class UserServiceSpec extends CatsEffectSuite:
 
@@ -59,6 +60,11 @@ class UserServiceSpec extends CatsEffectSuite:
     capabilities = Set(UserCapability.CanManageRoles)
   )
 
+  private val adminWithoutRights: User = mockUser.copy(
+    userId = mockAdminId,
+    capabilities = Set.empty
+  )
+
   private def repoOk[A](value: A): EitherT[IO, RepositoryError, A] =
     EitherT.pure[IO, RepositoryError](value)
 
@@ -83,7 +89,7 @@ class UserServiceSpec extends CatsEffectSuite:
       var deleteRoleResult: EitherT[IO, RepositoryError, Int] = repoOk(1)
       var deleteRoleByObjectResult: EitherT[IO, RepositoryError, Int] = repoOk(0)
       var updateExcludedCapabilitiesResult: EitherT[IO, RepositoryError, Int] = repoOk(1)
-      var findCapabilitiesResult: EitherT[IO, RepositoryError, Set[UserCapability]] = repoOk(Set(UserCapability.CanUpdateProfileDescription))
+      var findCapabilitiesResult: EitherT[IO, RepositoryError, Set[UserCapability]] = repoOk(Set(UserCapability.CanUpdateProfileDescription, UserCapability.CanManageRoles))
 
       override def find(userId: UserId): EitherT[IO, RepositoryError, Option[User]] =
         findByIdResult(userId)
@@ -111,7 +117,8 @@ class UserServiceSpec extends CatsEffectSuite:
         findCapabilitiesResult
 
     val userRepo = new FakeUserRepo
-    val service: UserService[IO] = UserService.impl[IO](userRepo)
+    val checkCapabilities: CheckCapabilities[IO] = CheckCapabilities.impl[IO](userRepo)
+    val service: UserService[IO] = UserService.impl[IO](userRepo, checkCapabilities)
 
   test("getUserProfile should return full data for Student"):
     val env = new Env
@@ -209,7 +216,7 @@ class UserServiceSpec extends CatsEffectSuite:
       assert(result.left.exists(_.isInstanceOf[RepositoryError.NotFound]))
     }
 
-  test("updateProfileMeta should fail with MISSING_CAPABILITY if user lacks capability"):
+  test("updateProfileMeta should fail with INSUFFICIENT_PERMISSIONS if user lacks capability"):
     val env = new Env
     val updateReq = UpdateProfileMetaRequest(bio = Some(SafeString.unsafe[0, 512]("Hack")))
 
@@ -217,7 +224,7 @@ class UserServiceSpec extends CatsEffectSuite:
     env.userRepo.findCapabilitiesResult = repoOk(Set.empty)
 
     env.service.updateProfileMeta(mockUserId, updateReq).value.map { result =>
-      assertInvalidCode(result, "MISSING_CAPABILITY")
+      assertInvalidCode(result, "INSUFFICIENT_PERMISSIONS")
     }
 
   test("assignRole should successfully assign role if admin has CanManageRoles"):
@@ -236,8 +243,8 @@ class UserServiceSpec extends CatsEffectSuite:
 
   test("assignRole should fail with INSUFFICIENT_PERMISSIONS if admin lacks CanManageRoles"):
     val env = new Env
-    val adminWithoutRights = mockAdminUser.copy(capabilities = Set.empty)
 
+    env.userRepo.findCapabilitiesResult = repoOk(Set(UserCapability.CanUpdateProfileDescription))
     env.userRepo.findByIdResult = { userId =>
       userId match
         case `mockAdminId` => repoOk(Some(adminWithoutRights))
