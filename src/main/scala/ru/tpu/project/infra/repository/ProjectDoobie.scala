@@ -6,7 +6,6 @@ import cats.data.{EitherT, NonEmptyList}
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
-import doobie.implicits.javatimedrivernative.*
 
 import java.time.Instant
 import java.time.LocalDate
