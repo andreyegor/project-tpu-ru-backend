@@ -18,14 +18,16 @@ import ru.tpu.project.http.routes.partner.PartnerRoutes
 import ru.tpu.project.http.routes.project.ProjectRoutes
 import ru.tpu.project.http.routes.skills.SkillsRoutes
 import ru.tpu.project.http.routes.user.UserRoutes
+import ru.tpu.project.http.routes.tag.TagRoutes
+import ru.tpu.project.http.routes.projectRoleType.ProjectRoleTypeRoutes
 
 object GenerateOpenApi extends IOApp.Simple:
   private val accessCookieInput =
     cookie[Option[SessionAccessToken]]("accessToken")
 
   def run: IO[Unit] =
-    val publicEndpoints = AuthRoutes.publicEndpoints ++ UserRoutes.publicEndpoints ++ PartnerRoutes.publicEndpoints ++ ProjectRoutes.publicEndpoints ++ SkillsRoutes.publicEndpoints
-    val authedEndpoints = AuthRoutes.authedEndpoints ++ UserRoutes.authedEndpoints ++ PartnerRoutes.authedEndpoints ++ ProjectRoutes.authedEndpoints ++ SkillsRoutes.authedEndpoints
+    val publicEndpoints = AuthRoutes.publicEndpoints ++ UserRoutes.publicEndpoints ++ PartnerRoutes.publicEndpoints ++ ProjectRoutes.publicEndpoints ++ SkillsRoutes.publicEndpoints ++ TagRoutes.publicEndpoints ++ ProjectRoleTypeRoutes.publicEndpoints
+    val authedEndpoints = AuthRoutes.authedEndpoints ++ UserRoutes.authedEndpoints ++ PartnerRoutes.authedEndpoints ++ ProjectRoutes.authedEndpoints ++ SkillsRoutes.authedEndpoints ++ TagRoutes.authedEndpoints ++ ProjectRoleTypeRoutes.authedEndpoints
     val allEndpoints = publicEndpoints ++ authedEndpoints.map(_.in(accessCookieInput))
     val openApi = OpenApiHeader.ServerUrls.foldLeft(
       OpenAPIDocsInterpreter()

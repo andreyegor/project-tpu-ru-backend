@@ -185,10 +185,10 @@ object ProjectDoobie:
                 checkpoints = ProjectCheckpoints(ProjectCheckpointId.unsafe(checkId), SafeString.trust(checkpointName), checkpointsList)
 
                 roleRows <- sql"""
-                            SELECT role_id, places_count, min_places_count, role_type_id, project_role_types_catalog.name, meta_description
-                            FROM project_roles
-                            LEFT JOIN project_role_types_catalog ON project_roles.role_type_id = project_role_types_catalog.role_type_id
-                            WHERE project_id = ${id.value}
+                            SELECT pr.role_id, pr.places_count, pr.min_places_count, pr.role_type_id, c.name, pr.meta_description
+                            FROM project_roles pr
+                            LEFT JOIN project_role_types_catalog c ON pr.role_type_id = c.role_type_id
+                            WHERE pr.project_id = ${id.value}
                           """.query[(String, Int, Int, String, String, String)].to[List]
 
                 placesRows <- sql"""
@@ -315,70 +315,6 @@ object ProjectDoobie:
 
         runDoobie(query)
 
-//      override def getRolesByProjectId(id: ProjectId): EitherT[F, RepositoryError, List[ProjectRole]] =
-//        val query: ConnectionIO[List[ProjectRole]] = for {
-//            roleRows <- sql"""
-//                SELECT
-//                  pr.role_id,
-//                  pr.places_count,
-//                  pr.min_places_count,
-//                  pr.meta_name,
-//                  pr.meta_description,
-//                  prp.user_id
-//                FROM project_roles pr
-//                LEFT JOIN project_role_places prp ON pr.role_id = prp.role_id
-//                WHERE pr.project_id = ${id.value}
-//              """.query[(String, Int, Int, String, String, Option[Int])].to[List]
-//
-//            skillsRows <- sql"""
-//                SELECT prs.role_id, s.skill_id, s.skill_name
-//                FROM project_role_skills prs
-//                JOIN project_roles pr ON prs.role_id = pr.role_id
-//                JOIN skills s ON prs.skill_id = s.skill_id
-//                WHERE pr.project_id = ${id.value}
-//              """.query[(String, String, String)].to[List]
-//
-//            skillsByRole = skillsRows.groupMap(_._1)(t => (t._2, t._3))
-//
-//            groupedRoles = roleRows.groupMap(
-//              row => (row._1, row._2, row._3, row._4, row._5)
-//            )(
-//              row => row._6
-//            )
-//
-//            projectRoles = groupedRoles.toList.map { case ((roleIdStr, placesCount, minPlaces, metaName, metaDesc), userIdsOpt) =>
-//
-//              val usersSet: Set[UserId] = userIdsOpt.flatten.map(UserId(_)).toSet
-//
-//              val skillData = skillsByRole.getOrElse(roleIdStr, List.empty)
-//              val skillsSet: Set[Skill] = skillData.map { case (skillId, skillName) =>
-//                Skill(
-//                  skillId = SkillId.unsafe(skillId),
-//                  skillName = SafeString.trust(skillName)
-//                )
-//              }.toSet
-//
-//              val meta = ProjectRoleMeta(
-//                name = SafeString.trust[4, 64](metaName),
-//                description = SafeString.trust[4, 512](metaDesc)
-//              )
-//
-//              ProjectRole.create(
-//                roleId = ProjectRoleId.unsafe(roleIdStr),
-//                placesCount = placesCount,
-//                minPlacesCount = minPlaces,
-//                places = usersSet,
-//                meta = meta,
-//                skills = skillsSet
-//              ).fold(
-//                err => throw new IllegalStateException(s"Corrupt data in DB for role $roleIdStr: ${err.msg}"),
-//                validRole => validRole
-//              )
-//            }
-//
-//          } yield projectRoles
-//
-//          runDoobie(query)
 
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] =
         val transaction: ConnectionIO[Unit] = for {
@@ -402,7 +338,7 @@ object ProjectDoobie:
               SET places_count = ${data.placesCount},
                   min_places_count = ${data.minPlacesCount},
                   role_type_id = ${data.roleTypeId.value},
-                  meta_description = ${data.metaDescription.value}
+                  meta_description = ${data.metaDescription}
               WHERE role_id = ${roleId.value}
             """.update.run
           }
@@ -418,7 +354,7 @@ object ProjectDoobie:
                 ${data.placesCount},
                 ${data.minPlacesCount},
                 ${data.roleTypeId.value},
-                ${data.metaDescription.value}
+                ${data.metaDescription}
               )
             """.update.run
           }

@@ -13,7 +13,7 @@ import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationEr
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.{ProjectCheckpoint, ProjectCheckpointId, ProjectCheckpoints}
-import ru.tpu.project.core.domain.project.role.{ProjectRole, ProjectRoleId, ProjectRoleMeta}
+import ru.tpu.project.core.domain.project.role.{ProjectRole, ProjectRoleId, ProjectRoleMeta, ProjectRoleType, ProjectRoleTypeId}
 import ru.tpu.project.core.domain.project.tag.{ProjectTag, ProjectTagId}
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.skill.{Skill, SkillId}
@@ -46,7 +46,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     meta = reqMeta,
     prdMeta = reqPrdMeta,
     checkpoints = ProjectCheckpointId.unsafe("1234567890123456"),
-    roles = Set(CreateProjectRolePayload(1, 1, ProjectRoleMeta(SafeString.unsafe[4, 64]("Менеджер"), SafeString.unsafe[4, 512]("Управляет проектом")), Set.empty)),
+    roles = Set(CreateProjectRolePayload(roleTypeId = ProjectRoleTypeId.random, placesCount = 1, minPlacesCount = 1, meta = ProjectRoleMeta(SafeString.unsafe[4, 512]("Управляет проектом")), skills = Set.empty)),
     tagIds = Set(ProjectTagId.random)
   )
 
@@ -66,8 +66,24 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     status = ProjectStatus.Pending,
     checkpoints = ProjectCheckpoints(ProjectCheckpointId.random, name = SafeString.trust("chk_1"), checkpoints = List(ProjectCheckpoint(SafeString.trust("ЗАГОЛОВОК ЧЕКПОИНТА"), now))),
     roles = Set(
-      ProjectRole.create(oldRoleId, 5, 1, Set.empty, Set(javaSkill, dbSkill), ProjectRoleMeta(SafeString.unsafe[4, 64]("Старая"), SafeString.unsafe[4, 512]("........."))).toOption.get,
-      ProjectRole.create(keptRoleId, 3, 1, Set.empty, Set(scalaSkill, dbSkill), ProjectRoleMeta(SafeString.unsafe[4, 64]("Останется"), SafeString.unsafe[4, 512]("........"))).toOption.get
+      ProjectRole.create(
+        oldRoleId,
+        ProjectRoleType(ProjectRoleTypeId.random, SafeString.trust("role")),
+        5,
+        1,
+        Set.empty,
+        Set(javaSkill, dbSkill),
+        ProjectRoleMeta(SafeString.unsafe[4, 512]("........."))
+      ).toOption.get,
+      ProjectRole.create(
+        keptRoleId,
+        ProjectRoleType(ProjectRoleTypeId.random, SafeString.trust("role")),
+        3,
+        1,
+        Set.empty,
+        Set(scalaSkill, dbSkill),
+        ProjectRoleMeta(SafeString.unsafe[4, 512]("........"))
+      ).toOption.get
     ),
     tags = Set(oldTag, keptTag),
     meta = reqMeta,
@@ -95,8 +111,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
       override def delete(id: ProjectId): EitherT[IO, RepositoryError, Unit] = ???
 
-      override def getRolesByProjectId(id: ProjectId): EitherT[IO, RepositoryError, List[ProjectRole]] = ???
-
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[IO, RepositoryError, Unit] = ???
 
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
@@ -119,8 +133,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
       override def delete(id: ProjectId): EitherT[IO, RepositoryError, Unit] = ???
 
-      override def getRolesByProjectId(id: ProjectId): EitherT[IO, RepositoryError, List[ProjectRole]] = ???
-
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[IO, RepositoryError, Unit] = ???
 
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
@@ -140,7 +152,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       description = "New Desc",
       problem = "P", goal = "G", mvp = List.empty,
       roles = List(
-        RoleUpdateDto(roleId = Some(keptRoleId), placesCount = 10, minPlacesCount = 1, metaName = "Останется", metaDescription = "...")
+        RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1, metaDescription = "...")
       ),
       tagIds = Set(keptTag.tagId)
     )
@@ -158,8 +170,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def create(project: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] = ???
 
       override def delete(id: ProjectId): EitherT[IO, RepositoryError, Unit] = ???
-
-      override def getRolesByProjectId(id: ProjectId): EitherT[IO, RepositoryError, List[ProjectRole]] = ???
 
     val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities) // mockUserRepo должен выдавать права на апдейт
 

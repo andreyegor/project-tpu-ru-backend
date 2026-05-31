@@ -12,8 +12,8 @@ import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 trait ProjectRoleTypeService[F[_]]:
-  def createRoleType(adminId: UserId, payload: CreateProjectRoleTypeRequest): EitherT[F, AppError, ProjectRoleTypeId]
-  def findAll(adminId: UserId): EitherT[F, AppError, List[ProjectRoleType]]
+  def createRoleType(adminId: UserId, payload: CreateProjectRoleTypeRequest): EitherT[F, AppError, ProjectRoleType]
+  def findAll(): EitherT[F, AppError, List[ProjectRoleType]]
   def updateRoleType(adminId: UserId, req: UpdateProjectRoleTypeRequest): EitherT[F, AppError, Unit]
   def deleteRoleType(adminId: UserId, id: ProjectRoleTypeId): EitherT[F, AppError, Unit]
 
@@ -23,18 +23,16 @@ object ProjectRoleTypeService:
                         checkCaps: CheckCapabilities[F]
                       ): ProjectRoleTypeService[F] = new ProjectRoleTypeService[F]:
 
-    override def createRoleType(adminId: UserId, payload: CreateProjectRoleTypeRequest): EitherT[F, AppError, ProjectRoleTypeId] =
+    override def createRoleType(adminId: UserId, payload: CreateProjectRoleTypeRequest): EitherT[F, AppError, ProjectRoleType] =
       for {
         _ <- checkCaps.subsetOrError(adminId, Set(UserCapability.CanManageProjectRoleTypes))
         newId = ProjectRoleTypeId.random
         newRoleType = ProjectRoleType(newId, SafeString.trust(payload.name))
-        _ <- roleTypeRepo.create(newRoleType).leftWiden[AppError]
-      } yield newId
+        created <- roleTypeRepo.create(newRoleType).leftWiden[AppError]
+      } yield created
 
-    override def findAll(adminId: UserId): EitherT[F, AppError, List[ProjectRoleType]] =
-      for {
-        list <- roleTypeRepo.findAll().leftWiden[AppError]
-      } yield list
+    override def findAll(): EitherT[F, AppError, List[ProjectRoleType]] =
+      roleTypeRepo.findAll().leftWiden[AppError]
 
     override def updateRoleType(adminId: UserId, req: UpdateProjectRoleTypeRequest): EitherT[F, AppError, Unit] =
       for {

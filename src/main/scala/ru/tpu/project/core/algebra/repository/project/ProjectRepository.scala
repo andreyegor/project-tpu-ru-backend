@@ -2,7 +2,7 @@ package ru.tpu.project.core.algebra.repository.project
 
 import cats.data.{EitherT, NonEmptyList}
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.project.role.{ProjectRole, ProjectRoleId}
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.project.{Project, ProjectId}
 
