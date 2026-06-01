@@ -154,7 +154,7 @@ object UserRoutes:
               .map(_.leftMap(_.toTapir))
 
       }
-    
+
     val searchUserPublicServer = searchUserPublicEndpoint.serverLogic: (offset: Int, limit: Int, query: String) =>
       userService
         .findUsersCards(query, offset, limit)
