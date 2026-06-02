@@ -199,7 +199,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   test("updateProjectStatus should succeed when user is admin, project is Pending and target status is Approved"):
     val adminId = UserId(99)
     val mockCaps = new CheckCapabilities[IO]:
-      def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanApproveProjects) else Set.empty)
+      def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
       def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
       def subsetOrError(u: UserId, caps: Set[UserCapability]) =
         isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
@@ -228,7 +228,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   test("updateProjectStatus should fail if project is not Pending"):
     val adminId = UserId(99)
     val mockCaps = new CheckCapabilities[IO]:
-      def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanApproveProjects) else Set.empty)
+      def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
       def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
       def subsetOrError(u: UserId, caps: Set[UserCapability]) =
         isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))

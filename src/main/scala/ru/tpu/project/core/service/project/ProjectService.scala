@@ -123,13 +123,11 @@ object ProjectService:
         status: String
       ): EitherT[F, AppError, Unit] =
         for {
-          _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanApproveProjects))
+          _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanUpdateProjectStatus))
 
           targetStatus <- EitherT.fromOption[F](
-            status.toLowerCase match {
-              case "approved" => Some(ProjectStatus.Active)
-              case "rejected" => Some(ProjectStatus.Archived)
-              case _ => None
+            ProjectStatus.fromString(status).filter { s =>
+              s == ProjectStatus.Active || s == ProjectStatus.Rejected
             },
             ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are Approved, Rejected"): AppError
           )
