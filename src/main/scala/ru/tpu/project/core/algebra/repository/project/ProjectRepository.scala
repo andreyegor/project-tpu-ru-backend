@@ -4,8 +4,7 @@ import cats.data.EitherT
 import cats.data.NonEmptyList
 
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.project.Project
-import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.{Project, ProjectId, ProjectStatus}
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 
@@ -23,3 +22,9 @@ trait ProjectRepository[F[_]]:
   ): EitherT[F, RepositoryError, Unit]
 
   def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[F, RepositoryError, Set[ProjectRoleId]]
+
+  def updateStatus(
+    id: ProjectId,
+    status: ProjectStatus,
+    approvedAt: Option[java.time.Instant]
+  ): EitherT[F, RepositoryError, Unit]

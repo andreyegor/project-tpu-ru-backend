@@ -48,11 +48,17 @@ object ProjectRoutes:
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Проект успешно удален"))
     .errorOut(createProjectErrorOutput)
 
+  // POST /api/project/{projectId}/status/{status}
+  private val updateProjectStatusEndpoint = endpoint.post
+    .in("project" / path[String]("projectId") / "status" / path[String]("status"))
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Статус проекта успешно изменен"))
+    .errorOut(createProjectErrorOutput)
+
   def publicEndpoints: List[AnyEndpoint] =
     List(getProjectEndpoint).map(_.tag("project"))
 
   def authedEndpoints: List[AnyEndpoint] =
-    List(createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint).map(_.tag("project"))
+    List(createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint, updateProjectStatusEndpoint).map(_.tag("project"))
 
   def routes[F[_]: Async](
     projectService: ProjectService[F],
@@ -98,9 +104,21 @@ object ProjectRoutes:
           .map(_.leftMap(_.toTapir))
       }
 
+    val updateProjectStatusServer = updateProjectStatusEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (adminId: UserId) => (projectIdStr, statusStr) =>
+        val projectId = ProjectId.unsafe(projectIdStr)
+        projectService
+          .updateProjectStatus(adminId, projectId, statusStr)
+          .value
+          .map(_.leftMap(_.toTapir))
+      }
+
     serverInterpreter[F].toRoutes(List(
       getProjectsServer,
       postProjectServer,
       updateProjectServer,
-      deleteProjectServer
+      deleteProjectServer,
+      updateProjectStatusServer
     ))
