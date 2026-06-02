@@ -11,12 +11,14 @@ import org.http4s.ember.client.EmberClientBuilder
 import org.http4s.ember.server.EmberServerBuilder
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
+import ru.tpu.project.*
+import ru.tpu.project.core.job.SyncProjectSearchJob
+import ru.tpu.project.core.job.UpdateUserDataJob
+import ru.tpu.project.infra.client.meilisearch.MeilisearchConfig
+import ru.tpu.project.infra.client.tpu.TPUAPIConfig
+
 import scala.annotation.unused
 import scala.concurrent.duration.*
-
-import ru.tpu.project.*
-import ru.tpu.project.core.job.UpdateUserDataJob
-import ru.tpu.project.infra.client.tpu.TPUAPIConfig
 
 object ShowcasebackendServer:
   def run[F[_]: Async: Network]: F[Nothing] = {
@@ -43,6 +45,22 @@ object ShowcasebackendServer:
                 modules.tokenEncryptor
               ).recoverWith { case e =>
                 Logger[F].error(e)("Error running UpdateUserDataJob")
+              }
+            }
+            .compile
+            .drain
+        )
+      )(_ => Async[F].unit)
+      _ <- Resource.make(
+        Async[F].start(
+          Stream
+            .awakeEvery[F](1.hour)
+            .evalMap { _ =>
+              SyncProjectSearchJob.run(
+                modules.projectRepo,
+                modules.projectSearchClient
+              ).recoverWith { case e =>
+                Logger[F].error(e)("Error running SyncProjectSearchJob")
               }
             }
             .compile
@@ -107,8 +125,11 @@ object ShowcasebackendServer:
         oAuthClientID,
         oAuthClientSecret
       )
+      meiliHost <- envOrFail("MEILISEARCH_HOST").map(Uri.unsafeFromString(_))
+      meiliKey <- envOrFail("MEILISEARCH_API_KEY")
+      meiliConfig = MeilisearchConfig(meiliHost, meiliKey)
     } yield
       (
         Repository.Secrets(jdbc),
-        ModulesBuilder.Secrets(tokensKey, tokensEncryptionKey, apiConfig)
+        ModulesBuilder.Secrets(tokensKey, tokensEncryptionKey, apiConfig, meiliConfig)
       )

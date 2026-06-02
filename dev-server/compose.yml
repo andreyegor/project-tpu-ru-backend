@@ -31,10 +31,22 @@ services:
     volumes:
       - dbgate-data:/root/.dbgate
 
+  meilisearch:
+    image: getmeili/meilisearch:v1.15
+    restart: always
+    expose:
+      - 7700
+    volumes:
+      - meili-data:/meili_data
+    environment:
+      - MEILI_MASTER_KEY=${MEILISEARCH_API_KEY}
+      - MEILI_ENV=production
+
   backend:
     image: andreevegortpu/showcase-backend:dev
     depends_on:
       - postgres
+      - meilisearch
     restart: always
     ports:
       - 8083:8080
@@ -52,3 +64,4 @@ services:
 volumes:
   pg-data:
   dbgate-data:
+  meili-data:

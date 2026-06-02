@@ -14,9 +14,12 @@ trait ProjectRepository[F[_]]:
 
   def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]]
 
+  def findMany(ids: List[ProjectId]): EitherT[F, RepositoryError, List[Project]]
+
+  def findAllIds(): EitherT[F, RepositoryError, List[ProjectId]]
+
   def delete(id: ProjectId): EitherT[F, RepositoryError, Unit]
 
-  // def getRolesByProjectId(id: ProjectId): EitherT[F, RepositoryError, List[ProjectRole]]
   def updateProjectAggregated(
     projectId: ProjectId,
     updateDto: DtoProjectUpdate

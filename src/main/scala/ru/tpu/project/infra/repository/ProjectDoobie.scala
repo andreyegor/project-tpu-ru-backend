@@ -139,182 +139,176 @@ object ProjectDoobie:
 
         runDoobie(transaction).map(_ => ())
 
-      override def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]] =
-        val query: ConnectionIO[Option[Project]] = for {
-          baseOpt <- sql"""
-                      SELECT p.owner_id, p.real_partner_id, p.user_partner_id,
-                             (SELECT type_name FROM project_types_catalog WHERE type_id = p.type_id),
-                             (SELECT status_name FROM project_statuses_catalog WHERE status_id = p.status_id),
-                             p.checkpoint_id, p.created_at, p.edited_at, p.approved_at
-                      FROM projects p
-                      WHERE p.project_id = ${id.value}
-                    """.query[(
-            Int,
-            Option[String],
-            Option[Int],
-            String,
-            String,
-            String,
-            Instant,
-            Option[Instant],
-            Option[Instant]
-          )].option
+      override inline def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]] =
+        findMany(List(id)).map(_.headOption)
 
-          project <- baseOpt match
-            case None =>
-              Option.empty[Project].pure[ConnectionIO]
+      override def findMany(ids: List[ProjectId]): EitherT[F, RepositoryError, List[Project]] =
+        if ids.isEmpty then EitherT.pure(List.empty)
+        else
+          val idStrs = NonEmptyList.fromListUnsafe(ids.map(_.value))
+          val query: ConnectionIO[List[Project]] = for {
 
-            case Some((oId, realPartId, userPartId, typeName, statusName, checkId, createdAt, editedAt, approvedAt)) =>
+            baseRows <- (fr"""
+              SELECT p.project_id, p.owner_id, p.real_partner_id, p.user_partner_id,
+                     (SELECT type_name FROM project_types_catalog WHERE type_id = p.type_id),
+                     (SELECT status_name FROM project_statuses_catalog WHERE status_id = p.status_id),
+                     p.checkpoint_id, p.created_at, p.edited_at, p.approved_at
+              FROM projects p WHERE""" ++ Fragments.in(fr"p.project_id", idStrs))
+              .query[(String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant])]
+              .to[List]
 
-              val partnerEither: Either[Throwable, ProjectPartnerId] =
-                (realPartId, userPartId) match
-                  case (Some(rId), _) => Right(ProjectPartnerId(NanoId.unsafe(rId), None))
-                  case _ => Left(new IllegalStateException(s"Project ${id.value} has no partner!"))
+            partnersEither = baseRows.traverse { case (pId, _, realPartId, _, _, _, _, _, _, _) =>
+              realPartId match
+                case Some(rId) => Right(pId -> ProjectPartnerId(NanoId.unsafe(rId), None))
+                case None      => Left(new IllegalStateException(s"Project $pId has no partner!"))
+            }
+            partners <- partnersEither.liftTo[ConnectionIO]
+            partnerByProject = partners.toMap
 
-              for {
-                partner <- partnerEither.liftTo[ConnectionIO]
+            checkpointIdNel = NonEmptyList.fromList(baseRows.map(_._7).distinct)
 
-                checkpointName <- sql"""
-                            SELECT name FROM checkpoints WHERE checkpoints_id = $checkId
-                          """.query[String].unique
+            checkpointNameById <- checkpointIdNel match
+              case None => FC.pure(Map.empty[String, String])
+              case Some(cIds) =>
+                (fr"SELECT checkpoints_id, name FROM checkpoints WHERE" ++
+                  Fragments.in(fr"checkpoints_id", cIds))
+                  .query[(String, String)].to[List].map(_.toMap)
 
-                checkpointRows <- sql"""
-                            SELECT title, deadline
-                            FROM checkpoint_items
-                            WHERE checkpoints_id = $checkId
-                            ORDER BY deadline ASC
-                          """.query[(String, LocalDate)].to[List]
+            checkpointItemsById <- checkpointIdNel match
+              case None => FC.pure(Map.empty[String, List[ProjectCheckpoint]])
+              case Some(cIds) =>
+                (fr"SELECT checkpoints_id, title, deadline FROM checkpoint_items WHERE" ++
+                  Fragments.in(fr"checkpoints_id", cIds) ++ fr"ORDER BY deadline ASC")
+                  .query[(String, String, LocalDate)].to[List]
+                  .map(_.groupMap(_._1)(t => ProjectCheckpoint(SafeString.trust(t._2), t._3)))
 
-                checkpointsList = checkpointRows.map { case (title, deadline) =>
-                  ProjectCheckpoint(SafeString.trust(title), deadline)
-                }
+            roleRows <- (fr"""
+              SELECT pr.role_id, pr.project_id, pr.places_count, pr.min_places_count,
+                     pr.role_type_id, c.name, pr.meta_description
+              FROM project_roles pr
+              LEFT JOIN project_role_types_catalog c ON pr.role_type_id = c.role_type_id
+              WHERE""" ++ Fragments.in(fr"pr.project_id", idStrs))
+              .query[(String, String, Int, Int, String, String, String)].to[List]
 
-                checkpoints = ProjectCheckpoints(ProjectCheckpointId.unsafe(checkId), SafeString.trust(checkpointName), checkpointsList)
+            placesRows <- (fr"""
+              SELECT p.role_id, p.user_id FROM project_role_places p
+              JOIN project_roles r ON p.role_id = r.role_id
+              WHERE""" ++ Fragments.in(fr"r.project_id", idStrs))
+              .query[(String, Int)].to[List]
+            placesByRole = placesRows.groupMap(_._1)(_._2)
 
-                roleRows <- sql"""
-                            SELECT pr.role_id, pr.places_count, pr.min_places_count, pr.role_type_id, c.name, pr.meta_description
-                            FROM project_roles pr
-                            LEFT JOIN project_role_types_catalog c ON pr.role_type_id = c.role_type_id
-                            WHERE pr.project_id = ${id.value}
-                          """.query[(String, Int, Int, String, String, String)].to[List]
+            skillsRows <- (fr"""
+              SELECT prs.role_id, s.skill_id, s.skill_name
+              FROM project_role_skills prs
+              JOIN project_roles pr ON prs.role_id = pr.role_id
+              JOIN skills s ON prs.skill_id = s.skill_id
+              WHERE""" ++ Fragments.in(fr"pr.project_id", idStrs))
+              .query[(String, String, String)].to[List]
+            skillsByRole = skillsRows.groupMap(_._1)(t => (t._2, t._3))
 
-                placesRows <- sql"""
-                            SELECT p.role_id, p.user_id
-                            FROM project_role_places p
-                            JOIN project_roles r ON p.role_id = r.role_id
-                            WHERE r.project_id = ${id.value}
-                          """.query[(String, Int)].to[List]
+            rolesEither = roleRows.traverse { case (rId, pId, pCount, mpCount, rtId, rtName, mDesc) =>
+              ProjectRole.create(
+                ProjectRoleId.unsafe(rId),
+                ProjectRoleType(ProjectRoleTypeId.unsafe(rtId), SafeString.trust(rtName)),
+                pCount, mpCount,
+                placesByRole.getOrElse(rId, List.empty).map(UserId.apply).toSet,
+                skillsByRole.getOrElse(rId, List.empty)
+                  .map { case (sid, sn) => Skill(SkillId.unsafe(sid), SafeString.trust(sn)) }.toSet,
+                ProjectRoleMeta(SafeString.trust(mDesc))
+              ).map(pId -> _)
+            }
+            roles <- rolesEither.leftMap(e => new IllegalStateException(s"Invalid role in DB: $e")).liftTo[ConnectionIO]
+            rolesByProject = roles.groupMap(_._1)(_._2)
 
-                skillsRows <- sql"""
-                            SELECT prs.role_id, s.skill_id, s.skill_name
-                            FROM project_role_skills prs
-                            JOIN project_roles pr ON prs.role_id = pr.role_id
-                            JOIN skills s ON prs.skill_id = s.skill_id
-                            WHERE pr.project_id = ${id.value}
-                          """.query[(String, String, String)].to[List]
+            tagsRows <- (fr"""
+              SELECT pt.project_id, pt.tag_id, t.tag_name
+              FROM project_tags pt
+              JOIN tags t ON pt.tag_id = t.tag_id
+              WHERE""" ++ Fragments.in(fr"pt.project_id", idStrs))
+              .query[(String, String, String)].to[List]
+            tagsByProject = tagsRows.groupMap(_._1)(t => ProjectTag(ProjectTagId.unsafe(t._2), SafeString.trust(t._3)))
 
-                placesByRole: Map[String, List[Int]] = placesRows.groupMap(_._1)(_._2)
+            byType = baseRows.groupBy(_._5)
 
-                skillsByRole: Map[String, List[(String, String)]] = skillsRows.groupMap(_._1)(t => (t._2, t._3))
+            studyDetailById <- NonEmptyList.fromList(byType.getOrElse("Study", Nil).map(_._1)) match
+              case None => FC.pure(Map.empty[String, (String, String, String, String, List[String])])
+              case Some(sIds) =>
+                (fr"SELECT project_id, title, description, problem, goal, mvp FROM study_project_details WHERE" ++
+                  Fragments.in(fr"project_id", sIds))
+                  .query[(String, String, String, String, String, List[String])].to[List]
+                  .map(_.map(r => r._1 -> (r._2, r._3, r._4, r._5, r._6)).toMap)
 
-                tagsRows <- sql"""
-                            SELECT pt.tag_id, t.tag_name
-                            FROM project_tags pt
-                            JOIN tags t ON pt.tag_id = t.tag_id
-                            WHERE pt.project_id = ${id.value}
-                          """.query[(String, String)].to[List]
+            caseDetailById <- NonEmptyList.fromList(byType.getOrElse("Case", Nil).map(_._1)) match
+              case None => FC.pure(Map.empty[String, (String, String, String, String, String, List[String], List[String])])
+              case Some(cIds) =>
+                (fr"SELECT project_id, title, description, problem, context, audience, requirements, mvp FROM case_project_details WHERE" ++
+                  Fragments.in(fr"project_id", cIds))
+                  .query[(String, String, String, String, String, String, List[String], List[String])].to[List]
+                  .map(_.map(r => r._1 -> (r._2, r._3, r._4, r._5, r._6, r._7, r._8)).toMap)
 
-                tagsSet = tagsRows.map { case (tId, tName) =>
-                  ProjectTag(ProjectTagId.unsafe(tId), SafeString.trust(tName))
-                }.toSet
+            realDetailById <- NonEmptyList.fromList(byType.getOrElse("Real", Nil).map(_._1)) match
+              case None => FC.pure(Map.empty[String, (String, String, String, String, String, String, List[String], List[String])])
+              case Some(rIds) =>
+                (fr"SELECT project_id, title, description, product_vision, project_goal, business_goal, audience, requirements, metrics FROM real_project_details WHERE" ++
+                  Fragments.in(fr"project_id", rIds))
+                  .query[(String, String, String, String, String, String, String, List[String], List[String])].to[List]
+                  .map(_.map(r => r._1 -> (r._2, r._3, r._4, r._5, r._6, r._7, r._8, r._9)).toMap)
 
-                rolesEither = roleRows.traverse { case (rId, pCount, mpCount, rtId, rtName, mDesc) =>
-                  val userIds = placesByRole.getOrElse(rId, List.empty)
-                  val skillData = skillsByRole.getOrElse(rId, List.empty)
-                  val skills = skillData.map { case (skillId, skillName) =>
-                    Skill(
-                      skillId = SkillId.unsafe(skillId),
-                      skillName = SafeString.trust(skillName)
-                    )
-                  }.toSet
+            projectsEither = baseRows.traverse:
+              case (pId, oId, _, _, typeName, statusName, checkId, createdAt, editedAt, approvedAt) =>
+                val id         = ProjectId.unsafe(pId)
+                val partner    = partnerByProject(pId)
+                val status     = ProjectStatus.valueOf(statusName)
+                val checkName  = checkpointNameById.getOrElse(checkId, "")
+                val checkItems = checkpointItemsById.getOrElse(checkId, List.empty)
+                val checkpoints = ProjectCheckpoints(ProjectCheckpointId.unsafe(checkId), SafeString.trust(checkName), checkItems)
+                val roles      = rolesByProject.getOrElse(pId, List.empty).toSet
+                val tags       = tagsByProject.getOrElse(pId, List.empty).toSet
+                val owner      = UserId(oId)
 
-                  ProjectRole.create(
-                    ProjectRoleId.unsafe(rId),
-                    ProjectRoleType.apply(ProjectRoleTypeId.unsafe(rtId), SafeString.trust(rtName)),
-                    pCount, mpCount,
-                    userIds.map(UserId.apply).toSet,
-                    skills,
-                    ProjectRoleMeta(SafeString.trust(mDesc))
-                  )
-                }
-
-                roles <- rolesEither.leftMap(err => new IllegalStateException(s"Invalid role in DB: $err")).liftTo[ConnectionIO]
-
-                proj <- typeName match
+                typeName match
                   case "Study" =>
-                    sql"""
-                                SELECT title, description, problem, goal, mvp
-                                FROM study_project_details
-                                WHERE project_id = ${id.value}
-                              """.query[(String, String, String, String, List[String])]
-                      .unique
-                      .map { case (title, desc, prob, goal, mvpArr) =>
-                        val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
-                        val prdMeta = StudyPrdMeta(
-                          SafeString.trust(prob), SafeString.trust(goal),
-                          LimitedList.trust(mvpArr.map(SafeString.trust))
-                        )
-                        Some(StudyProject(id, UserId(oId), partner,
-                          ProjectStatus.valueOf(statusName), checkpoints,
-                          roles.toSet, tagsSet, meta, prdMeta, createdAt, editedAt, approvedAt))
+                    studyDetailById.get(pId)
+                      .toRight(new IllegalStateException(s"Missing study details for $pId"))
+                      .map { case (title, desc, prob, goal, mvp) =>
+                        StudyProject(id, owner, partner, status, checkpoints, roles, tags,
+                          ProjectMeta(SafeString.trust(title), SafeString.trust(desc)),
+                          StudyPrdMeta(SafeString.trust(prob), SafeString.trust(goal),
+                            LimitedList.trust(mvp.map(SafeString.trust))),
+                          createdAt, editedAt, approvedAt)
                       }
-
                   case "Case" =>
-                    sql"""
-                                SELECT title, description, problem, context, audience, requirements, mvp
-                                FROM case_project_details
-                                WHERE project_id = ${id.value}
-                              """.query[(String, String, String, String, String, List[String], List[String])]
-                      .unique
-                      .map { case (title, desc, prob, ctx, aud, reqs, mvpArr) =>
-                        val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
-                        val prdMeta = CasePrdMeta(
-                          SafeString.trust(prob), SafeString.trust(ctx), SafeString.trust(aud),
-                          LimitedList.trust(reqs.map(SafeString.trust)),
-                          LimitedList.trust(mvpArr.map(SafeString.trust))
-                        )
-                        Some(CaseProject(id, UserId(oId), partner,
-                          ProjectStatus.valueOf(statusName), checkpoints,
-                          roles.toSet, tagsSet, meta, prdMeta, createdAt, editedAt, approvedAt))
+                    caseDetailById.get(pId)
+                      .toRight(new IllegalStateException(s"Missing case details for $pId"))
+                      .map { case (title, desc, prob, ctx, aud, reqs, mvp) =>
+                        CaseProject(id, owner, partner, status, checkpoints, roles, tags,
+                          ProjectMeta(SafeString.trust(title), SafeString.trust(desc)),
+                          CasePrdMeta(SafeString.trust(prob), SafeString.trust(ctx), SafeString.trust(aud),
+                            LimitedList.trust(reqs.map(SafeString.trust)),
+                            LimitedList.trust(mvp.map(SafeString.trust))),
+                          createdAt, editedAt, approvedAt)
                       }
-
                   case "Real" =>
-                    sql"""
-                                SELECT title, description, product_vision, project_goal,
-                                       business_goal, audience, requirements, metrics
-                                FROM real_project_details
-                                WHERE project_id = ${id.value}
-                              """.query[(String, String, String, String, String, String, List[String], List[String])]
-                      .unique
-                      .map { case (title, desc, pv, pg, bg, aud, reqs, metricsArr) =>
-                        val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
-                        val prdMeta = RealPrdMeta(
-                          SafeString.trust(pv), SafeString.trust(pg), SafeString.trust(bg),
-                          LimitedList.trust(metricsArr.map(SafeString.trust)),
-                          SafeString.trust(aud),
-                          LimitedList.trust(reqs.map(SafeString.trust))
-                        )
-                        Some(RealProject(id, UserId(oId), partner,
-                          ProjectStatus.valueOf(statusName), checkpoints,
-                          roles.toSet, tagsSet, meta, prdMeta, createdAt, editedAt, approvedAt))
+                    realDetailById.get(pId)
+                      .toRight(new IllegalStateException(s"Missing real details for $pId"))
+                      .map { case (title, desc, pv, pg, bg, aud, reqs, metrics) =>
+                        RealProject(id, owner, partner, status, checkpoints, roles, tags,
+                          ProjectMeta(SafeString.trust(title), SafeString.trust(desc)),
+                          RealPrdMeta(SafeString.trust(pv), SafeString.trust(pg), SafeString.trust(bg),
+                            LimitedList.trust(metrics.map(SafeString.trust)),
+                            SafeString.trust(aud),
+                            LimitedList.trust(reqs.map(SafeString.trust))),
+                          createdAt, editedAt, approvedAt)
                       }
-
                   case unknown =>
-                    doobie.FC.raiseError(new IllegalStateException(s"Unknown project type in DB: $unknown"))
-              } yield proj
-        } yield project
+                    Left(new IllegalStateException(s"Unknown project type: $unknown"))
+            projects <- projectsEither.liftTo[ConnectionIO]
 
-        runDoobie(query)
+          } yield
+            val projectById = projects.map(p => p.id -> p).toMap
+            ids.flatMap(id => projectById.get(id))
+
+          runDoobie(query)
 
       override def delete(id: ProjectId): EitherT[F, RepositoryError, Unit] =
         val query: ConnectionIO[Unit] =
@@ -376,6 +370,14 @@ object ProjectDoobie:
         } yield ()
 
         runDoobie(transaction)
+
+      override def findAllIds(): EitherT[F, RepositoryError, List[ProjectId]] =
+        val ids = sql"SELECT project_id FROM projects"
+          .query[String]
+          .to[List]
+          .map(_.map(ProjectId.unsafe))
+        
+        runDoobie(ids)
 
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[F, RepositoryError, Set[ProjectRoleId]] =
         val idsAsStrings: NonEmptyList[String] = roleIds.map(_.value)

@@ -31,3 +31,12 @@ object AuthenticationMiddleware:
           .decodeAccessToken(token)
           .toRight(authorizationFailed)
       } yield userId).value.map(_.leftMap(appErrorToTapir))
+
+  def optionalSecurityLogic[F[_]: Concurrent](
+    tokensBuilder: TokensBuilder[F]
+  ): Option[SessionAccessToken] => F[Either[(StatusCode, ErrorPayload), Option[UserId]]] =
+    (accessTokenValue: Option[SessionAccessToken]) =>
+      val resolved: F[Option[UserId]] = accessTokenValue match
+        case None        => Option.empty[UserId].pure[F]
+        case Some(token) => tokensBuilder.decodeAccessToken(token).value
+      resolved.map(opt => Right[(StatusCode, ErrorPayload), Option[UserId]](opt))

@@ -6,12 +6,16 @@ import doobie.util.transactor.Transactor
 import fs2.io.net.Network
 import org.http4s.client.Client
 import org.http4s.ember.client.EmberClientBuilder
+import org.typelevel.log4cats.Logger
 import scala.annotation.unused
 
 import ru.tpu.project.*
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.core.*
 import ru.tpu.project.core.service.*
+import ru.tpu.project.infra.client.meilisearch.MeilisearchConfig
+import ru.tpu.project.infra.client.meilisearch.MeilisearchProjectClient
+import ru.tpu.project.infra.client.meilisearch.MeilisearchRawClient
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
 
 object ModulesBuilder:
@@ -19,10 +23,13 @@ object ModulesBuilder:
     secrets: Secrets,
     @unused httpClient: Client[F],
     repo: Transactor[F]
-  ): Resource[F, Modules[F]] =
+  )(using Logger[F]): Resource[F, Modules[F]] =
     for {
       client <- EmberClientBuilder.default[F].build
       xa = repo
+      meiliRaw = MeilisearchRawClient.impl[F](secrets.meilisearchConfig, client)
+      searchClient = MeilisearchProjectClient.impl[F](meiliRaw, "projects")
+      _ <- Resource.eval(searchClient.setupIndex)
 
       tokensBuilder = infra.crypto.TokensBuilder
         .impl[F](secrets.tokensBuilderKey)
@@ -58,7 +65,7 @@ object ModulesBuilder:
 
       userServiceAlg = service.user.UserService.impl(userRepo, checkCapabilities)
 
-      projectServiceAlg = service.project.ProjectService.impl(projectRepo, checkCapabilities)
+      projectServiceAlg = service.project.ProjectService.impl(projectRepo, checkCapabilities, searchClient)
       partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, checkCapabilities)
       skillsServiceAlg = service.skill.SkillsService.impl(skillsRepo, checkCapabilities)
       tagServiceAlg = service.tag.TagService.impl(tagRepo, checkCapabilities)
@@ -80,12 +87,15 @@ object ModulesBuilder:
         userRepo,
         sessionRepo,
         uniApiClient,
-        tokenEncryptor
+        tokenEncryptor,
+        searchClient,
+        projectRepo
       )
     } yield modules
 
   case class Secrets(
     tokensBuilderKey: String,
     tokensEncryptionKey: String,
-    apiConfig: TPUAPIConfig
+    apiConfig: TPUAPIConfig,
+    meilisearchConfig: MeilisearchConfig
   )

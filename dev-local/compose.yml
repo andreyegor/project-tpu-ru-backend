@@ -31,10 +31,22 @@ services:
     volumes:
       - dbgate-data:/root/.dbgate
 
+  meilisearch:
+    image: getmeili/meilisearch:v1.15
+    restart: always
+    expose:
+      - 7700
+    volumes:
+      - meili-data:/meili_data
+    environment:
+      - MEILI_MASTER_KEY=localdevkey
+      - MEILI_ENV=development
+
   backend:
     image: sbtscala/scala-sbt:eclipse-temurin-alpine-25.0.1_8_1.12.9_2.13.18
     depends_on:
       - postgres
+      - meilisearch
     restart: always
     working_dir: /app
     volumes:
@@ -56,3 +68,4 @@ services:
 volumes:
   pg-data:
   dbgate-data:
+  meili-data:

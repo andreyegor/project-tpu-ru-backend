@@ -3,29 +3,53 @@ package ru.tpu.project.http.routes.project
 import cats.effect.Async
 import cats.syntax.all.*
 import org.http4s.HttpRoutes
-import sttp.tapir.*
-import sttp.tapir.json.circe.jsonBody
-
+import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
+import ru.tpu.project.core.algebra.client.search.SearchSort
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.ProjectStatus
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
+import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.project.CreateProjectRequest
 import ru.tpu.project.core.service.project.ProjectResponse
+import ru.tpu.project.core.service.project.ProjectSearchResponse
 import ru.tpu.project.core.service.project.ProjectService
 import ru.tpu.project.core.service.project.UpdateProjectRequest
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.project.ProjectErrors.createProjectErrorOutput
 import ru.tpu.project.http.routes.project.ProjectErrors.getProjectErrorOutput
+import sttp.tapir.*
+import sttp.tapir.json.circe.jsonBody
 
 object ProjectRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
+
+  private val searchQuery: EndpointInput[ProjectSearchQuery] =
+    (query[String]("q").description("Текстовый запрос").default("")
+      .and(query[List[ProjectStatus]]("status").description("Фильтр по статусу (можно несколько). Для статусов кроме Active/Completed нужна capability CanSearchAnyProjects").default(Nil))
+      .and(query[List[ProjectTagId]]("tagId").description("Фильтр по ID тега (можно несколько)").default(Nil))
+      .and(query[List[ProjectRoleTypeId]]("roleTypeId").description("Фильтр по ID типа роли (можно несколько)").default(Nil))
+      .and(query[List[UserId]]("userId").description("Фильтр по ID участника роли (можно несколько)").default(Nil))
+      .and(query[List[UserId]]("managerId").description("Фильтр по ID менеджера проекта (можно несколько)").default(Nil))
+      .and(query[SearchSort]("sort").description("Сортировка: relevance | created_asc | created_desc").default(SearchSort.Relevance))
+      .and(query[Int]("offset").description("Смещение").default(0))
+      .and(query[Int]("limit").description("Лимит (макс. 100)").default(20)))
+      .mapTo[ProjectSearchQuery]
 
   // GET /api/projects/{projectId}
   private val getProjectEndpoint = endpoint.get
     .in("projects" / path[String]("projectId"))
     .out(jsonBody[ProjectResponse])
+    .errorOut(getProjectErrorOutput)
+
+  // GET /api/projects?q=...&status=...&tagId=...&roleTypeId=...&userId=...&managerId=...&sort=relevance&offset=0&limit=20
+  private val searchProjectsEndpoint = endpoint.get
+    .in("projects")
+    .in(searchQuery)
+    .out(jsonBody[ProjectSearchResponse])
     .errorOut(getProjectErrorOutput)
 
   // POST /api/projects
@@ -49,7 +73,7 @@ object ProjectRoutes:
     .errorOut(createProjectErrorOutput)
 
   def publicEndpoints: List[AnyEndpoint] =
-    List(getProjectEndpoint).map(_.tag("project"))
+    List(getProjectEndpoint, searchProjectsEndpoint).map(_.tag("project"))
 
   def authedEndpoints: List[AnyEndpoint] =
     List(createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint).map(_.tag("project"))
@@ -58,13 +82,26 @@ object ProjectRoutes:
     projectService: ProjectService[F],
     tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
-    val getProjectsServer = getProjectEndpoint.serverLogic { projectIdStr =>
+    val getProjectServer = getProjectEndpoint.serverLogic { projectIdStr =>
       val projectId = ProjectId.unsafe(projectIdStr)
       projectService
         .getProject(projectId)
         .value
         .map(_.leftMap(_.toTapir))
     }
+
+    val boundedQuery = (q: ProjectSearchQuery) =>
+      q.copy(offset = q.offset.max(0), limit = q.limit.min(100).max(1))
+
+    val searchProjectsServer = searchProjectsEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.optionalSecurityLogic(tokensBuilder))
+      .serverLogic { (callerId: Option[UserId]) => (query: ProjectSearchQuery) =>
+        projectService
+          .searchProjects(callerId, boundedQuery(query))
+          .value
+          .map(_.leftMap(_.toTapir))
+      }
 
     val postProjectServer = createProjectEndpoint
       .securityIn(accessCookieInput)
@@ -99,7 +136,8 @@ object ProjectRoutes:
       }
 
     serverInterpreter[F].toRoutes(List(
-      getProjectsServer,
+      getProjectServer,
+      searchProjectsServer,
       postProjectServer,
       updateProjectServer,
       deleteProjectServer
