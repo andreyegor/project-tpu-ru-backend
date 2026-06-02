@@ -10,7 +10,8 @@ import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
-import ru.tpu.project.core.domain.project.{ProjectId, ProjectStatus}
+import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
