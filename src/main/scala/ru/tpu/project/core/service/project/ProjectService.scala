@@ -80,6 +80,13 @@ object ProjectService:
             case _ =>
               EitherT.pure[F, AppError](())
 
+//          TODO: Уточнить, реализуется ли это требование на бэкенде
+//          _ <- EitherT.cond[F](
+//            !req.title.toLowerCase.contains("проект"),
+//            (),
+//            ValidationError.Invalid("BAD_TITLE", "Название не должно содержать слово 'Проект'"): AppError
+//          )
+
           domainDetailsUpdate: DtoProjectDetailsUpdate = req match
             case p: UpdateProjectRequest.Study =>
               DtoProjectDetailsUpdate.Study(

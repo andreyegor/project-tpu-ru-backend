@@ -2,7 +2,9 @@ package ru.tpu.project.core.domain.project.usecase.dto
 
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 
-sealed trait DtoProjectDetailsUpdate
+sealed trait DtoProjectDetailsUpdate:
+  def title: String
+  def description: String
 
 object DtoProjectDetailsUpdate:
   case class Study(

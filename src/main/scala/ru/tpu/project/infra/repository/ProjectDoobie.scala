@@ -30,6 +30,7 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
+import ru.tpu.project.core.domain.project.usecase.dto.DtoAudienceSegmentUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
@@ -376,42 +377,35 @@ object ProjectDoobie:
 
         runDoobie(query)
 
+      private def updateAudiences(projectId: String, audiences: List[DtoAudienceSegmentUpdate]): ConnectionIO[Unit] =
+        for {
+          _ <- sql"DELETE FROM project_audiences WHERE project_id = $projectId".update.run.void
+          _ <- audiences.zipWithIndex.traverse { case (seg, idx) =>
+            val segmentNumber = idx + 1
+            sql"""
+              INSERT INTO project_audiences (project_id, segment_number, title, min_age, max_age, description)
+              VALUES ($projectId, $segmentNumber, ${seg.title}, ${seg.minAge}, ${seg.maxAge}, ${seg.description})
+            """.update.run
+          }
+        } yield ()
+
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] =
         val transaction: ConnectionIO[Unit] = for {
+          _ <- sql"UPDATE projects SET title = ${updateDto.details.title}, description = ${updateDto.details.description}, edited_at = NOW() WHERE project_id = ${projectId.value}".update.run.void
+
           _ <- updateDto.details match
             case s: DtoProjectDetailsUpdate.Study =>
-              for {
-                _ <- sql"UPDATE projects SET title = ${s.title}, description = ${s.description} WHERE project_id = ${projectId.value}".update.run.void
-                _ <- sql"UPDATE study_project_details SET prerequisites=${s.prerequisites}, project_goal=${s.projectGoal}, key_functionality=${s.keyFunctionality} WHERE project_id=${projectId.value}".update.run.void
-              } yield ()
+              sql"UPDATE study_project_details SET prerequisites=${s.prerequisites}, project_goal=${s.projectGoal}, key_functionality=${s.keyFunctionality} WHERE project_id=${projectId.value}".update.run.void
             case c: DtoProjectDetailsUpdate.Case =>
               for {
-                _ <- sql"UPDATE projects SET title = ${c.title}, description = ${c.description} WHERE project_id = ${projectId.value}".update.run.void
                 _ <- sql"UPDATE case_project_details SET prerequisites=${c.prerequisites}, project_goal=${c.projectGoal}, functional=${c.functional}, problem_statement=${c.problemStatement} WHERE project_id=${projectId.value}".update.run.void
-                _ <- sql"DELETE FROM project_audiences WHERE project_id = ${projectId.value}".update.run.void
-                _ <- c.audience.zipWithIndex.traverse { case (seg, idx) =>
-                  val segmentNumber = idx + 1
-                  sql"""
-                    INSERT INTO project_audiences (project_id, segment_number, title, min_age, max_age, description)
-                    VALUES (${projectId.value}, $segmentNumber, ${seg.title}, ${seg.minAge}, ${seg.maxAge}, ${seg.description})
-                  """.update.run
-                }
+                _ <- updateAudiences(projectId.value, c.audience)
               } yield ()
             case r: DtoProjectDetailsUpdate.Real =>
               for {
-                _ <- sql"UPDATE projects SET title = ${r.title}, description = ${r.description} WHERE project_id = ${projectId.value}".update.run.void
                 _ <- sql"UPDATE real_project_details SET product_vision=${r.productVision}, project_goal=${r.projectGoal}, business_goal=${r.businessGoal}, functional=${r.functional}, non_functional=${r.nonFunctional}, business_metrics=${r.businessMetrics}, project_plan=${r.projectPlan} WHERE project_id=${projectId.value}".update.run.void
-                _ <- sql"DELETE FROM project_audiences WHERE project_id = ${projectId.value}".update.run.void
-                _ <- r.audience.zipWithIndex.traverse { case (seg, idx) =>
-                  val segmentNumber = idx + 1
-                  sql"""
-                    INSERT INTO project_audiences (project_id, segment_number, title, min_age, max_age, description)
-                    VALUES (${projectId.value}, $segmentNumber, ${seg.title}, ${seg.minAge}, ${seg.maxAge}, ${seg.description})
-                  """.update.run
-                }
+                _ <- updateAudiences(projectId.value, r.audience)
               } yield ()
-
-          _ <- sql"UPDATE projects SET edited_at = NOW() WHERE project_id=${projectId.value}".update.run.void
 
           _ <- updateDto.roleIdsToDelete.toList.traverse { id =>
             sql"DELETE FROM project_roles WHERE role_id=${id.value} AND project_id=${projectId.value}".update.run
