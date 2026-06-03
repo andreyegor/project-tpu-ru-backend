@@ -2010,6 +2010,7 @@ components:
       - Archived
       - Completed
       - Pending
+      - Rejected
     ProjectTag:
       title: ProjectTag
       type: object
