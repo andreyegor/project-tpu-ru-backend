@@ -2,7 +2,6 @@ package ru.tpu.project.core.domain.project
 
 import io.circe.Decoder
 import io.circe.Encoder
-
 import sttp.tapir.Schema
 
 enum ProjectStatus(val str: String):

@@ -126,7 +126,6 @@ object ProjectService:
         for {
           _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanUpdateProjectStatus))
 
-
           existingProject <- projectRepo.find(projectId)
             .leftWiden[AppError]
             .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
