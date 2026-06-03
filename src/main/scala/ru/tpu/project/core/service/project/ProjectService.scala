@@ -25,7 +25,7 @@ trait ProjectService[F[_]]:
   def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse]
   def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse]
   def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
-  def updateProjectStatus(adminId: UserId, projectId: ProjectId, status: String): EitherT[F, AppError, Unit]
+  def updateProjectStatus(adminId: UserId, projectId: ProjectId, status: ProjectStatus): EitherT[F, AppError, Unit]
 
 object ProjectService:
   def impl[F[_]: Sync](
@@ -121,17 +121,11 @@ object ProjectService:
       override def updateProjectStatus(
         adminId: UserId,
         projectId: ProjectId,
-        status: String
+        status: ProjectStatus
       ): EitherT[F, AppError, Unit] =
         for {
           _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanUpdateProjectStatus))
 
-          targetStatus <- EitherT.fromOption[F](
-            ProjectStatus.fromString(status).filter { s =>
-              s == ProjectStatus.Active || s == ProjectStatus.Rejected
-            },
-            ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are Approved, Rejected"): AppError
-          )
 
           existingProject <- projectRepo.find(projectId)
             .leftWiden[AppError]
@@ -143,10 +137,10 @@ object ProjectService:
             ValidationError.Invalid("INVALID_PROJECT_STATUS", "Project status must be Pending to change it"): AppError
           )
 
-          nowOpt <- if (targetStatus == ProjectStatus.Active)
+          nowOpt <- if (status == ProjectStatus.Active)
             EitherT.liftF(Clock[F].realTimeInstant).map(Some(_))
           else
             EitherT.pure[F, AppError](None)
 
-          _ <- projectRepo.updateStatus(projectId, targetStatus, nowOpt).leftWiden[AppError]
+          _ <- projectRepo.updateStatus(projectId, status, nowOpt).leftWiden[AppError]
         } yield ()

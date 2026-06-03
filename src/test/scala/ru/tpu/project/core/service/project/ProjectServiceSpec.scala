@@ -219,11 +219,11 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
 
     val service = ProjectService.impl[IO](repoMock, mockCaps)
-    val result = service.updateProjectStatus(adminId, testProjectId, "Approved").value.unsafeRunSync()
+    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Approved).value.unsafeRunSync()
 
     assert(result.isRight)
     assert(updateCalled)
-    assertEquals(updatedStatus, Some(ProjectStatus.Active))
+    assertEquals(updatedStatus, Some(ProjectStatus.Approved))
 
   test("updateProjectStatus should fail if project is not Pending"):
     val adminId = UserId(99)
@@ -245,7 +245,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
 
     val service = ProjectService.impl[IO](repoMock, mockCaps)
-    val result = service.updateProjectStatus(adminId, testProjectId, "Approved").value.unsafeRunSync()
+    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Approved).value.unsafeRunSync()
 
     assert(result.isLeft)
     result match

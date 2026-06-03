@@ -5,26 +5,20 @@ import io.circe.Encoder
 
 import sttp.tapir.Schema
 
-enum ProjectStatus:
-  case Pending
-  case Active
-  case Completed
-  case Archived
-  case Rejected
+enum ProjectStatus(val str: String):
+  case Pending extends ProjectStatus("pending")
+  case Active extends ProjectStatus("active")
+  case Completed extends ProjectStatus("completed")
+  case Archived extends ProjectStatus("archived")
+  case Rejected extends ProjectStatus("rejected")
+  case Approved extends ProjectStatus("approved")
 
 object ProjectStatus:
 
   def fromString(s: String): Option[ProjectStatus] =
-    s.toLowerCase match
-      case "approved"  => Some(ProjectStatus.Active)
-      case "rejected"  => Some(ProjectStatus.Rejected)
-      case "pending"   => Some(ProjectStatus.Pending)
-      case "completed" => Some(ProjectStatus.Completed)
-      case "active"    => Some(ProjectStatus.Active)
-      case "archived"  => Some(ProjectStatus.Archived)
-      case _           => None
+    ProjectStatus.values.find(_.str == s.toLowerCase)
 
-  given Encoder[ProjectStatus] = Encoder.encodeString.contramap(_.toString)
+  given Encoder[ProjectStatus] = Encoder.encodeString.contramap(_.str)
 
   given Decoder[ProjectStatus] = Decoder.decodeString.emap { str =>
     fromString(str).toRight(s"Invalid ProjectStatus: $str")

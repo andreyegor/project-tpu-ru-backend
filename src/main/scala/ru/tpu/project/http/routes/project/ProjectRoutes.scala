@@ -7,17 +7,16 @@ import sttp.tapir.*
 import sttp.tapir.json.circe.jsonBody
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
-import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.error.{AppError, ValidationError}
+import ru.tpu.project.core.domain.project.{ProjectId, ProjectStatus}
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.project.CreateProjectRequest
-import ru.tpu.project.core.service.project.ProjectResponse
-import ru.tpu.project.core.service.project.ProjectService
-import ru.tpu.project.core.service.project.UpdateProjectRequest
+import ru.tpu.project.core.service.project.{CreateProjectRequest, ProjectResponse, ProjectService, UpdateProjectRequest}
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
-import ru.tpu.project.http.routes.project.ProjectErrors.createProjectErrorOutput
-import ru.tpu.project.http.routes.project.ProjectErrors.getProjectErrorOutput
+import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
+import ru.tpu.project.http.routes.project.ProjectErrors.{createProjectErrorOutput, getProjectErrorOutput}
+
 
 object ProjectRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
@@ -109,10 +108,21 @@ object ProjectRoutes:
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
       .serverLogic { (adminId: UserId) => (projectIdStr, statusStr) =>
         val projectId = ProjectId.unsafe(projectIdStr)
-        projectService
-          .updateProjectStatus(adminId, projectId, statusStr)
-          .value
-          .map(_.leftMap(_.toTapir))
+
+        val targetStatusEither: Either[AppError, ProjectStatus] = statusStr.toLowerCase match
+          case "approved" => Right(ProjectStatus.Active)
+          case "rejected" => Right(ProjectStatus.Rejected)
+          case _ => Left(ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are 'approved', 'rejected'"))
+
+        targetStatusEither match
+          case Left(error) =>
+            appErrorToTapir(error).asLeft[Unit].pure[F]
+
+          case Right(targetStatus) =>
+            projectService
+              .updateProjectStatus(adminId, projectId, targetStatus)
+              .value
+              .map(_.leftMap(appErrorToTapir))
       }
 
     serverInterpreter[F].toRoutes(List(
