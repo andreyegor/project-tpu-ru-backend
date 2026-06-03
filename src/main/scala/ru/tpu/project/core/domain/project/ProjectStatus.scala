@@ -3,7 +3,6 @@ package ru.tpu.project.core.domain.project
 import io.circe.Decoder
 import io.circe.Encoder
 
-import scala.util.Try
 import sttp.tapir.Schema
 
 enum ProjectStatus:
@@ -16,7 +15,7 @@ enum ProjectStatus:
 object ProjectStatus:
 
   def fromString(s: String): Option[ProjectStatus] =
-    s.toLowerCase match {
+    s.toLowerCase match
       case "approved"  => Some(ProjectStatus.Active)
       case "rejected"  => Some(ProjectStatus.Rejected)
       case "pending"   => Some(ProjectStatus.Pending)
@@ -24,7 +23,6 @@ object ProjectStatus:
       case "active"    => Some(ProjectStatus.Active)
       case "archived"  => Some(ProjectStatus.Archived)
       case _           => None
-    }
 
   given Encoder[ProjectStatus] = Encoder.encodeString.contramap(_.toString)
 
