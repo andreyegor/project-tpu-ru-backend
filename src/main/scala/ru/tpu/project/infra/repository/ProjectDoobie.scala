@@ -389,3 +389,18 @@ object ProjectDoobie:
           .map(_.toSet)
 
         runDoobie(query)
+
+      override def updateStatus(
+        id: ProjectId,
+        status: ProjectStatus,
+        approvedAt: Option[Instant]
+      ): EitherT[F, RepositoryError, Unit] =
+        val query =
+          sql"""
+            UPDATE projects
+            SET status_id = (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${status.toString}),
+                approved_at = $approvedAt
+            WHERE project_id = ${id.value}
+          """.update.run.void
+
+        runDoobie(query)

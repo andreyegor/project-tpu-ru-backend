@@ -11,6 +11,7 @@ import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
@@ -24,6 +25,7 @@ trait ProjectService[F[_]]:
   def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse]
   def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse]
   def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
+  def updateProjectStatus(adminId: UserId, projectId: ProjectId, status: ProjectStatus): EitherT[F, AppError, Unit]
 
 object ProjectService:
   def impl[F[_]: Sync](
@@ -114,4 +116,30 @@ object ProjectService:
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageProjects))
           _ <- projectRepo.delete(projectId).leftWiden[AppError]
+        } yield ()
+
+      override def updateProjectStatus(
+        adminId: UserId,
+        projectId: ProjectId,
+        status: ProjectStatus
+      ): EitherT[F, AppError, Unit] =
+        for {
+          _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanUpdateProjectStatus))
+
+          existingProject <- projectRepo.find(projectId)
+            .leftWiden[AppError]
+            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
+
+          _ <- EitherT.cond[F](
+            existingProject.status == ProjectStatus.Pending,
+            (),
+            ValidationError.Invalid("INVALID_PROJECT_STATUS", "Project status must be Pending to change it"): AppError
+          )
+
+          nowOpt <- if (status == ProjectStatus.Active)
+            EitherT.liftF(Clock[F].realTimeInstant).map(Some(_))
+          else
+            EitherT.pure[F, AppError](None)
+
+          _ <- projectRepo.updateStatus(projectId, status, nowOpt).leftWiden[AppError]
         } yield ()
