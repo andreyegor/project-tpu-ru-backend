@@ -126,6 +126,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[IO, RepositoryError, Unit] = ???
 
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]): EitherT[IO, RepositoryError, Unit] = ???
 
     val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities)
     val result = service.createProject(managerId, createReq).value.unsafeRunSync()
@@ -148,6 +149,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[IO, RepositoryError, Unit] = ???
 
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]): EitherT[IO, RepositoryError, Unit] = ???
 
     val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities)
     val result = service.getProject(testProjectId).value.unsafeRunSync()
@@ -183,6 +185,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
       override def delete(id: ProjectId): EitherT[IO, RepositoryError, Unit] = ???
 
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]): EitherT[IO, RepositoryError, Unit] = ???
+
     val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities) // mockUserRepo должен выдавать права на апдейт
 
     val result = service.updateProject(managerId, testProjectId, updateReq).value.unsafeRunSync()
@@ -191,3 +195,59 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     result match
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "ROLES_OCCUPIED")
       case _ => fail("Expected ROLES_OCCUPIED")
+
+  test("updateProjectStatus should succeed when user is admin, project is Pending and target status is Approved"):
+    val adminId = UserId(99)
+    val mockCaps = new CheckCapabilities[IO]:
+      def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
+      def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
+      def subsetOrError(u: UserId, caps: Set[UserCapability]) =
+        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+
+    var updatedStatus: Option[ProjectStatus] = None
+    var updateCalled = false
+
+    val repoMock = new ProjectRepository[IO]:
+      override def find(id: ProjectId) = EitherT.pure(Some(existingProject)) // Pending project
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) =
+        updatedStatus = Some(status)
+        updateCalled = true
+        EitherT.pure(())
+      override def create(p: CreateProjectPayload) = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+
+    val service = ProjectService.impl[IO](repoMock, mockCaps)
+    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Approved).value.unsafeRunSync()
+
+    assert(result.isRight)
+    assert(updateCalled)
+    assertEquals(updatedStatus, Some(ProjectStatus.Approved))
+
+  test("updateProjectStatus should fail if project is not Pending"):
+    val adminId = UserId(99)
+    val mockCaps = new CheckCapabilities[IO]:
+      def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
+      def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
+      def subsetOrError(u: UserId, caps: Set[UserCapability]) =
+        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+
+    val activeProject = existingProject.copy(status = ProjectStatus.Active)
+
+    val repoMock = new ProjectRepository[IO]:
+      override def find(id: ProjectId) = EitherT.pure(Some(activeProject))
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) =
+        EitherT.pure(())
+      override def create(p: CreateProjectPayload) = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+
+    val service = ProjectService.impl[IO](repoMock, mockCaps)
+    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Approved).value.unsafeRunSync()
+
+    assert(result.isLeft)
+    result match
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INVALID_PROJECT_STATUS")
+      case _ => fail("Expected INVALID_PROJECT_STATUS")

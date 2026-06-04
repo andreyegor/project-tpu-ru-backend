@@ -11,7 +11,8 @@ CREATE TABLE project_statuses_catalog
     status_id   SERIAL PRIMARY KEY,
     status_name VARCHAR(31) UNIQUE NOT NULL
 );
-INSERT INTO project_statuses_catalog (status_name) VALUES ('Pending'), ('Active'), ('Completed'), ('Archived');
+INSERT INTO project_statuses_catalog (status_name) VALUES ('Pending'), ('Approved'), ('Active'), ('Completed'), ('Rejected');
+
 
 CREATE TABLE projects
 (
