@@ -111,24 +111,23 @@ object ProjectRoutes:
     val updateProjectStatusServer = updateProjectStatusEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (adminId: UserId) => (projectIdStr, statusStr) =>
-        val projectId = ProjectId.unsafe(projectIdStr)
+      .serverLogic { (adminId: UserId) =>
+        (projectIdStr, statusStr) =>
+          val projectId = ProjectId.unsafe(projectIdStr)
 
-        val targetStatusEither = ProjectStatus.fromString(statusStr).filter { s =>
-          s == ProjectStatus.Approved || s == ProjectStatus.Rejected
-        }.toRight(
-          ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are Approved, Rejected")
-        )
+          val targetStatusEither: Either[AppError, ProjectStatus] =
+            ProjectStatus.fromString(statusStr)
+              .filter(s => s == ProjectStatus.Approved || s == ProjectStatus.Rejected)
+              .toRight(ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are 'approved', 'rejected'"))
 
-        targetStatusEither match
-          case Left(error) =>
-            appErrorToTapir(error).asLeft[Unit].pure[F]
-
-          case Right(targetStatus) =>
-            projectService
-              .updateProjectStatus(adminId, projectId, targetStatus)
-              .value
-              .map(_.leftMap(appErrorToTapir))
+          targetStatusEither match
+            case Left(error) =>
+              appErrorToTapir(error).asLeft[Unit].pure[F]
+            case Right(targetStatus) =>
+              projectService
+                .updateProjectStatus(adminId, projectId, targetStatus)
+                .value
+                .map(_.leftMap(appErrorToTapir))
       }
 
     serverInterpreter[F].toRoutes(List(
