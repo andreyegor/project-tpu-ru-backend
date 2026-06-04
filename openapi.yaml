@@ -1547,15 +1547,49 @@ components:
     AdminUseCase:
       title: AdminUseCase
       type: object
+    AudienceSegment:
+      title: AudienceSegment
+      type: object
+      required:
+      - title
+      - description
+      properties:
+        title:
+          type: string
+        minAge:
+          type: integer
+          format: int32
+        maxAge:
+          type: integer
+          format: int32
+        description:
+          type: string
+    AudienceSegmentUpdate:
+      title: AudienceSegmentUpdate
+      type: object
+      required:
+      - title
+      - description
+      properties:
+        title:
+          type: string
+        minAge:
+          type: integer
+          format: int32
+        maxAge:
+          type: integer
+          format: int32
+        description:
+          type: string
     Case:
       title: Case
       type: object
       required:
       - title
       - description
-      - problem
-      - context
-      - audience
+      - prerequisites
+      - projectGoal
+      - problemStatement
       properties:
         title:
           type: string
@@ -1570,42 +1604,42 @@ components:
           uniqueItems: true
           items:
             type: string
-        problem:
-          type: string
-        context:
+        prerequisites:
           type: string
         audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/AudienceSegmentUpdate'
+        projectGoal:
           type: string
-        requirements:
+        functional:
           type: array
           items:
             type: string
-        mvp:
-          type: array
-          items:
-            type: string
+        problemStatement:
+          type: string
     CasePrdMeta:
       title: CasePrdMeta
       type: object
       required:
-      - problem
-      - context
-      - audience
+      - prerequisites
+      - projectGoal
+      - problemStatement
       properties:
-        problem:
-          type: string
-        context:
+        prerequisites:
           type: string
         audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/AudienceSegment'
+        projectGoal:
           type: string
-        requirements:
+        functional:
           type: array
           items:
             type: string
-        mvp:
-          type: array
-          items:
-            type: string
+        problemStatement:
+          type: string
     CaseProjectResponse:
       title: CaseProjectResponse
       type: object
@@ -2032,7 +2066,6 @@ components:
       - productVision
       - projectGoal
       - businessGoal
-      - audience
       properties:
         title:
           type: string
@@ -2049,17 +2082,27 @@ components:
             type: string
         productVision:
           type: string
+        audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/AudienceSegmentUpdate'
         projectGoal:
           type: string
         businessGoal:
           type: string
-        audience:
-          type: string
-        requirements:
+        functional:
           type: array
           items:
             type: string
-        metrics:
+        nonFunctional:
+          type: array
+          items:
+            type: string
+        businessMetrics:
+          type: array
+          items:
+            type: string
+        projectPlan:
           type: array
           items:
             type: string
@@ -2070,21 +2113,30 @@ components:
       - productVision
       - projectGoal
       - businessGoal
-      - audience
       properties:
         productVision:
           type: string
+        audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/AudienceSegment'
         projectGoal:
           type: string
         businessGoal:
           type: string
-        metrics:
+        functional:
           type: array
           items:
             type: string
-        audience:
-          type: string
-        requirements:
+        nonFunctional:
+          type: array
+          items:
+            type: string
+        businessMetrics:
+          type: array
+          items:
+            type: string
+        projectPlan:
           type: array
           items:
             type: string
@@ -2205,8 +2257,8 @@ components:
       required:
       - title
       - description
-      - problem
-      - goal
+      - prerequisites
+      - projectGoal
       properties:
         title:
           type: string
@@ -2221,11 +2273,11 @@ components:
           uniqueItems: true
           items:
             type: string
-        problem:
+        prerequisites:
           type: string
-        goal:
+        projectGoal:
           type: string
-        mvp:
+        keyFunctionality:
           type: array
           items:
             type: string
@@ -2233,14 +2285,14 @@ components:
       title: StudyPrdMeta
       type: object
       required:
-      - problem
-      - goal
+      - prerequisites
+      - projectGoal
       properties:
-        problem:
+        prerequisites:
           type: string
-        goal:
+        projectGoal:
           type: string
-        mvp:
+        keyFunctionality:
           type: array
           items:
             type: string
