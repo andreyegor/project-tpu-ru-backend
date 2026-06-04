@@ -194,7 +194,7 @@ object ProjectService:
             ValidationError.Invalid("INVALID_PROJECT_STATUS", "Project status must be Pending to change it"): AppError
           )
 
-          nowOpt <- if (status == ProjectStatus.Active)
+          nowOpt <- if (status == ProjectStatus.Approved)
             EitherT.liftF(Clock[F].realTimeInstant).map(Some(_))
           else
             EitherT.pure[F, AppError](None)
