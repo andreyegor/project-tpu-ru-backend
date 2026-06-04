@@ -29,8 +29,8 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
-import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoAudienceSegmentUpdate
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
@@ -367,7 +367,7 @@ object ProjectDoobie:
                   case unknown =>
                     doobie.FC.raiseError(new IllegalStateException(s"Unknown project type in DB: $unknown"))
               } yield proj
-          } yield project
+        } yield project
 
         runDoobie(query)
 
