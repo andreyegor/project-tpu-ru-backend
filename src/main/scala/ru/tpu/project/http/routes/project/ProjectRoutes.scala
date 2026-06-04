@@ -114,10 +114,11 @@ object ProjectRoutes:
       .serverLogic { (adminId: UserId) => (projectIdStr, statusStr) =>
         val projectId = ProjectId.unsafe(projectIdStr)
 
-        val targetStatusEither: Either[AppError, ProjectStatus] = statusStr.toLowerCase match
-          case "approved" => Right(ProjectStatus.Active)
-          case "rejected" => Right(ProjectStatus.Rejected)
-          case _ => Left(ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are 'approved', 'rejected'"))
+        val targetStatusEither = ProjectStatus.fromString(statusStr).filter { s =>
+          s == ProjectStatus.Approved || s == ProjectStatus.Rejected
+        }.toRight(
+          ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are Approved, Rejected")
+        )
 
         targetStatusEither match
           case Left(error) =>
