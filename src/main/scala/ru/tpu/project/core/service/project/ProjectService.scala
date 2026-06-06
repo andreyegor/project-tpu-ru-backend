@@ -13,6 +13,7 @@ import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.usecase.dto.DtoAudienceSegmentUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.RoleUpdateData
@@ -57,10 +58,67 @@ object ProjectService:
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageProjects))
 
+          _ <- req match
+            case p: UpdateProjectRequest.Case =>
+              EitherT.cond[F](
+                p.audience.size >= 1 && p.audience.size <= 3,
+                (),
+                ValidationError.Invalid(
+                  "INVALID_AUDIENCE_SIZE",
+                  "Количество сегментов целевой аудитории должно быть от 1 до 3"
+                ): AppError
+              )
+            case p: UpdateProjectRequest.Real =>
+              EitherT.cond[F](
+                p.audience.size >= 1 && p.audience.size <= 3,
+                (),
+                ValidationError.Invalid(
+                  "INVALID_AUDIENCE_SIZE",
+                  "Количество сегментов целевой аудитории должно быть от 1 до 3"
+                ): AppError
+              )
+            case _ =>
+              EitherT.pure[F, AppError](())
+
+//          TODO: Уточнить, реализуется ли это требование на бэкенде
+//          _ <- EitherT.cond[F](
+//            !req.title.toLowerCase.contains("проект"),
+//            (),
+//            ValidationError.Invalid("BAD_TITLE", "Название не должно содержать слово 'Проект'"): AppError
+//          )
+
           domainDetailsUpdate: DtoProjectDetailsUpdate = req match
-            case p: UpdateProjectRequest.Study => DtoProjectDetailsUpdate.Study(p.title, p.description, p.problem, p.goal, p.mvp)
-            case p: UpdateProjectRequest.Case => DtoProjectDetailsUpdate.Case(p.title, p.description, p.problem, p.context, p.audience, p.requirements, p.mvp)
-            case p: UpdateProjectRequest.Real => DtoProjectDetailsUpdate.Real(p.title, p.description, p.productVision, p.projectGoal, p.businessGoal, p.audience, p.requirements, p.metrics)
+            case p: UpdateProjectRequest.Study =>
+              DtoProjectDetailsUpdate.Study(
+                p.title,
+                p.description,
+                p.prerequisites,
+                p.projectGoal,
+                p.keyFunctionality
+              )
+            case p: UpdateProjectRequest.Case =>
+              DtoProjectDetailsUpdate.Case(
+                p.title,
+                p.description,
+                p.prerequisites,
+                p.audience.map(a => DtoAudienceSegmentUpdate(a.title, a.minAge, a.maxAge, a.description)),
+                p.projectGoal,
+                p.functional,
+                p.problemStatement
+              )
+            case p: UpdateProjectRequest.Real =>
+              DtoProjectDetailsUpdate.Real(
+                p.title,
+                p.description,
+                p.productVision,
+                p.audience.map(a => DtoAudienceSegmentUpdate(a.title, a.minAge, a.maxAge, a.description)),
+                p.projectGoal,
+                p.businessGoal,
+                p.functional,
+                p.nonFunctional,
+                p.businessMetrics,
+                p.projectPlan
+              )
 
           existingProject <- projectRepo.find(projectId)
             .leftWiden[AppError]

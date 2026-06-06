@@ -11,10 +11,22 @@ import ru.tpu.project.core.domain.common.strings.SafeString
 
 trait ProjectPrdMeta
 
+case class AudienceSegment(
+  title: SafeString[1, 70],
+  minAge: Option[Int],
+  maxAge: Option[Int],
+  description: SafeString[100, 200]
+)
+
+object AudienceSegment:
+  given Encoder[AudienceSegment] = deriveEncoder
+  given Decoder[AudienceSegment] = deriveDecoder
+  given Schema[AudienceSegment] = Schema.derived
+
 case class StudyPrdMeta(
-  problem: SafeString[1, 500],
-  goal: SafeString[1, 500],
-  mvp: LimitedList[1, 5, SafeString[1, 100]]
+  prerequisites: SafeString[200, 600],
+  projectGoal: SafeString[100, 500],
+  keyFunctionality: LimitedList[0, 6, SafeString[30, 300]]
 ) extends ProjectPrdMeta
 
 object StudyPrdMeta:
@@ -23,11 +35,11 @@ object StudyPrdMeta:
   given Schema[StudyPrdMeta] = Schema.derived
 
 case class CasePrdMeta(
-  problem: SafeString[1, 800],
-  context: SafeString[1, 1200],
-  audience: SafeString[1, 300],
-  requirements: LimitedList[1, 15, SafeString[1, 150]],
-  mvp: LimitedList[1, 5, SafeString[1, 100]]
+  prerequisites: SafeString[200, 600],
+  audience: LimitedList[1, 3, AudienceSegment],
+  projectGoal: SafeString[100, 500],
+  functional: List[SafeString[50, 600]],
+  problemStatement: SafeString[100, 1500]
 ) extends ProjectPrdMeta
 
 object CasePrdMeta:
@@ -36,17 +48,17 @@ object CasePrdMeta:
   given Schema[CasePrdMeta] = Schema.derived
 
 case class RealPrdMeta(
-  productVision: SafeString[1, 1100],
-  projectGoal: SafeString[1, 400],
-  businessGoal: SafeString[1, 400],
-  metrics: LimitedList[1, 5, SafeString[1, 80]],
-  audience: SafeString[1, 1500],
-  requirements: LimitedList[1, 15, SafeString[1, 150]]
+  productVision: SafeString[100, 500],
+  audience: LimitedList[1, 3, AudienceSegment],
+  projectGoal: SafeString[100, 500],
+  businessGoal: SafeString[100, 600],
+  functional: List[SafeString[50, 600]],
+  nonFunctional: List[SafeString[50, 500]],
+  businessMetrics: List[SafeString[50, 200]],
+  projectPlan: List[SafeString[100, 400]]
 ) extends ProjectPrdMeta
 
 object RealPrdMeta:
   given Encoder[RealPrdMeta] = deriveEncoder
   given Decoder[RealPrdMeta] = deriveDecoder
   given Schema[RealPrdMeta] = Schema.derived
-
-given Encoder[ProjectMeta] = deriveEncoder

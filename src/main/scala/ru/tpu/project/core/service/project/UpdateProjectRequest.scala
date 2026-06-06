@@ -25,9 +25,9 @@ object UpdateProjectRequest:
     description: String,
     roles: List[RoleUpdateDto],
     tagIds: Set[ProjectTagId],
-    problem: String,
-    goal: String,
-    mvp: List[String],
+    prerequisites: String,
+    projectGoal: String,
+    keyFunctionality: List[String]
   ) extends UpdateProjectRequest
 
   case class Case(
@@ -35,11 +35,11 @@ object UpdateProjectRequest:
     description: String,
     roles: List[RoleUpdateDto],
     tagIds: Set[ProjectTagId],
-    problem: String,
-    context: String,
-    audience: String,
-    requirements: List[String],
-    mvp: List[String]
+    prerequisites: String,
+    audience: List[AudienceSegmentUpdate],
+    projectGoal: String,
+    functional: List[String],
+    problemStatement: String
   ) extends UpdateProjectRequest
 
   case class Real(
@@ -48,11 +48,13 @@ object UpdateProjectRequest:
     roles: List[RoleUpdateDto],
     tagIds: Set[ProjectTagId],
     productVision: String,
+    audience: List[AudienceSegmentUpdate],
     projectGoal: String,
     businessGoal: String,
-    audience: String,
-    requirements: List[String],
-    metrics: List[String]
+    functional: List[String],
+    nonFunctional: List[String],
+    businessMetrics: List[String],
+    projectPlan: List[String]
   ) extends UpdateProjectRequest
 
   import io.circe.derivation.{ConfiguredDecoder, ConfiguredEncoder}
@@ -62,6 +64,18 @@ object UpdateProjectRequest:
   given Encoder[UpdateProjectRequest] = ConfiguredEncoder.derived[UpdateProjectRequest]
 
   given Schema[UpdateProjectRequest] = Schema.derived[UpdateProjectRequest]
+
+case class AudienceSegmentUpdate(
+  title: String,
+  minAge: Option[Int],
+  maxAge: Option[Int],
+  description: String
+)
+
+object AudienceSegmentUpdate:
+  given Decoder[AudienceSegmentUpdate] = deriveDecoder
+  given Encoder[AudienceSegmentUpdate] = deriveEncoder
+  given Schema[AudienceSegmentUpdate] = Schema.derived
 
 case class RoleUpdateDto(
   roleId: Option[ProjectRoleId],

@@ -42,14 +42,20 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   val hackerId: UserId = UserId(2)
   val testProjectId: ProjectId = ProjectId.unsafe("PRJFTEST")
 
+  val testTitle = "Тестовый проект для проверки работы витрины проектов, содержащий длинное название для валидации SafeString" // 107 chars
+  val testDescription = "Длинное описание проекта, содержащее информацию о целях, задачах и тре6ованиях к реализации, превышающее минимальную длину в 100 символов." // 140 chars
+  val testPrerequisites = "Пререквизиты для успешного прохождения курса и выполнения проекта: Базовые знания программирования на языке Scala, понимание основных концепций функционального программирования, библиотек Cats Effect, а также умение работать с Postgres." // 243 chars
+  val testProjectGoal = "Цель данного проекта заключается в разработке полнофункционального REST API сервиса для каталога проектов с гибкой валидацией полей и ролевой моделью." // 152 chars
+  val testKeyFunc = "Основной функционал системы: регистрация пользователей и авторизация." // 69 chars
+
   val reqMeta = ProjectMeta(
-    title = SafeString.unsafe[1, 64]("Тестовый проект"),
-    description = SafeString.unsafe[1, 512]("Описание")
+    title = SafeString.unsafe[100, 500](testTitle),
+    description = SafeString.unsafe[100, 500](testDescription)
   )
   val reqPrdMeta = StudyPrdMeta(
-    problem = SafeString.unsafe[1, 500]("ДОБРО И ПОЗИТИВ"),
-    goal = SafeString.unsafe[1, 500]("Цель"),
-    mvp = LimitedList.unsafe[1, 5, SafeString[1, 100]](List(SafeString.unsafe[1, 100]("MVP")))
+    prerequisites = SafeString.unsafe[200, 600](testPrerequisites),
+    projectGoal = SafeString.unsafe[100, 500](testProjectGoal),
+    keyFunctionality = LimitedList.unsafe[0, 6, SafeString[30, 300]](List(SafeString.unsafe[30, 300](testKeyFunc)))
   )
 
   val createReq = CreateProjectRequest.CreateStudyProjectRequest(
@@ -162,9 +168,11 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   test("updateProject should fail with ROLES_OCCUPIED if trying to delete a role that has users"):
     // В реквесте оставляем только keptRoleId. oldRoleId тут нет, значит сервис попытается его удалить.
     val updateReq = UpdateProjectRequest.Study(
-      title = "New Title",
-      description = "New Desc",
-      problem = "P", goal = "G", mvp = List.empty,
+      title = testTitle,
+      description = testDescription,
+      prerequisites = testPrerequisites,
+      projectGoal = testProjectGoal,
+      keyFunctionality = List(testKeyFunc),
       roles = List(
         RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1, metaDescription = "...")
       ),
