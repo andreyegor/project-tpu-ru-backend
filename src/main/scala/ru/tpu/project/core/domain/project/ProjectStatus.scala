@@ -8,17 +8,23 @@ import sttp.tapir.CodecFormat
 import sttp.tapir.DecodeResult
 import sttp.tapir.Schema
 
-enum ProjectStatus:
-  case Pending
-  case Active
-  case Completed
-  case Archived
+enum ProjectStatus(val str: String):
+  case Pending extends ProjectStatus("pending")
+  case Active extends ProjectStatus("active")
+  case Completed extends ProjectStatus("completed")
+  case Archived extends ProjectStatus("archived")
+  case Rejected extends ProjectStatus("rejected")
+  case Approved extends ProjectStatus("approved")
 
 object ProjectStatus:
-  given Encoder[ProjectStatus] = Encoder.encodeString.contramap(_.toString)
+
+  def fromString(s: String): Option[ProjectStatus] =
+    ProjectStatus.values.find(_.str == s.toLowerCase)
+
+  given Encoder[ProjectStatus] = Encoder.encodeString.contramap(_.str)
 
   given Decoder[ProjectStatus] = Decoder.decodeString.emap { str =>
-    Try(ProjectStatus.valueOf(str)).toEither.left.map(_ => s"Invalid ProjectStatus: $str")
+    fromString(str).toRight(s"Invalid ProjectStatus: $str")
   }
 
   given Schema[ProjectStatus] = Schema.derivedEnumeration()

@@ -28,6 +28,9 @@ services:
       USER_pg1: docker
       PASSWORD_pg1: docker
       ENGINE_pg1: postgres@dbgate-plugin-postgres
+      DBGATE_JWT_SECRET: "supersecretkey123"
+      LOGIN: admin
+      PASSWORD: qwert
     volumes:
       - dbgate-data:/root/.dbgate
 

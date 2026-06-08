@@ -5,10 +5,16 @@ import cats.data.NonEmptyList
 import cats.effect.IO
 import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
+import org.typelevel.log4cats.Logger
+import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 import java.time.Instant
 import java.time.LocalDate.now
 
+import ru.tpu.project.core.algebra.client.search.IndexStats
+import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
+import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
+import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
 import ru.tpu.project.core.algebra.repository.project.CreateProjectPayload
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
@@ -38,18 +44,35 @@ import ru.tpu.project.core.service.common.CheckCapabilities
 
 class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
+  given Logger[IO] = Slf4jLogger.getLogger[IO]
+
+  val noopSearchClient: ProjectSearchClient[IO] = new ProjectSearchClient[IO]:
+    override def setupIndex = IO.unit
+    override def index(project: Project) = EitherT.pure(())
+    override def indexMany(projects: List[Project]) = EitherT.pure(())
+    override def delete(id: ProjectId) = EitherT.pure(())
+    override def search(query: ProjectSearchQuery) = EitherT.pure(ProjectSearchResult(List.empty, 0))
+    override def getIndexStats = EitherT.pure(IndexStats(0, None))
+    override def getAllIds = EitherT.pure(List.empty)
+
   val managerId: UserId = UserId(1)
   val hackerId: UserId = UserId(2)
   val testProjectId: ProjectId = ProjectId.unsafe("PRJFTEST")
 
+  val testTitle = "Тестовый проект для проверки работы витрины проектов, содержащий длинное название для валидации SafeString" // 107 chars
+  val testDescription = "Длинное описание проекта, содержащее информацию о целях, задачах и тре6ованиях к реализации, превышающее минимальную длину в 100 символов." // 140 chars
+  val testPrerequisites = "Пререквизиты для успешного прохождения курса и выполнения проекта: Базовые знания программирования на языке Scala, понимание основных концепций функционального программирования, библиотек Cats Effect, а также умение работать с Postgres." // 243 chars
+  val testProjectGoal = "Цель данного проекта заключается в разработке полнофункционального REST API сервиса для каталога проектов с гибкой валидацией полей и ролевой моделью." // 152 chars
+  val testKeyFunc = "Основной функционал системы: регистрация пользователей и авторизация." // 69 chars
+
   val reqMeta = ProjectMeta(
-    title = SafeString.unsafe[1, 64]("Тестовый проект"),
-    description = SafeString.unsafe[1, 512]("Описание")
+    title = SafeString.unsafe[100, 500](testTitle),
+    description = SafeString.unsafe[100, 500](testDescription)
   )
   val reqPrdMeta = StudyPrdMeta(
-    problem = SafeString.unsafe[1, 500]("ДОБРО И ПОЗИТИВ"),
-    goal = SafeString.unsafe[1, 500]("Цель"),
-    mvp = LimitedList.unsafe[1, 5, SafeString[1, 100]](List(SafeString.unsafe[1, 100]("MVP")))
+    prerequisites = SafeString.unsafe[200, 600](testPrerequisites),
+    projectGoal = SafeString.unsafe[100, 500](testProjectGoal),
+    keyFunctionality = LimitedList.unsafe[0, 6, SafeString[30, 300]](List(SafeString.unsafe[30, 300](testKeyFunc)))
   )
 
   val createReq = CreateProjectRequest.CreateStudyProjectRequest(
@@ -119,15 +142,15 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         assert(p.checkpoints.value.nonEmpty, "Project must have checkpoint")
         EitherT.pure(())
 
-      override def find(id: ProjectId): EitherT[IO, RepositoryError, Option[Project]] = ???
-
+      override def find(id: ProjectId): EitherT[IO, RepositoryError, Option[Project]] = EitherT.pure(None)
+      override def findMany(ids: List[ProjectId]): EitherT[IO, RepositoryError, List[Project]] = ???
+      override def findAllIds(): EitherT[IO, RepositoryError, List[ProjectId]] = ???
       override def delete(id: ProjectId): EitherT[IO, RepositoryError, Unit] = ???
-
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[IO, RepositoryError, Unit] = ???
-
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]): EitherT[IO, RepositoryError, Unit] = ???
 
-    val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities)
+    val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities, noopSearchClient)
     val result = service.createProject(managerId, createReq).value.unsafeRunSync()
 
     result match
@@ -139,17 +162,15 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   test("getProject should fail with PROJECT_NOT_FOUND if missing"):
     val mockProjectRepo = new ProjectRepository[IO]:
       override def create(p: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] = ???
-
-      override def find(id: ProjectId): EitherT[IO, RepositoryError, Option[Project]] =
-        EitherT.pure(None)
-
+      override def find(id: ProjectId): EitherT[IO, RepositoryError, Option[Project]] = EitherT.pure(None)
+      override def findMany(ids: List[ProjectId]): EitherT[IO, RepositoryError, List[Project]] = ???
+      override def findAllIds(): EitherT[IO, RepositoryError, List[ProjectId]] = ???
       override def delete(id: ProjectId): EitherT[IO, RepositoryError, Unit] = ???
-
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[IO, RepositoryError, Unit] = ???
-
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]): EitherT[IO, RepositoryError, Unit] = ???
 
-    val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities)
+    val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities, noopSearchClient)
     val result = service.getProject(testProjectId).value.unsafeRunSync()
 
     assert(result.isLeft)
@@ -160,9 +181,11 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   test("updateProject should fail with ROLES_OCCUPIED if trying to delete a role that has users"):
     // В реквесте оставляем только keptRoleId. oldRoleId тут нет, значит сервис попытается его удалить.
     val updateReq = UpdateProjectRequest.Study(
-      title = "New Title",
-      description = "New Desc",
-      problem = "P", goal = "G", mvp = List.empty,
+      title = testTitle,
+      description = testDescription,
+      prerequisites = testPrerequisites,
+      projectGoal = testProjectGoal,
+      keyFunctionality = List(testKeyFunc),
       roles = List(
         RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1, metaDescription = "...")
       ),
@@ -171,19 +194,16 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
     val repoMock = new ProjectRepository[IO]:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
-
-      // oldRoleId занята юзером!
-      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) =
-        EitherT.pure(Set(oldRoleId))
-
+      override def findMany(ids: List[ProjectId]): EitherT[IO, RepositoryError, List[Project]] = ???
+      override def findAllIds(): EitherT[IO, RepositoryError, List[ProjectId]] = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Set(oldRoleId))
       override def updateProjectAggregated(projectId: ProjectId, dtoUpd: DtoProjectUpdate) =
         fail("Не должен был дойти до сохранения!")
-
       override def create(project: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] = ???
-
       override def delete(id: ProjectId): EitherT[IO, RepositoryError, Unit] = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]): EitherT[IO, RepositoryError, Unit] = ???
 
-    val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities) // mockUserRepo должен выдавать права на апдейт
+    val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities, noopSearchClient)
 
     val result = service.updateProject(managerId, testProjectId, updateReq).value.unsafeRunSync()
 
@@ -191,3 +211,62 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     result match
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "ROLES_OCCUPIED")
       case _ => fail("Expected ROLES_OCCUPIED")
+
+  test("updateProjectStatus should succeed when user is admin, project is Pending and target status is Approved"):
+    val adminId = UserId(99)
+    val mockCaps = new CheckCapabilities[IO]:
+      def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
+      def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
+      def subsetOrError(u: UserId, caps: Set[UserCapability]) =
+        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+
+    var updatedStatus: Option[ProjectStatus] = None
+    var updateCalled = false
+
+    val repoMock = new ProjectRepository[IO]:
+      override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
+      override def findMany(ids: List[ProjectId]): EitherT[IO, RepositoryError, List[Project]] = ???
+      override def findAllIds(): EitherT[IO, RepositoryError, List[ProjectId]] = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) =
+        updatedStatus = Some(status)
+        updateCalled = true
+        EitherT.pure(())
+      override def create(p: CreateProjectPayload) = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+
+    val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient)
+    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Approved).value.unsafeRunSync()
+
+    assert(result.isRight)
+    assert(updateCalled)
+    assertEquals(updatedStatus, Some(ProjectStatus.Approved))
+
+  test("updateProjectStatus should fail if project is not Pending"):
+    val adminId = UserId(99)
+    val mockCaps = new CheckCapabilities[IO]:
+      def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
+      def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
+      def subsetOrError(u: UserId, caps: Set[UserCapability]) =
+        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+
+    val activeProject = existingProject.copy(status = ProjectStatus.Active)
+
+    val repoMock = new ProjectRepository[IO]:
+      override def find(id: ProjectId) = EitherT.pure(Some(activeProject))
+      override def findMany(ids: List[ProjectId]): EitherT[IO, RepositoryError, List[Project]] = ???
+      override def findAllIds(): EitherT[IO, RepositoryError, List[ProjectId]] = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = EitherT.pure(())
+      override def create(p: CreateProjectPayload) = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+
+    val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient)
+    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Approved).value.unsafeRunSync()
+
+    assert(result.isLeft)
+    result match
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INVALID_PROJECT_STATUS")
+      case _ => fail("Expected INVALID_PROJECT_STATUS")

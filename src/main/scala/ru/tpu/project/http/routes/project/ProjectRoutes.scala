@@ -6,6 +6,8 @@ import org.http4s.HttpRoutes
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.SearchSort
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
@@ -19,6 +21,7 @@ import ru.tpu.project.core.service.project.ProjectService
 import ru.tpu.project.core.service.project.UpdateProjectRequest
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
+import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
 import ru.tpu.project.http.routes.project.ProjectErrors.createProjectErrorOutput
 import ru.tpu.project.http.routes.project.ProjectErrors.getProjectErrorOutput
 import sttp.tapir.*
@@ -72,11 +75,17 @@ object ProjectRoutes:
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Проект успешно удален"))
     .errorOut(createProjectErrorOutput)
 
+  // POST /api/project/{projectId}/status/{status}
+  private val updateProjectStatusEndpoint = endpoint.post
+    .in("project" / path[String]("projectId") / "status" / path[String]("status"))
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Статус проекта успешно изменен"))
+    .errorOut(createProjectErrorOutput)
+
   def publicEndpoints: List[AnyEndpoint] =
     List(getProjectEndpoint, searchProjectsEndpoint).map(_.tag("project"))
 
   def authedEndpoints: List[AnyEndpoint] =
-    List(createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint).map(_.tag("project"))
+    List(createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint, updateProjectStatusEndpoint).map(_.tag("project"))
 
   def routes[F[_]: Async](
     projectService: ProjectService[F],
@@ -135,10 +144,32 @@ object ProjectRoutes:
           .map(_.leftMap(_.toTapir))
       }
 
+    val updateProjectStatusServer = updateProjectStatusEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (adminId: UserId) => (projectIdStr, statusStr) =>
+        val projectId = ProjectId.unsafe(projectIdStr)
+
+        val targetStatusEither: Either[AppError, ProjectStatus] =
+          ProjectStatus.fromString(statusStr)
+            .filter(s => s == ProjectStatus.Approved || s == ProjectStatus.Rejected)
+            .toRight(ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are 'approved', 'rejected'"))
+
+        targetStatusEither match
+          case Left(error) =>
+            appErrorToTapir(error).asLeft[Unit].pure[F]
+          case Right(targetStatus) =>
+            projectService
+              .updateProjectStatus(adminId, projectId, targetStatus)
+              .value
+              .map(_.leftMap(appErrorToTapir))
+      }
+
     serverInterpreter[F].toRoutes(List(
       getProjectServer,
       searchProjectsServer,
       postProjectServer,
       updateProjectServer,
-      deleteProjectServer
+      deleteProjectServer,
+      updateProjectStatusServer
     ))

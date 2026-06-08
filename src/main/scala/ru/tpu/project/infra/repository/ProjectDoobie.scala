@@ -29,6 +29,7 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
+import ru.tpu.project.core.domain.project.usecase.dto.DtoAudienceSegmentUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.skill.Skill
@@ -44,58 +45,102 @@ object ProjectDoobie:
           case partner: ProjectPartnerId =>
             (Some(partner.value.asInstanceOf[String]), None)
 
-        val (projectType, insertDetails) = p match
+        val (projectType, insertDetails: ConnectionIO[Unit]) = p match
           case s: CreateStudyProjectPayload =>
-            val mvpArray = s.prdMeta.mvp.value.map(_.value)
+            val keyFuncArray = s.prdMeta.keyFunctionality.value.map(_.value)
             val query =
               sql"""
-                        INSERT INTO study_project_details (project_id, title, description, problem, goal, mvp)
+                        INSERT INTO study_project_details (project_id, prerequisites, project_goal, key_functionality)
                         VALUES (
-                          ${p.id.value}, ${p.meta.title.value}, ${p.meta.description.value},
-                          ${s.prdMeta.problem.value}, ${s.prdMeta.goal.value}, $mvpArray
+                          ${p.id.value},
+                          ${s.prdMeta.prerequisites.value},
+                          ${s.prdMeta.projectGoal.value},
+                          $keyFuncArray
                         )
-                      """.update.run
+                      """.update.run.void
             ("Study", query)
 
           case c: CreateCaseProjectPayload =>
-            val reqArray = c.prdMeta.requirements.value.map(_.value)
-            val mvpArray = c.prdMeta.mvp.value.map(_.value)
-            val query =
+            val functionalArray = c.prdMeta.functional.map(_.value)
+            val insertCaseDetails =
               sql"""
-                        INSERT INTO case_project_details (project_id, title, description, problem, context, audience, requirements, mvp)
+                        INSERT INTO case_project_details (project_id, prerequisites, project_goal, functional, problem_statement)
                         VALUES (
-                          ${p.id.value}, ${p.meta.title.value}, ${p.meta.description.value},
-                          ${c.prdMeta.problem.value}, ${c.prdMeta.context.value}, ${c.prdMeta.audience.value},
-                          $reqArray, $mvpArray
+                          ${p.id.value},
+                          ${c.prdMeta.prerequisites.value},
+                          ${c.prdMeta.projectGoal.value},
+                          $functionalArray,
+                          ${c.prdMeta.problemStatement.value}
+                        )
+                      """.update.run.void
+
+            val insertAudience = c.prdMeta.audience.value.zipWithIndex.traverse { case (seg, idx) =>
+              val segmentNumber = idx + 1
+              sql"""
+                        INSERT INTO project_audiences (project_id, segment_number, title, min_age, max_age, description)
+                        VALUES (
+                          ${p.id.value},
+                          $segmentNumber,
+                          ${seg.title.value},
+                          ${seg.minAge},
+                          ${seg.maxAge},
+                          ${seg.description.value}
                         )
                       """.update.run
+            }.void
 
-            ("Case", query)
+            ("Case", insertCaseDetails >> insertAudience)
 
           case r: CreateRealProjectPayload =>
-            val reqArray = r.prdMeta.requirements.value.map(_.value)
-            val metricsArray = r.prdMeta.metrics.value.map(_.value)
+            val functionalArray = r.prdMeta.functional.map(_.value)
+            val nonFunctionalArray = r.prdMeta.nonFunctional.map(_.value)
+            val businessMetricsArray = r.prdMeta.businessMetrics.map(_.value)
+            val projectPlanArray = r.prdMeta.projectPlan.map(_.value)
 
-            val query =
+            val insertRealDetails =
               sql"""
-                        INSERT INTO real_project_details (project_id, title, description, product_vision, project_goal, business_goal, audience, requirements, metrics)
+                        INSERT INTO real_project_details (
+                          project_id, product_vision, project_goal, business_goal,
+                          functional, non_functional, business_metrics, project_plan
+                        ) VALUES (
+                          ${p.id.value},
+                          ${r.prdMeta.productVision.value},
+                          ${r.prdMeta.projectGoal.value},
+                          ${r.prdMeta.businessGoal.value},
+                          $functionalArray,
+                          $nonFunctionalArray,
+                          $businessMetricsArray,
+                          $projectPlanArray
+                        )
+                      """.update.run.void
+
+            val insertAudience = r.prdMeta.audience.value.zipWithIndex.traverse { case (seg, idx) =>
+              val segmentNumber = idx + 1
+              sql"""
+                        INSERT INTO project_audiences (project_id, segment_number, title, min_age, max_age, description)
                         VALUES (
-                          ${p.id.value}, ${p.meta.title.value}, ${p.meta.description.value},
-                          ${r.prdMeta.productVision.value}, ${r.prdMeta.projectGoal.value}, ${r.prdMeta.businessGoal.value},
-                          ${r.prdMeta.audience.value}, $reqArray, $metricsArray
+                          ${p.id.value},
+                          $segmentNumber,
+                          ${seg.title.value},
+                          ${seg.minAge},
+                          ${seg.maxAge},
+                          ${seg.description.value}
                         )
                       """.update.run
+            }.void
 
-            ("Real", query)
+            ("Real", insertRealDetails >> insertAudience)
 
         val transaction: ConnectionIO[Unit] = for {
           _ <-
             sql"""
                       INSERT INTO projects (
-                        project_id, type_id, owner_id, real_partner_id, user_partner_id,
+                        project_id, title, description, type_id, owner_id, real_partner_id, user_partner_id,
                         status_id, checkpoint_id, created_at, edited_at, approved_at
                       ) VALUES (
                         ${p.id.value},
+                        ${p.meta.title.value},
+                        ${p.meta.description.value},
                         (SELECT type_id FROM project_types_catalog WHERE type_name = $projectType),
                         ${p.ownerId.value},
                         $realPartnerId,
@@ -149,15 +194,15 @@ object ProjectDoobie:
           val query: ConnectionIO[List[Project]] = for {
 
             baseRows <- (fr"""
-              SELECT p.project_id, p.owner_id, p.real_partner_id, p.user_partner_id,
+              SELECT p.project_id, p.title, p.description, p.owner_id, p.real_partner_id, p.user_partner_id,
                      (SELECT type_name FROM project_types_catalog WHERE type_id = p.type_id),
                      (SELECT status_name FROM project_statuses_catalog WHERE status_id = p.status_id),
                      p.checkpoint_id, p.created_at, p.edited_at, p.approved_at
               FROM projects p WHERE""" ++ Fragments.in(fr"p.project_id", idStrs))
-              .query[(String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant])]
+              .query[(String, String, String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant])]
               .to[List]
 
-            partnersEither = baseRows.traverse { case (pId, _, realPartId, _, _, _, _, _, _, _) =>
+            partnersEither = baseRows.traverse { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _) =>
               realPartId match
                 case Some(rId) => Right(pId -> ProjectPartnerId(NanoId.unsafe(rId), None))
                 case None      => Left(new IllegalStateException(s"Project $pId has no partner!"))
@@ -165,7 +210,7 @@ object ProjectDoobie:
             partners <- partnersEither.liftTo[ConnectionIO]
             partnerByProject = partners.toMap
 
-            checkpointIdNel = NonEmptyList.fromList(baseRows.map(_._7).distinct)
+            checkpointIdNel = NonEmptyList.fromList(baseRows.map(_._9).distinct)
 
             checkpointNameById <- checkpointIdNel match
               case None => FC.pure(Map.empty[String, String])
@@ -228,34 +273,45 @@ object ProjectDoobie:
               .query[(String, String, String)].to[List]
             tagsByProject = tagsRows.groupMap(_._1)(t => ProjectTag(ProjectTagId.unsafe(t._2), SafeString.trust(t._3)))
 
-            byType = baseRows.groupBy(_._5)
+            byType = baseRows.groupBy(_._7)
 
             studyDetailById <- NonEmptyList.fromList(byType.getOrElse("Study", Nil).map(_._1)) match
-              case None => FC.pure(Map.empty[String, (String, String, String, String, List[String])])
+              case None => FC.pure(Map.empty[String, (String, String, List[String])])
               case Some(sIds) =>
-                (fr"SELECT project_id, title, description, problem, goal, mvp FROM study_project_details WHERE" ++
+                (fr"SELECT project_id, prerequisites, project_goal, key_functionality FROM study_project_details WHERE" ++
                   Fragments.in(fr"project_id", sIds))
-                  .query[(String, String, String, String, String, List[String])].to[List]
-                  .map(_.map(r => r._1 -> (r._2, r._3, r._4, r._5, r._6)).toMap)
+                  .query[(String, String, String, List[String])].to[List]
+                  .map(_.map(r => r._1 -> (r._2, r._3, r._4)).toMap)
 
             caseDetailById <- NonEmptyList.fromList(byType.getOrElse("Case", Nil).map(_._1)) match
-              case None => FC.pure(Map.empty[String, (String, String, String, String, String, List[String], List[String])])
+              case None => FC.pure(Map.empty[String, (String, String, List[String], String)])
               case Some(cIds) =>
-                (fr"SELECT project_id, title, description, problem, context, audience, requirements, mvp FROM case_project_details WHERE" ++
+                (fr"SELECT project_id, prerequisites, project_goal, functional, problem_statement FROM case_project_details WHERE" ++
                   Fragments.in(fr"project_id", cIds))
-                  .query[(String, String, String, String, String, String, List[String], List[String])].to[List]
-                  .map(_.map(r => r._1 -> (r._2, r._3, r._4, r._5, r._6, r._7, r._8)).toMap)
+                  .query[(String, String, String, List[String], String)].to[List]
+                  .map(_.map(r => r._1 -> (r._2, r._3, r._4, r._5)).toMap)
 
             realDetailById <- NonEmptyList.fromList(byType.getOrElse("Real", Nil).map(_._1)) match
-              case None => FC.pure(Map.empty[String, (String, String, String, String, String, String, List[String], List[String])])
+              case None => FC.pure(Map.empty[String, (String, String, String, List[String], List[String], List[String], List[String])])
               case Some(rIds) =>
-                (fr"SELECT project_id, title, description, product_vision, project_goal, business_goal, audience, requirements, metrics FROM real_project_details WHERE" ++
+                (fr"SELECT project_id, product_vision, project_goal, business_goal, functional, non_functional, business_metrics, project_plan FROM real_project_details WHERE" ++
                   Fragments.in(fr"project_id", rIds))
-                  .query[(String, String, String, String, String, String, String, List[String], List[String])].to[List]
-                  .map(_.map(r => r._1 -> (r._2, r._3, r._4, r._5, r._6, r._7, r._8, r._9)).toMap)
+                  .query[(String, String, String, String, List[String], List[String], List[String], List[String])].to[List]
+                  .map(_.map(r => r._1 -> (r._2, r._3, r._4, r._5, r._6, r._7, r._8)).toMap)
+
+            audienceProjectIds = NonEmptyList.fromList(
+              byType.getOrElse("Case", Nil).map(_._1) ++ byType.getOrElse("Real", Nil).map(_._1)
+            )
+            audienceByProject <- audienceProjectIds match
+              case None => FC.pure(Map.empty[String, List[AudienceSegment]])
+              case Some(pIds) =>
+                (fr"SELECT project_id, title, min_age, max_age, description FROM project_audiences WHERE" ++
+                  Fragments.in(fr"project_id", pIds) ++ fr"ORDER BY project_id, segment_number ASC")
+                  .query[(String, String, Option[Int], Option[Int], String)].to[List]
+                  .map(_.groupMap(_._1)(r => AudienceSegment(SafeString.trust(r._2), r._3, r._4, SafeString.trust(r._5))))
 
             projectsEither = baseRows.traverse:
-              case (pId, oId, _, _, typeName, statusName, checkId, createdAt, editedAt, approvedAt) =>
+              case (pId, title, desc, oId, _, _, typeName, statusName, checkId, createdAt, editedAt, approvedAt) =>
                 val id         = ProjectId.unsafe(pId)
                 val partner    = partnerByProject(pId)
                 val status     = ProjectStatus.valueOf(statusName)
@@ -265,39 +321,37 @@ object ProjectDoobie:
                 val roles      = rolesByProject.getOrElse(pId, List.empty).toSet
                 val tags       = tagsByProject.getOrElse(pId, List.empty).toSet
                 val owner      = UserId(oId)
+                val meta       = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
 
                 typeName match
                   case "Study" =>
                     studyDetailById.get(pId)
                       .toRight(new IllegalStateException(s"Missing study details for $pId"))
-                      .map { case (title, desc, prob, goal, mvp) =>
-                        StudyProject(id, owner, partner, status, checkpoints, roles, tags,
-                          ProjectMeta(SafeString.trust(title), SafeString.trust(desc)),
-                          StudyPrdMeta(SafeString.trust(prob), SafeString.trust(goal),
-                            LimitedList.trust(mvp.map(SafeString.trust))),
+                      .map { case (prereq, goal, keyFunc) =>
+                        StudyProject(id, owner, partner, status, checkpoints, roles, tags, meta,
+                          StudyPrdMeta(SafeString.trust(prereq), SafeString.trust(goal),
+                            LimitedList.trust(keyFunc.map(SafeString.trust))),
                           createdAt, editedAt, approvedAt)
                       }
                   case "Case" =>
                     caseDetailById.get(pId)
                       .toRight(new IllegalStateException(s"Missing case details for $pId"))
-                      .map { case (title, desc, prob, ctx, aud, reqs, mvp) =>
-                        CaseProject(id, owner, partner, status, checkpoints, roles, tags,
-                          ProjectMeta(SafeString.trust(title), SafeString.trust(desc)),
-                          CasePrdMeta(SafeString.trust(prob), SafeString.trust(ctx), SafeString.trust(aud),
-                            LimitedList.trust(reqs.map(SafeString.trust)),
-                            LimitedList.trust(mvp.map(SafeString.trust))),
+                      .map { case (prereq, goal, functional, problemStatement) =>
+                        val audience = LimitedList.trust[1, 3, AudienceSegment](audienceByProject.getOrElse(pId, List.empty))
+                        CaseProject(id, owner, partner, status, checkpoints, roles, tags, meta,
+                          CasePrdMeta(SafeString.trust(prereq), audience, SafeString.trust(goal),
+                            functional.map(SafeString.trust), SafeString.trust(problemStatement)),
                           createdAt, editedAt, approvedAt)
                       }
                   case "Real" =>
                     realDetailById.get(pId)
                       .toRight(new IllegalStateException(s"Missing real details for $pId"))
-                      .map { case (title, desc, pv, pg, bg, aud, reqs, metrics) =>
-                        RealProject(id, owner, partner, status, checkpoints, roles, tags,
-                          ProjectMeta(SafeString.trust(title), SafeString.trust(desc)),
-                          RealPrdMeta(SafeString.trust(pv), SafeString.trust(pg), SafeString.trust(bg),
-                            LimitedList.trust(metrics.map(SafeString.trust)),
-                            SafeString.trust(aud),
-                            LimitedList.trust(reqs.map(SafeString.trust))),
+                      .map { case (pv, pg, bg, functional, nonFunctional, businessMetrics, projectPlan) =>
+                        val audience = LimitedList.trust[1, 3, AudienceSegment](audienceByProject.getOrElse(pId, List.empty))
+                        RealProject(id, owner, partner, status, checkpoints, roles, tags, meta,
+                          RealPrdMeta(SafeString.trust(pv), audience, SafeString.trust(pg), SafeString.trust(bg),
+                            functional.map(SafeString.trust), nonFunctional.map(SafeString.trust),
+                            businessMetrics.map(SafeString.trust), projectPlan.map(SafeString.trust)),
                           createdAt, editedAt, approvedAt)
                       }
                   case unknown =>
@@ -316,17 +370,35 @@ object ProjectDoobie:
 
         runDoobie(query)
 
+      private def updateAudiences(projectId: String, audiences: List[DtoAudienceSegmentUpdate]): ConnectionIO[Unit] =
+        for {
+          _ <- sql"DELETE FROM project_audiences WHERE project_id = $projectId".update.run.void
+          _ <- audiences.zipWithIndex.traverse { case (seg, idx) =>
+            val segmentNumber = idx + 1
+            sql"""
+              INSERT INTO project_audiences (project_id, segment_number, title, min_age, max_age, description)
+              VALUES ($projectId, $segmentNumber, ${seg.title}, ${seg.minAge}, ${seg.maxAge}, ${seg.description})
+            """.update.run
+          }
+        } yield ()
+
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] =
         val transaction: ConnectionIO[Unit] = for {
+          _ <- sql"UPDATE projects SET title = ${updateDto.details.title}, description = ${updateDto.details.description}, edited_at = NOW() WHERE project_id = ${projectId.value}".update.run.void
+
           _ <- updateDto.details match
             case s: DtoProjectDetailsUpdate.Study =>
-              sql"UPDATE study_project_details SET title=${s.title}, description=${s.description}, problem=${s.problem}, goal=${s.goal}, mvp=${s.mvp} WHERE project_id=${projectId.value}".update.run.void
+              sql"UPDATE study_project_details SET prerequisites=${s.prerequisites}, project_goal=${s.projectGoal}, key_functionality=${s.keyFunctionality} WHERE project_id=${projectId.value}".update.run.void
             case c: DtoProjectDetailsUpdate.Case =>
-              sql"UPDATE case_project_details SET title=${c.title}, description=${c.description}, problem=${c.problem}, context=${c.context}, audience=${c.audience}, requirements=${c.requirements}, mvp=${c.mvp} WHERE project_id=${projectId.value}".update.run.void
+              for {
+                _ <- sql"UPDATE case_project_details SET prerequisites=${c.prerequisites}, project_goal=${c.projectGoal}, functional=${c.functional}, problem_statement=${c.problemStatement} WHERE project_id=${projectId.value}".update.run.void
+                _ <- updateAudiences(projectId.value, c.audience)
+              } yield ()
             case r: DtoProjectDetailsUpdate.Real =>
-              sql"UPDATE real_project_details SET title=${r.title}, description=${r.description}, product_vision=${r.productVision}, project_goal=${r.projectGoal}, business_goal=${r.businessGoal}, audience=${r.audience}, requirements=${r.requirements}, metrics=${r.metrics} WHERE project_id=${projectId.value}".update.run.void
-
-          _ <- sql"UPDATE projects SET edited_at = NOW() WHERE project_id=${projectId.value}".update.run.void
+              for {
+                _ <- sql"UPDATE real_project_details SET product_vision=${r.productVision}, project_goal=${r.projectGoal}, business_goal=${r.businessGoal}, functional=${r.functional}, non_functional=${r.nonFunctional}, business_metrics=${r.businessMetrics}, project_plan=${r.projectPlan} WHERE project_id=${projectId.value}".update.run.void
+                _ <- updateAudiences(projectId.value, r.audience)
+              } yield ()
 
           _ <- updateDto.roleIdsToDelete.toList.traverse { id =>
             sql"DELETE FROM project_roles WHERE role_id=${id.value} AND project_id=${projectId.value}".update.run
@@ -389,5 +461,20 @@ object ProjectDoobie:
           .map(ProjectRoleId.unsafe)
           .to[List]
           .map(_.toSet)
+
+        runDoobie(query)
+
+      override def updateStatus(
+        id: ProjectId,
+        status: ProjectStatus,
+        approvedAt: Option[Instant]
+      ): EitherT[F, RepositoryError, Unit] =
+        val query =
+          sql"""
+            UPDATE projects
+            SET status_id = (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${status.toString}),
+                approved_at = $approvedAt
+            WHERE project_id = ${id.value}
+          """.update.run.void
 
         runDoobie(query)

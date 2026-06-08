@@ -9,8 +9,8 @@ import sttp.tapir.Schema
 import ru.tpu.project.core.domain.common.strings.SafeString
 
 case class ProjectMeta(
-  title: SafeString[1, 64],
-  description: SafeString[1, 512],
+  title: SafeString[100, 500],
+  description: SafeString[100, 500],
 )
 object ProjectMeta:
   given Decoder[ProjectMeta] = deriveDecoder

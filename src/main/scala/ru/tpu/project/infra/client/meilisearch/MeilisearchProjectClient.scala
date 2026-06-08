@@ -33,20 +33,24 @@ object MeilisearchProjectClient:
     createdAt: Long,
     title: String,
     description: String,
-    problem: Option[String],
-    goal: Option[String],
-    mvp: List[String],
-    context: Option[String],
-    audience: Option[String],
-    requirements: List[String],
-    productVision: Option[String],
+    prerequisites: Option[String],
     projectGoal: Option[String],
+    keyFunctionality: List[String],
+    audience: List[String],
+    functional: List[String],
+    problemStatement: Option[String],
+    productVision: Option[String],
     businessGoal: Option[String],
-    metrics: List[String]
+    nonFunctional: List[String],
+    businessMetrics: List[String],
+    projectPlan: List[String]
   )
 
   private object ProjectDocument:
     given Encoder[ProjectDocument] = deriveEncoder
+
+    private def audienceTexts(segs: List[AudienceSegment]): List[String] =
+      segs.flatMap(a => List(a.title.value, a.description.value))
 
     def from(p: Project): ProjectDocument =
       val tagIds      = p.tags.toList.map(_.tagId.value)
@@ -61,10 +65,12 @@ object MeilisearchProjectClient:
           userIds = userIds, managerId = managerId,
           createdAt = s.createdAt.toEpochMilli,
           title = s.meta.title.value, description = s.meta.description.value,
-          problem = Some(s.prdMeta.problem.value), goal = Some(s.prdMeta.goal.value),
-          mvp = s.prdMeta.mvp.value.map(_.value),
-          context = None, audience = None, requirements = List.empty,
-          productVision = None, projectGoal = None, businessGoal = None, metrics = List.empty
+          prerequisites = Some(s.prdMeta.prerequisites.value),
+          projectGoal = Some(s.prdMeta.projectGoal.value),
+          keyFunctionality = s.prdMeta.keyFunctionality.value.map(_.value),
+          audience = List.empty, functional = List.empty, problemStatement = None,
+          productVision = None, businessGoal = None,
+          nonFunctional = List.empty, businessMetrics = List.empty, projectPlan = List.empty
         )
         case c: CaseProject => ProjectDocument(
           id = c.id.value, status = c.status.toString,
@@ -72,11 +78,14 @@ object MeilisearchProjectClient:
           userIds = userIds, managerId = managerId,
           createdAt = c.createdAt.toEpochMilli,
           title = c.meta.title.value, description = c.meta.description.value,
-          problem = Some(c.prdMeta.problem.value), goal = None,
-          mvp = c.prdMeta.mvp.value.map(_.value),
-          context = Some(c.prdMeta.context.value), audience = Some(c.prdMeta.audience.value),
-          requirements = c.prdMeta.requirements.value.map(_.value),
-          productVision = None, projectGoal = None, businessGoal = None, metrics = List.empty
+          prerequisites = Some(c.prdMeta.prerequisites.value),
+          projectGoal = Some(c.prdMeta.projectGoal.value),
+          keyFunctionality = List.empty,
+          audience = audienceTexts(c.prdMeta.audience.value),
+          functional = c.prdMeta.functional.map(_.value),
+          problemStatement = Some(c.prdMeta.problemStatement.value),
+          productVision = None, businessGoal = None,
+          nonFunctional = List.empty, businessMetrics = List.empty, projectPlan = List.empty
         )
         case r: RealProject => ProjectDocument(
           id = r.id.value, status = r.status.toString,
@@ -84,13 +93,17 @@ object MeilisearchProjectClient:
           userIds = userIds, managerId = managerId,
           createdAt = r.createdAt.toEpochMilli,
           title = r.meta.title.value, description = r.meta.description.value,
-          problem = None, goal = None, mvp = List.empty,
-          context = None, audience = Some(r.prdMeta.audience.value),
-          requirements = r.prdMeta.requirements.value.map(_.value),
-          productVision = Some(r.prdMeta.productVision.value),
+          prerequisites = None,
           projectGoal = Some(r.prdMeta.projectGoal.value),
+          keyFunctionality = List.empty,
+          audience = audienceTexts(r.prdMeta.audience.value),
+          functional = r.prdMeta.functional.map(_.value),
+          problemStatement = None,
+          productVision = Some(r.prdMeta.productVision.value),
           businessGoal = Some(r.prdMeta.businessGoal.value),
-          metrics = r.prdMeta.metrics.value.map(_.value)
+          nonFunctional = r.prdMeta.nonFunctional.map(_.value),
+          businessMetrics = r.prdMeta.businessMetrics.map(_.value),
+          projectPlan = r.prdMeta.projectPlan.map(_.value)
         )
 
   private case class SearchHit(id: String)
@@ -133,9 +146,9 @@ object MeilisearchProjectClient:
     sortableAttributes = List("createdAt"),
     searchableAttributes = List(
       "title", "description", "tagNames",
-      "problem", "goal", "mvp",
-      "context", "audience", "requirements",
-      "productVision", "projectGoal", "businessGoal", "metrics"
+      "prerequisites", "projectGoal", "keyFunctionality",
+      "audience", "functional", "problemStatement",
+      "productVision", "businessGoal", "nonFunctional", "businessMetrics", "projectPlan"
     )
   )
 
