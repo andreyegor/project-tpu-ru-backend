@@ -2,7 +2,7 @@ package ru.tpu.project.core.domain.project
 
 import io.circe.Decoder
 import io.circe.Encoder
-import sttp.tapir.Schema
+import sttp.tapir.{Codec, CodecFormat, Schema}
 
 enum ProjectStatus(val str: String):
   case Pending extends ProjectStatus("pending")
@@ -24,3 +24,8 @@ object ProjectStatus:
   }
 
   given Schema[ProjectStatus] = Schema.derivedEnumeration()
+
+  given Codec[String, ProjectStatus, CodecFormat.TextPlain] =
+    Codec.string.mapEither { s =>
+      fromString(s).toRight(s"Invalid ProjectStatus: $s")
+    }(_.str)
