@@ -37,6 +37,6 @@ object AuthenticationMiddleware:
   ): Option[SessionAccessToken] => F[Either[(StatusCode, ErrorPayload), Option[UserId]]] =
     (accessTokenValue: Option[SessionAccessToken]) =>
       val resolved: F[Option[UserId]] = accessTokenValue match
-        case None        => Option.empty[UserId].pure[F]
+        case None => Option.empty[UserId].pure[F]
         case Some(token) => tokensBuilder.decodeAccessToken(token).value
       resolved.map(opt => Right[(StatusCode, ErrorPayload), Option[UserId]](opt))

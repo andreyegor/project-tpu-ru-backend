@@ -7,11 +7,11 @@ import io.circe.*
 import io.circe.generic.semiauto.*
 import io.circe.syntax.*
 
+import ru.tpu.project.core.algebra.client.search.IndexStats
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
 import ru.tpu.project.core.algebra.client.search.SearchSort
-import ru.tpu.project.core.algebra.client.search.IndexStats
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.ProjectId
@@ -53,58 +53,58 @@ object MeilisearchProjectClient:
       segs.flatMap(a => List(a.title.value, a.description.value))
 
     def from(p: Project): ProjectDocument =
-      val tagIds      = p.tags.toList.map(_.tagId.value)
-      val tagNames    = p.tags.toList.map(_.tagName.value)
+      val tagIds = p.tags.toList.map(_.tagId.value)
+      val tagNames = p.tags.toList.map(_.tagName.value)
       val roleTypeIds = p.roles.toList.map(_.roleType.id.value)
-      val userIds     = p.roles.toList.flatMap(_.places.toList).map(_.value)
-      val managerId   = p.ownerId.value
+      val userIds = p.roles.toList.flatMap(_.places.toList).map(_.value)
+      val managerId = p.ownerId.value
       p match
         case s: StudyProject => ProjectDocument(
-          id = s.id.value, status = s.status.toString,
-          tagIds = tagIds, tagNames = tagNames, roleTypeIds = roleTypeIds,
-          userIds = userIds, managerId = managerId,
-          createdAt = s.createdAt.toEpochMilli,
-          title = s.meta.title.value, description = s.meta.description.value,
-          prerequisites = Some(s.prdMeta.prerequisites.value),
-          projectGoal = Some(s.prdMeta.projectGoal.value),
-          keyFunctionality = s.prdMeta.keyFunctionality.value.map(_.value),
-          audience = List.empty, functional = List.empty, problemStatement = None,
-          productVision = None, businessGoal = None,
-          nonFunctional = List.empty, businessMetrics = List.empty, projectPlan = List.empty
-        )
+            id = s.id.value, status = s.status.toString,
+            tagIds = tagIds, tagNames = tagNames, roleTypeIds = roleTypeIds,
+            userIds = userIds, managerId = managerId,
+            createdAt = s.createdAt.toEpochMilli,
+            title = s.meta.title.value, description = s.meta.description.value,
+            prerequisites = Some(s.prdMeta.prerequisites.value),
+            projectGoal = Some(s.prdMeta.projectGoal.value),
+            keyFunctionality = s.prdMeta.keyFunctionality.value.map(_.value),
+            audience = List.empty, functional = List.empty, problemStatement = None,
+            productVision = None, businessGoal = None,
+            nonFunctional = List.empty, businessMetrics = List.empty, projectPlan = List.empty
+          )
         case c: CaseProject => ProjectDocument(
-          id = c.id.value, status = c.status.toString,
-          tagIds = tagIds, tagNames = tagNames, roleTypeIds = roleTypeIds,
-          userIds = userIds, managerId = managerId,
-          createdAt = c.createdAt.toEpochMilli,
-          title = c.meta.title.value, description = c.meta.description.value,
-          prerequisites = Some(c.prdMeta.prerequisites.value),
-          projectGoal = Some(c.prdMeta.projectGoal.value),
-          keyFunctionality = List.empty,
-          audience = audienceTexts(c.prdMeta.audience.value),
-          functional = c.prdMeta.functional.map(_.value),
-          problemStatement = Some(c.prdMeta.problemStatement.value),
-          productVision = None, businessGoal = None,
-          nonFunctional = List.empty, businessMetrics = List.empty, projectPlan = List.empty
-        )
+            id = c.id.value, status = c.status.toString,
+            tagIds = tagIds, tagNames = tagNames, roleTypeIds = roleTypeIds,
+            userIds = userIds, managerId = managerId,
+            createdAt = c.createdAt.toEpochMilli,
+            title = c.meta.title.value, description = c.meta.description.value,
+            prerequisites = Some(c.prdMeta.prerequisites.value),
+            projectGoal = Some(c.prdMeta.projectGoal.value),
+            keyFunctionality = List.empty,
+            audience = audienceTexts(c.prdMeta.audience.value),
+            functional = c.prdMeta.functional.map(_.value),
+            problemStatement = Some(c.prdMeta.problemStatement.value),
+            productVision = None, businessGoal = None,
+            nonFunctional = List.empty, businessMetrics = List.empty, projectPlan = List.empty
+          )
         case r: RealProject => ProjectDocument(
-          id = r.id.value, status = r.status.toString,
-          tagIds = tagIds, tagNames = tagNames, roleTypeIds = roleTypeIds,
-          userIds = userIds, managerId = managerId,
-          createdAt = r.createdAt.toEpochMilli,
-          title = r.meta.title.value, description = r.meta.description.value,
-          prerequisites = None,
-          projectGoal = Some(r.prdMeta.projectGoal.value),
-          keyFunctionality = List.empty,
-          audience = audienceTexts(r.prdMeta.audience.value),
-          functional = r.prdMeta.functional.map(_.value),
-          problemStatement = None,
-          productVision = Some(r.prdMeta.productVision.value),
-          businessGoal = Some(r.prdMeta.businessGoal.value),
-          nonFunctional = r.prdMeta.nonFunctional.map(_.value),
-          businessMetrics = r.prdMeta.businessMetrics.map(_.value),
-          projectPlan = r.prdMeta.projectPlan.map(_.value)
-        )
+            id = r.id.value, status = r.status.toString,
+            tagIds = tagIds, tagNames = tagNames, roleTypeIds = roleTypeIds,
+            userIds = userIds, managerId = managerId,
+            createdAt = r.createdAt.toEpochMilli,
+            title = r.meta.title.value, description = r.meta.description.value,
+            prerequisites = None,
+            projectGoal = Some(r.prdMeta.projectGoal.value),
+            keyFunctionality = List.empty,
+            audience = audienceTexts(r.prdMeta.audience.value),
+            functional = r.prdMeta.functional.map(_.value),
+            problemStatement = None,
+            productVision = Some(r.prdMeta.productVision.value),
+            businessGoal = Some(r.prdMeta.businessGoal.value),
+            nonFunctional = r.prdMeta.nonFunctional.map(_.value),
+            businessMetrics = r.prdMeta.businessMetrics.map(_.value),
+            projectPlan = r.prdMeta.projectPlan.map(_.value)
+          )
 
   private case class SearchHit(id: String)
   private object SearchHit:
@@ -183,10 +183,12 @@ object MeilisearchProjectClient:
         EitherT.fromEither[F](
           json.as[MeiliSearchResponse]
             .leftMap(e => ClientError.InvalidJson("MEILI_INVALID_JSON", e.getMessage))
-            .map(r => ProjectSearchResult(
-              ids = r.hits.map(h => ProjectId.unsafe(h.id)),
-              total = r.estimatedTotalHits
-            ))
+            .map(r =>
+              ProjectSearchResult(
+                ids = r.hits.map(h => ProjectId.unsafe(h.id)),
+                total = r.estimatedTotalHits
+              )
+            )
         )
       }
 
@@ -245,6 +247,6 @@ object MeilisearchProjectClient:
       Option.when(parts.nonEmpty)(parts.mkString(" AND "))
 
     private def buildSort(sort: SearchSort): List[String] = sort match
-      case SearchSort.Relevance     => List.empty
-      case SearchSort.CreatedAtAsc  => List("createdAt:asc")
+      case SearchSort.Relevance => List.empty
+      case SearchSort.CreatedAtAsc => List("createdAt:asc")
       case SearchSort.CreatedAtDesc => List("createdAt:desc")

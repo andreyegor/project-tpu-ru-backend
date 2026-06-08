@@ -184,7 +184,7 @@ object ProjectDoobie:
 
         runDoobie(transaction).map(_ => ())
 
-      override inline def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]] =
+      inline override def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]] =
         findMany(List(id)).map(_.headOption)
 
       override def findMany(ids: List[ProjectId]): EitherT[F, RepositoryError, List[Project]] =
@@ -205,7 +205,7 @@ object ProjectDoobie:
             partnersEither = baseRows.traverse { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _) =>
               realPartId match
                 case Some(rId) => Right(pId -> ProjectPartnerId(NanoId.unsafe(rId), None))
-                case None      => Left(new IllegalStateException(s"Project $pId has no partner!"))
+                case None => Left(new IllegalStateException(s"Project $pId has no partner!"))
             }
             partners <- partnersEither.liftTo[ConnectionIO]
             partnerByProject = partners.toMap
@@ -312,16 +312,16 @@ object ProjectDoobie:
 
             projectsEither = baseRows.traverse:
               case (pId, title, desc, oId, _, _, typeName, statusName, checkId, createdAt, editedAt, approvedAt) =>
-                val id         = ProjectId.unsafe(pId)
-                val partner    = partnerByProject(pId)
-                val status     = ProjectStatus.valueOf(statusName)
-                val checkName  = checkpointNameById.getOrElse(checkId, "")
+                val id = ProjectId.unsafe(pId)
+                val partner = partnerByProject(pId)
+                val status = ProjectStatus.valueOf(statusName)
+                val checkName = checkpointNameById.getOrElse(checkId, "")
                 val checkItems = checkpointItemsById.getOrElse(checkId, List.empty)
                 val checkpoints = ProjectCheckpoints(ProjectCheckpointId.unsafe(checkId), SafeString.trust(checkName), checkItems)
-                val roles      = rolesByProject.getOrElse(pId, List.empty).toSet
-                val tags       = tagsByProject.getOrElse(pId, List.empty).toSet
-                val owner      = UserId(oId)
-                val meta       = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
+                val roles = rolesByProject.getOrElse(pId, List.empty).toSet
+                val tags = tagsByProject.getOrElse(pId, List.empty).toSet
+                val owner = UserId(oId)
+                val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
 
                 typeName match
                   case "Study" =>
@@ -448,7 +448,7 @@ object ProjectDoobie:
           .query[String]
           .to[List]
           .map(_.map(ProjectId.unsafe))
-        
+
         runDoobie(ids)
 
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[F, RepositoryError, Set[ProjectRoleId]] =

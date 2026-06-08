@@ -33,5 +33,5 @@ object ProjectStatus:
     Codec.string.mapDecode(s =>
       Try(ProjectStatus.valueOf(s)).toEither match
         case Right(v) => DecodeResult.Value(v)
-        case Left(_)  => DecodeResult.Mismatch(s, s"Invalid ProjectStatus: $s")
+        case Left(_) => DecodeResult.Mismatch(s, s"Invalid ProjectStatus: $s")
     )(_.toString)

@@ -30,5 +30,5 @@ object ProjectRoleTypeId:
     Codec.string.mapDecode(s =>
       ProjectRoleTypeId.fromString(s) match
         case Some(v) => DecodeResult.Value(v)
-        case None    => DecodeResult.Mismatch(s, s"Invalid ProjectRoleTypeId: $s")
+        case None => DecodeResult.Mismatch(s, s"Invalid ProjectRoleTypeId: $s")
     )(_.value)

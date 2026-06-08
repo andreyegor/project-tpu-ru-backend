@@ -16,4 +16,4 @@ case class ProjectSearchResponse(
 object ProjectSearchResponse:
   given Encoder[ProjectSearchResponse] = deriveEncoder
   given Decoder[ProjectSearchResponse] = deriveDecoder
-  given Schema[ProjectSearchResponse]  = Schema.derived
+  given Schema[ProjectSearchResponse] = Schema.derived

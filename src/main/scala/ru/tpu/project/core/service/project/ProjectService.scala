@@ -6,8 +6,9 @@ import cats.effect.Async
 import cats.effect.Clock
 import cats.implicits.toBifunctorOps
 import cats.syntax.all.*
-import io.scalaland.chimney.dsl._
+import io.scalaland.chimney.dsl.*
 import org.typelevel.log4cats.Logger
+
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
@@ -46,7 +47,7 @@ object ProjectService:
       private def logIndex[E <: AppError](action: String, projectId: ProjectId)(eff: F[Either[E, Unit]]): F[Unit] =
         eff.flatMap {
           case Right(_) => Async[F].unit
-          case Left(e)  => Logger[F].error(s"$action failed for project ${projectId.value}: ${e.code} ${e.msg}")
+          case Left(e) => Logger[F].error(s"$action failed for project ${projectId.value}: ${e.code} ${e.msg}")
         }.handleErrorWith(e => Logger[F].error(e)(s"$action failed for project ${projectId.value}"))
 
       private def reindex(p: Project): F[Unit] =
@@ -210,7 +211,7 @@ object ProjectService:
         for {
           canSearchAny <- callerId match
             case Some(id) => checkCapabilities.isSubset(id, Set(UserCapability.CanSearchAnyProjects))
-            case None     => EitherT.rightT[F, AppError](false)
+            case None => EitherT.rightT[F, AppError](false)
 
           effectiveQuery <-
             if canSearchAny then EitherT.rightT[F, AppError](query)
@@ -222,15 +223,14 @@ object ProjectService:
                   q => if q.statuses.isEmpty then List(ProjectStatus.Active) else q.statuses
                 )
                 .transform
-              val publicStatusesOnly =
-                (normalized.statuses.toSet -- Set(ProjectStatus.Active, ProjectStatus.Completed)).isEmpty
+              val publicStatusesOnly = (normalized.statuses.toSet -- Set(ProjectStatus.Active, ProjectStatus.Completed)).isEmpty
               EitherT.cond[F](
                 publicStatusesOnly,
                 normalized,
                 AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError
               )
 
-          result   <- searchClient.search(effectiveQuery).leftWiden[AppError]
+          result <- searchClient.search(effectiveQuery).leftWiden[AppError]
           projects <- projectRepo.findMany(result.ids).leftWiden[AppError]
         } yield
           ProjectSearchResponse(

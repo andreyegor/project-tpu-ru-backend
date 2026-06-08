@@ -124,7 +124,7 @@ object ShowcasebackendServer:
         oAuthClientSecret
       )
       meiliHost <- envOrFail("MEILISEARCH_HOST").map(Uri.unsafeFromString(_))
-      meiliKey  <- envOrFail("MEILISEARCH_API_KEY")
+      meiliKey <- envOrFail("MEILISEARCH_API_KEY")
       meiliConfig = MeilisearchConfig(meiliHost, meiliKey)
     } yield
       (

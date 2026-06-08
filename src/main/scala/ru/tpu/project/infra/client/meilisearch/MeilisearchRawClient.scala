@@ -24,10 +24,11 @@ object MeilisearchRawClient:
   def impl[F[_]: Async](
     config: MeilisearchConfig,
     httpClient: Client[F]
-  )(using Logger[F]): MeilisearchRawClient[F] = new MeilisearchRawClient[F]:
+  )(using Logger[F]
+  ): MeilisearchRawClient[F] = new MeilisearchRawClient[F]:
 
     private val authHeader = Header.Raw(ci"Authorization", s"Bearer ${config.apiKey}")
-    private val baseUri    = config.host / "indexes"
+    private val baseUri = config.host / "indexes"
 
     override def postDocuments(index: String, body: Json): EitherT[F, ClientError, Unit] =
       runVoid(Request[F](Method.POST, baseUri / index / "documents")

@@ -3,6 +3,9 @@ package ru.tpu.project.http.routes.project
 import cats.effect.Async
 import cats.syntax.all.*
 import org.http4s.HttpRoutes
+import sttp.tapir.*
+import sttp.tapir.json.circe.jsonBody
+
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.SearchSort
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
@@ -24,8 +27,6 @@ import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
 import ru.tpu.project.http.routes.project.ProjectErrors.createProjectErrorOutput
 import ru.tpu.project.http.routes.project.ProjectErrors.getProjectErrorOutput
-import sttp.tapir.*
-import sttp.tapir.json.circe.jsonBody
 
 object ProjectRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")

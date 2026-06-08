@@ -21,21 +21,21 @@ enum SearchSort:
 
 object SearchSort:
   private def asString(s: SearchSort): String = s match
-    case Relevance     => "relevance"
-    case CreatedAtAsc  => "created_asc"
+    case Relevance => "relevance"
+    case CreatedAtAsc => "created_asc"
     case CreatedAtDesc => "created_desc"
 
   def fromString(s: String): Either[String, SearchSort] = s match
-    case "relevance"    => Right(Relevance)
-    case "created_asc"  => Right(CreatedAtAsc)
+    case "relevance" => Right(Relevance)
+    case "created_asc" => Right(CreatedAtAsc)
     case "created_desc" => Right(CreatedAtDesc)
-    case other          => Left(s"Unknown sort: $other")
+    case other => Left(s"Unknown sort: $other")
 
   given Codec[String, SearchSort, CodecFormat.TextPlain] =
     Codec.string.mapDecode(s =>
       fromString(s) match
         case Right(v) => DecodeResult.Value(v)
-        case Left(e)  => DecodeResult.Mismatch(s, e)
+        case Left(e) => DecodeResult.Mismatch(s, e)
     )(asString)
 
   given Schema[SearchSort] = Schema.string

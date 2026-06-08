@@ -23,7 +23,8 @@ object ModulesBuilder:
     secrets: Secrets,
     @unused httpClient: Client[F],
     repo: Transactor[F]
-  )(using Logger[F]): Resource[F, Modules[F]] =
+  )(using Logger[F]
+  ): Resource[F, Modules[F]] =
     for {
       client <- EmberClientBuilder.default[F].build
       xa = repo

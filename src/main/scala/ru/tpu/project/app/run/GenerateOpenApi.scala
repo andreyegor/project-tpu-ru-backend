@@ -2,6 +2,15 @@ package ru.tpu.project.app.run
 
 import cats.effect.IO
 import cats.effect.IOApp
+import sttp.apispec.openapi.Server
+import sttp.apispec.openapi.circe.yaml.*
+import sttp.tapir.*
+import sttp.tapir.docs.openapi.OpenAPIDocsInterpreter
+
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.Path
+
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.http.openapi.OpenApiHeader
 import ru.tpu.project.http.routes.auth.AuthRoutes
@@ -12,14 +21,6 @@ import ru.tpu.project.http.routes.projectRoleType.ProjectRoleTypeRoutes
 import ru.tpu.project.http.routes.skills.SkillsRoutes
 import ru.tpu.project.http.routes.tag.TagRoutes
 import ru.tpu.project.http.routes.user.UserRoutes
-import sttp.apispec.openapi.Server
-import sttp.apispec.openapi.circe.yaml.*
-import sttp.tapir.*
-import sttp.tapir.docs.openapi.OpenAPIDocsInterpreter
-
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
-import java.nio.file.Path
 
 object GenerateOpenApi extends IOApp.Simple:
   private val accessCookieInput =

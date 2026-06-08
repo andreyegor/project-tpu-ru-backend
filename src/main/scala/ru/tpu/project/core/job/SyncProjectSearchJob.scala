@@ -17,15 +17,15 @@ object SyncProjectSearchJob:
   )(using logger: Logger[F]
   ): F[Unit] =
     val sync = for {
-      dbIds     <- projectRepo.findAllIds().leftWiden[AppError]
+      dbIds <- projectRepo.findAllIds().leftWiden[AppError]
       searchIds <- searchClient.getAllIds.leftWiden[AppError]
-      dbIdSet    = dbIds.toSet
-      orphanIds  = searchIds.filterNot(dbIdSet.contains)
+      dbIdSet = dbIds.toSet
+      orphanIds = searchIds.filterNot(dbIdSet.contains)
 
       _ <- dbIds.grouped(BatchSize).toList.traverse_ { batch =>
         for {
           projects <- projectRepo.findMany(batch).leftWiden[AppError]
-          _        <- searchClient.indexMany(projects).leftWiden[AppError]
+          _ <- searchClient.indexMany(projects).leftWiden[AppError]
         } yield ()
       }
 
