@@ -24,6 +24,7 @@ enum UserCapability:
   case CanEditSkills
   case CanEditTags
   case CanManageProjectRoleTypes
+  case CanSearchAnyProjects
   case CanUpdateProjectStatus
 
 object UserCapability:

@@ -431,6 +431,177 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /projects:
+    get:
+      tags:
+      - project
+      operationId: getProjects
+      parameters:
+      - name: q
+        in: query
+        description: Текстовый запрос
+        required: false
+        schema:
+          default: ''
+          type: string
+      - name: status
+        in: query
+        description: Фильтр по статусу (можно несколько). Для статусов кроме Active/Completed
+          нужна capability CanSearchAnyProjects
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: string
+      - name: tagId
+        in: query
+        description: Фильтр по ID тега (можно несколько)
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: string
+      - name: roleTypeId
+        in: query
+        description: Фильтр по ID типа роли (можно несколько)
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: string
+      - name: userId
+        in: query
+        description: Фильтр по ID участника роли (можно несколько)
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: integer
+            format: int32
+      - name: managerId
+        in: query
+        description: Фильтр по ID менеджера проекта (можно несколько)
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: integer
+            format: int32
+      - name: sort
+        in: query
+        description: 'Сортировка: relevance | created_asc | created_desc'
+        required: false
+        schema:
+          default: relevance
+          type: string
+      - name: offset
+        in: query
+        description: Смещение
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит (макс. 100)
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSearchResponse'
+        '400':
+          description: 'Invalid value for: query parameter userId, Invalid value for:
+            query parameter managerId, Invalid value for: query parameter offset,
+            Invalid value for: query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - project
+      operationId: postProjects
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания проекта
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+        required: true
+      responses:
+        '200':
+          description: Id созданного проекта
+          content:
+            application/json:
+              schema:
+                description: 'Уникальный идентификатор проекта (NanoId, 8 символов,
+                  алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+                type: string
+                format: nanoid
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /skills:
     get:
       tags:
@@ -1003,6 +1174,164 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /projects/checkpoints/{checkpointId}:
+    get:
+      tags:
+      - checkpoint
+      operationId: getProjectsCheckpointsCheckpointid
+      parameters:
+      - name: checkpointId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCheckpoints'
+        '403':
+          description: You do not have permission to edit checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: MISSING_CAPABILITY
+                msg: You do not have permission to edit checkpoints
+        '404':
+          description: Checkpoint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_NOT_FOUND
+                msg: Checkpoint not found
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INTERNAL_ERROR
+                msg: Internal server error
+    put:
+      tags:
+      - checkpoint
+      operationId: putProjectsCheckpointsCheckpointid
+      parameters:
+      - name: checkpointId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Чекпоинты для обновления
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCheckpointPayload'
+        required: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: integer
+                format: int32
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: You do not have permission to edit checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: MISSING_CAPABILITY
+                msg: You do not have permission to edit checkpoints
+        '404':
+          description: Checkpoint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_NOT_FOUND
+                msg: Checkpoint not found
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INTERNAL_ERROR
+                msg: Internal server error
+    delete:
+      tags:
+      - checkpoint
+      operationId: deleteProjectsCheckpointsCheckpointid
+      parameters:
+      - name: checkpointId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: integer
+                format: int32
+        '403':
+          description: You do not have permission to edit checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: MISSING_CAPABILITY
+                msg: You do not have permission to edit checkpoints
+        '404':
+          description: Checkpoint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_NOT_FOUND
+                msg: Checkpoint not found
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INTERNAL_ERROR
+                msg: Internal server error
   /auth/status:
     get:
       tags:
@@ -1324,64 +1653,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
-  /projects:
-    post:
-      tags:
-      - project
-      operationId: postProjects
-      parameters:
-      - name: accessToken
-        in: cookie
-        required: false
-        schema:
-          type: string
-      requestBody:
-        description: Данные для создания проекта
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateProjectRequest'
-        required: true
-      responses:
-        '200':
-          description: Id созданного проекта
-          content:
-            application/json:
-              schema:
-                description: 'Уникальный идентификатор проекта (NanoId, 8 символов,
-                  алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
-                type: string
-                format: nanoid
-        '400':
-          description: 'Invalid value for: body'
-          content:
-            text/plain:
-              schema:
-                type: string
-        '403':
-          description: Недостаточно прав на создание нового проекта.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorPayload'
-              example:
-                code: INSUFFICIENT_PERMISSIONS
-                msg: You can't manage projects
-        '422':
-          description: Указанный проект не найден.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorPayload'
-              example:
-                code: PROJECT_NOT_FOUND
-                msg: PROJECT not found
-        default:
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorPayload'
   /project/{projectId}/status/{status}:
     post:
       tags:
@@ -1542,6 +1813,129 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /projects/checkpoints:
+    get:
+      tags:
+      - checkpoint
+      operationId: getProjectsCheckpoints
+      parameters:
+      - name: offset
+        in: query
+        description: Offset for pagination
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Limit for pagination
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckpointListResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: You do not have permission to edit checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: MISSING_CAPABILITY
+                msg: You do not have permission to edit checkpoints
+        '404':
+          description: Checkpoint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_NOT_FOUND
+                msg: Checkpoint not found
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INTERNAL_ERROR
+                msg: Internal server error
+    post:
+      tags:
+      - checkpoint
+      operationId: postProjectsCheckpoints
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Чекпоинты для создания
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCheckpointPayload'
+        required: true
+      responses:
+        '200':
+          description: ID созданного набора чекпоинтов
+          content:
+            application/json:
+              schema:
+                type: string
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: You do not have permission to edit checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: MISSING_CAPABILITY
+                msg: You do not have permission to edit checkpoints
+        '404':
+          description: Checkpoint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_NOT_FOUND
+                msg: Checkpoint not found
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INTERNAL_ERROR
+                msg: Internal server error
 components:
   schemas:
     AdminUseCase:
@@ -1680,6 +2074,27 @@ components:
             $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/CasePrdMeta'
+    CheckpointListResponse:
+      title: CheckpointListResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        checkpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoints'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
     CodeReq:
       title: CodeReq
       type: object
@@ -1725,6 +2140,18 @@ components:
           uniqueItems: true
           items:
             type: string
+    CreateCheckpointPayload:
+      title: CreateCheckpointPayload
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+        checkpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
     CreatePartnerRequest:
       title: CreatePartnerRequest
       type: object
@@ -2036,6 +2463,27 @@ components:
           type: string
         name:
           type: string
+    ProjectSearchResponse:
+      title: ProjectSearchResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        hits:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectResponse'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
     ProjectStatus:
       title: ProjectStatus
       type: string
@@ -2339,6 +2787,18 @@ components:
     TeacherUseCase:
       title: TeacherUseCase
       type: object
+    UpdateCheckpointPayload:
+      title: UpdateCheckpointPayload
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+        checkpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
     UpdateProfileMetaRequest:
       title: UpdateProfileMetaRequest
       type: object

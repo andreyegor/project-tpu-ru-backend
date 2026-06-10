@@ -24,6 +24,7 @@ object Admin extends RoleObject:
     CanEditSkills,
     CanEditTags,
     CanManageProjectRoleTypes,
+    CanSearchAnyProjects,
     CanUpdateProjectStatus
   )
   override val managedAutomatically = false
