@@ -181,9 +181,9 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   test("updateProject should fail with ROLES_OCCUPIED if trying to delete a role that has users"):
     // В реквесте оставляем только keptRoleId. oldRoleId тут нет, значит сервис попытается его удалить.
     val updateReq = UpdateProjectRequest.Study(
-        title = testTitle,
-        description = testDescription,
-        prdMeta = UpdateStudyPrdMeta(
+      title = testTitle,
+      description = testDescription,
+      prdMeta = UpdateStudyPrdMeta(
         prerequisites = testPrerequisites,
         projectGoal = testProjectGoal,
         keyFunctionality = LimitedList.unsafe(List(testKeyFunc))

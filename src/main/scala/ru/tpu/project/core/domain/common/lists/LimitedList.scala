@@ -1,11 +1,13 @@
 package ru.tpu.project.core.domain.common.lists
 
-import io.circe.{Decoder, Encoder}
-import ru.tpu.project.core.domain.error.ValidationError
+import io.circe.Decoder
+import io.circe.Encoder
+import scala.annotation.publicInBinary
+import scala.compiletime.constValue
+import scala.compiletime.error
 import sttp.tapir.Schema
 
-import scala.annotation.publicInBinary
-import scala.compiletime.{constValue, error}
+import ru.tpu.project.core.domain.error.ValidationError
 
 opaque type LimitedList[Min <: Int, Max <: Int, A] = List[A]
 

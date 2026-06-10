@@ -1,15 +1,16 @@
 package ru.tpu.project.core.domain.project.usecase.dto
 
-import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
-import io.circe.{Decoder, Encoder}
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 
-case class DtoUpdateStudyPrdMeta
-(
+case class DtoUpdateStudyPrdMeta(
   prerequisites: SafeString[200, 600],
   projectGoal: SafeString[100, 500],
   keyFunctionality: LimitedList[0, 6, SafeString[30, 300]]
@@ -20,8 +21,7 @@ object DtoUpdateStudyPrdMeta:
   given Encoder[DtoUpdateStudyPrdMeta] = deriveEncoder
   given Schema[DtoUpdateStudyPrdMeta] = Schema.derived
 
-case class DtoUpdateCasePrdMeta
-(
+case class DtoUpdateCasePrdMeta(
   prerequisites: SafeString[200, 600],
   audience: LimitedList[1, 3, DtoAudienceSegmentUpdate],
   projectGoal: SafeString[100, 500],
@@ -51,22 +51,22 @@ sealed trait DtoProjectDetailsUpdate:
 
 object DtoProjectDetailsUpdate:
   case class Study(
-                    title: SafeString[100, 500],
-                    description: SafeString[100, 500],
-                    prdMeta: DtoUpdateStudyPrdMeta
-                  ) extends DtoProjectDetailsUpdate
+    title: SafeString[100, 500],
+    description: SafeString[100, 500],
+    prdMeta: DtoUpdateStudyPrdMeta
+  ) extends DtoProjectDetailsUpdate
 
   case class Case(
-                   title: SafeString[100, 500],
-                   description: SafeString[100, 500],
-                   prdMeta: DtoUpdateCasePrdMeta
-                 ) extends DtoProjectDetailsUpdate
+    title: SafeString[100, 500],
+    description: SafeString[100, 500],
+    prdMeta: DtoUpdateCasePrdMeta
+  ) extends DtoProjectDetailsUpdate
 
   case class Real(
-                   title: SafeString[100, 500],
-                   description: SafeString[100, 500],
-                   prdMeta: DtoUpdateRealPrdMeta
-                 ) extends DtoProjectDetailsUpdate
+    title: SafeString[100, 500],
+    description: SafeString[100, 500],
+    prdMeta: DtoUpdateRealPrdMeta
+  ) extends DtoProjectDetailsUpdate
 
 case class DtoAudienceSegmentUpdate(
   title: SafeString[1, 70],
@@ -86,4 +86,3 @@ case class RoleUpdateData(
   roleTypeId: ProjectRoleTypeId,
   metaDescription: SafeString[4, 512]
 )
-

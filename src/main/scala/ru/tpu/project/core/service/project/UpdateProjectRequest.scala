@@ -6,8 +6,8 @@ import io.circe.derivation.Configuration
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 import io.scalaland.chimney.Transformer
-import io.scalaland.chimney.dsl.transformInto
 import io.scalaland.chimney.dsl.into
+import io.scalaland.chimney.dsl.transformInto
 import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.common.lists.LimitedList
@@ -15,7 +15,8 @@ import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
-import ru.tpu.project.core.domain.project.usecase.dto.{DtoAudienceSegmentUpdate, DtoProjectDetailsUpdate}
+import ru.tpu.project.core.domain.project.usecase.dto.DtoAudienceSegmentUpdate
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
 
 sealed trait UpdateProjectRequest:
   def title: SafeString[100, 500]
@@ -49,7 +50,6 @@ object UpdateProjectRequest:
 
     override def toDetailsUpdate: DtoProjectDetailsUpdate =
       this.into[DtoProjectDetailsUpdate.Case].transform
-
 
   case class Real(
     title: SafeString[100, 500],
@@ -87,8 +87,8 @@ object AudienceSegmentUpdate:
     LimitedList[1, 3, DtoAudienceSegmentUpdate]
   ] with
     def transform(
-                   src: LimitedList[1, 3, AudienceSegmentUpdate]
-                 ): LimitedList[1, 3, DtoAudienceSegmentUpdate] =
+      src: LimitedList[1, 3, AudienceSegmentUpdate]
+    ): LimitedList[1, 3, DtoAudienceSegmentUpdate] =
       LimitedList.trust(src.value.map(_.transformInto[DtoAudienceSegmentUpdate]))
 
 case class RoleUpdateDto(

@@ -10,6 +10,7 @@ import doobie.postgres.implicits.*
 
 import java.time.Instant
 import java.time.LocalDate
+
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.id.NanoId
@@ -28,7 +29,9 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
-import ru.tpu.project.core.domain.project.usecase.dto.{DtoAudienceSegmentUpdate, DtoProjectDetailsUpdate, DtoProjectUpdate}
+import ru.tpu.project.core.domain.project.usecase.dto.DtoAudienceSegmentUpdate
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.UserId
@@ -386,7 +389,7 @@ object ProjectDoobie:
           _ <- updateDto.details match
             case s: DtoProjectDetailsUpdate.Study =>
               val p = s.prdMeta
-              sql"UPDATE study_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, key_functionality=${ p.keyFunctionality.value.map(_.value) } WHERE project_id=${projectId.value}".update.run.void
+              sql"UPDATE study_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, key_functionality=${p.keyFunctionality.value.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
             case c: DtoProjectDetailsUpdate.Case =>
               val p = c.prdMeta
               for {

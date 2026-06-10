@@ -1,14 +1,25 @@
 package ru.tpu.project.core.service.project
 
-import cats.data.{EitherT, NonEmptyList}
-import cats.effect.{Async, Clock}
-import cats.implicits.{catsSyntaxApplicativeError, toBifunctorOps, toFlatMapOps}
-import org.typelevel.log4cats.Logger
+import cats.data.EitherT
+import cats.data.NonEmptyList
+import cats.effect.Async
+import cats.effect.Clock
+import cats.implicits.catsSyntaxApplicativeError
+import cats.implicits.toBifunctorOps
+import cats.implicits.toFlatMapOps
 import io.scalaland.chimney.dsl.*
-import ru.tpu.project.core.algebra.client.search.{ProjectSearchClient, ProjectSearchQuery}
+import org.typelevel.log4cats.Logger
+
+import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
+import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
-import ru.tpu.project.core.domain.error.{AccessError, AppError, RepositoryError, ValidationError}
-import ru.tpu.project.core.domain.project.{Project, ProjectId, ProjectStatus}
+import ru.tpu.project.core.domain.error.AccessError
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.project.Project
+import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.*
 import ru.tpu.project.core.domain.user.UserId
