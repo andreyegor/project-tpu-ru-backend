@@ -20,5 +20,7 @@ final case class Modules[F[_]](
   userRepo: algebra.repository.user.UserRepository[F],
   sessionRepo: algebra.repository.session.SessionRepository[F],
   uniApiClient: algebra.client.university.UniversityApi[F],
-  tokenEncryptor: algebra.crypto.TokenEncryptor
+  tokenEncryptor: algebra.crypto.TokenEncryptor,
+  projectSearchClient: algebra.client.search.ProjectSearchClient[F],
+  projectRepo: algebra.repository.project.ProjectRepository[F]
 )

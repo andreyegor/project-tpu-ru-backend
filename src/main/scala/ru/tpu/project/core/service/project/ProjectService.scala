@@ -2,14 +2,21 @@ package ru.tpu.project.core.service.project
 
 import cats.data.EitherT
 import cats.data.NonEmptyList
+import cats.effect.Async
 import cats.effect.Clock
-import cats.effect.Sync
 import cats.implicits.toBifunctorOps
+import cats.syntax.all.*
+import io.scalaland.chimney.dsl.*
+import org.typelevel.log4cats.Logger
 
+import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
+import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
+import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
@@ -26,14 +33,26 @@ trait ProjectService[F[_]]:
   def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse]
   def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse]
   def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
+  def searchProjects(callerId: Option[UserId], query: ProjectSearchQuery): EitherT[F, AppError, ProjectSearchResponse]
   def updateProjectStatus(adminId: UserId, projectId: ProjectId, status: ProjectStatus): EitherT[F, AppError, Unit]
 
 object ProjectService:
-  def impl[F[_]: Sync](
+  def impl[F[_]: Async](
     projectRepo: ProjectRepository[F],
-    checkCapabilities: CheckCapabilities[F]
+    checkCapabilities: CheckCapabilities[F],
+    searchClient: ProjectSearchClient[F]
+  )(using Logger[F]
   ): ProjectService[F] =
     new ProjectService[F]:
+      private def logIndex[E <: AppError](action: String, projectId: ProjectId)(eff: F[Either[E, Unit]]): F[Unit] =
+        eff.flatMap {
+          case Right(_) => Async[F].unit
+          case Left(e) => Logger[F].error(s"$action failed for project ${projectId.value}: ${e.code} ${e.msg}")
+        }.handleErrorWith(e => Logger[F].error(e)(s"$action failed for project ${projectId.value}"))
+
+      private def reindex(p: Project): F[Unit] =
+        logIndex("Project re-index", p.id)(searchClient.index(p).value)
+
       override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectId] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanCreateProjects))
@@ -43,6 +62,16 @@ object ProjectService:
           newProject <- EitherT.fromEither[F](req.toCreateProjectPayload(using now))
 
           _ <- projectRepo.create(newProject).leftWiden[AppError]
+
+          _ <- EitherT.liftF(
+            projectRepo.find(newProject.id).value.flatMap {
+              case Right(Some(p)) => reindex(p)
+              case Right(None) =>
+                Logger[F].error(s"Project ${newProject.id.value} not found right after create")
+              case Left(e) =>
+                Logger[F].error(s"Failed to load project ${newProject.id.value} for indexing: ${e.code} ${e.msg}")
+            }.handleErrorWith(e => Logger[F].error(e)(s"Failed to load project ${newProject.id.value} for indexing"))
+          )
         } yield newProject.id
 
       override def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse] =
@@ -147,9 +176,6 @@ object ProjectService:
           existingTagIds = existingProject.tags.map(_.tagId)
           incomingTagIds = req.tagIds
 
-          tagsToInsert = incomingTagIds -- existingTagIds
-          tagsToDelete = existingTagIds -- incomingTagIds
-
           updateDto = DtoProjectUpdate(
             details = domainDetailsUpdate,
             roleIdsToDelete = existingRoleIds -- incomingRoleIds,
@@ -168,13 +194,51 @@ object ProjectService:
           freshProject <- projectRepo.find(projectId)
             .leftWiden[AppError]
             .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
+
+          _ <- EitherT.liftF(reindex(freshProject))
         } yield ProjectResponse.fromProject(freshProject)
 
       override def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageProjects))
           _ <- projectRepo.delete(projectId).leftWiden[AppError]
+          _ <- EitherT.liftF(
+            logIndex("Project delete from index", projectId)(searchClient.delete(projectId).value)
+          )
         } yield ()
+
+      override def searchProjects(callerId: Option[UserId], query: ProjectSearchQuery): EitherT[F, AppError, ProjectSearchResponse] =
+        for {
+          canSearchAny <- callerId match
+            case Some(id) => checkCapabilities.isSubset(id, Set(UserCapability.CanSearchAnyProjects))
+            case None => EitherT.rightT[F, AppError](false)
+
+          effectiveQuery <-
+            if canSearchAny then EitherT.rightT[F, AppError](query)
+            else
+              val normalized = query
+                .into[ProjectSearchQuery]
+                .withFieldComputed(
+                  _.statuses,
+                  q => if q.statuses.isEmpty then List(ProjectStatus.Active) else q.statuses
+                )
+                .transform
+              val publicStatusesOnly = (normalized.statuses.toSet -- Set(ProjectStatus.Active, ProjectStatus.Completed)).isEmpty
+              EitherT.cond[F](
+                publicStatusesOnly,
+                normalized,
+                AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError
+              )
+
+          result <- searchClient.search(effectiveQuery).leftWiden[AppError]
+          projects <- projectRepo.findMany(result.ids).leftWiden[AppError]
+        } yield
+          ProjectSearchResponse(
+            hits = projects.map(ProjectResponse.fromProject),
+            total = result.total,
+            offset = query.offset,
+            limit = query.limit
+          )
 
       override def updateProjectStatus(
         adminId: UserId,

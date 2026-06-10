@@ -9,6 +9,8 @@ import io.circe.KeyDecoder
 import io.circe.KeyEncoder
 import org.http4s.ParseFailure
 import org.http4s.QueryParamDecoder
+import sttp.tapir.Codec
+import sttp.tapir.CodecFormat
 import sttp.tapir.Schema
 
 opaque type UserId = Int
@@ -43,3 +45,6 @@ object UserId:
     }
 
   given Schema[UserId] = Schema.schemaForInt.map(i => Some(UserId(i)))(_.value)
+
+  given Codec[String, UserId, CodecFormat.TextPlain] =
+    Codec.int.map(UserId(_))(_.value)
