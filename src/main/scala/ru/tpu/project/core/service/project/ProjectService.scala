@@ -50,7 +50,7 @@ object ProjectService:
 
           _ <- projectRepo.create(newProject).leftWiden[AppError]
 
-          _ <- EitherT.liftF(
+          _ <- EitherT.liftF[F, AppError, Unit](
             projectRepo.find(newProject.id).value.flatMap {
               case Right(Some(p)) => reindex(p)
               case Right(None) =>
@@ -58,7 +58,7 @@ object ProjectService:
               case Left(e) =>
                 Logger[F].error(s"Failed to load project ${newProject.id.value} for indexing: ${e.code} ${e.msg}")
             }.handleErrorWith(e => Logger[F].error(e)(s"Failed to load project ${newProject.id.value} for indexing"))
-          ).leftWiden[AppError]
+          )
         } yield newProject.id
 
       override def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse] =
@@ -136,9 +136,9 @@ object ProjectService:
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageProjects))
           _ <- projectRepo.delete(projectId).leftWiden[AppError]
-          _ <- EitherT.liftF(
+          _ <- EitherT.liftF[F, AppError, Unit](
             logIndex("Project delete from index", projectId)(searchClient.delete(projectId).value)
-          ).leftWiden[AppError]
+          )
         } yield ()
 
       override def searchProjects(callerId: Option[UserId], query: ProjectSearchQuery): EitherT[F, AppError, ProjectSearchResponse] =

@@ -92,7 +92,7 @@ object ProjectRoutes:
     projectService: ProjectService[F],
     tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
-    val getProjectsServer = getProjectEndpoint.serverLogic { projectId =>
+    val getProjectServer = getProjectEndpoint.serverLogic { projectId =>
       projectService
         .getProject(projectId)
         .value
@@ -164,6 +164,7 @@ object ProjectRoutes:
       }
 
     serverInterpreter[F].toRoutes(List(
+      getProjectServer,
       searchProjectsServer,
       postProjectServer,
       updateProjectServer,
