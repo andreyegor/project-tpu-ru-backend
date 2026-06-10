@@ -1,11 +1,14 @@
 package ru.tpu.project.core.service.project
 
 import cats.data.{EitherT, NonEmptyList}
-import cats.effect.{Clock, Sync}
-import cats.implicits.toBifunctorOps
+import cats.effect.{Async, Clock}
+import cats.implicits.{catsSyntaxApplicativeError, toBifunctorOps, toFlatMapOps}
+import org.typelevel.log4cats.Logger
+import io.scalaland.chimney.dsl.*
+import ru.tpu.project.core.algebra.client.search.{ProjectSearchClient, ProjectSearchQuery}
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
-import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
-import ru.tpu.project.core.domain.project.{ProjectId, ProjectStatus}
+import ru.tpu.project.core.domain.error.{AccessError, AppError, RepositoryError, ValidationError}
+import ru.tpu.project.core.domain.project.{Project, ProjectId, ProjectStatus}
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.*
 import ru.tpu.project.core.domain.user.UserId
@@ -55,7 +58,7 @@ object ProjectService:
               case Left(e) =>
                 Logger[F].error(s"Failed to load project ${newProject.id.value} for indexing: ${e.code} ${e.msg}")
             }.handleErrorWith(e => Logger[F].error(e)(s"Failed to load project ${newProject.id.value} for indexing"))
-          )
+          ).leftWiden[AppError]
         } yield newProject.id
 
       override def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse] =
@@ -135,7 +138,7 @@ object ProjectService:
           _ <- projectRepo.delete(projectId).leftWiden[AppError]
           _ <- EitherT.liftF(
             logIndex("Project delete from index", projectId)(searchClient.delete(projectId).value)
-          )
+          ).leftWiden[AppError]
         } yield ()
 
       override def searchProjects(callerId: Option[UserId], query: ProjectSearchQuery): EitherT[F, AppError, ProjectSearchResponse] =

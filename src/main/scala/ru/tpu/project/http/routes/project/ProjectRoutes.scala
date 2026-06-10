@@ -32,7 +32,7 @@ object ProjectRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
 
   private val searchQuery: EndpointInput[ProjectSearchQuery] =
-    (query[String]("q").description("Текстовый запрос").default("")
+    query[String]("q").description("Текстовый запрос").default("")
       .and(query[List[ProjectStatus]]("status").description("Фильтр по статусу (можно несколько). Для статусов кроме Active/Completed нужна capability CanSearchAnyProjects").default(Nil))
       .and(query[List[ProjectTagId]]("tagId").description("Фильтр по ID тега (можно несколько)").default(Nil))
       .and(query[List[ProjectRoleTypeId]]("roleTypeId").description("Фильтр по ID типа роли (можно несколько)").default(Nil))
@@ -40,7 +40,7 @@ object ProjectRoutes:
       .and(query[List[UserId]]("managerId").description("Фильтр по ID менеджера проекта (можно несколько)").default(Nil))
       .and(query[SearchSort]("sort").description("Сортировка: relevance | created_asc | created_desc").default(SearchSort.Relevance))
       .and(query[Int]("offset").description("Смещение").default(0))
-      .and(query[Int]("limit").description("Лимит (макс. 100)").default(20)))
+      .and(query[Int]("limit").description("Лимит (макс. 100)").default(20))
       .mapTo[ProjectSearchQuery]
 
   // GET /api/projects/{projectId}
@@ -164,7 +164,6 @@ object ProjectRoutes:
       }
 
     serverInterpreter[F].toRoutes(List(
-      getProjectServer,
       searchProjectsServer,
       postProjectServer,
       updateProjectServer,
