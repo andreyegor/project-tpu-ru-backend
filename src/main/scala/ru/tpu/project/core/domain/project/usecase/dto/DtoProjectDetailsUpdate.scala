@@ -3,6 +3,7 @@ package ru.tpu.project.core.domain.project.usecase.dto
 import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
 import io.circe.{Decoder, Encoder}
 import sttp.tapir.Schema
+
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
@@ -43,11 +44,6 @@ case class DtoUpdateRealPrdMeta(
   businessMetrics: List[SafeString[100, 500]],
   projectPlan: List[SafeString[100, 500]]
 )
-
-object UpdateRealPrdMeta:
-  given Decoder[DtoUpdateRealPrdMeta] = deriveDecoder
-  given Encoder[DtoUpdateRealPrdMeta] = deriveEncoder
-  given Schema[DtoUpdateRealPrdMeta] = Schema.derived
 
 sealed trait DtoProjectDetailsUpdate:
   def title: SafeString[100, 500]

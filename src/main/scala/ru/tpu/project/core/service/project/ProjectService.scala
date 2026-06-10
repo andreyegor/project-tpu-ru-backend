@@ -4,7 +4,6 @@ import cats.data.{EitherT, NonEmptyList}
 import cats.effect.{Clock, Sync}
 import cats.implicits.toBifunctorOps
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
-import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
 import ru.tpu.project.core.domain.project.{ProjectId, ProjectStatus}
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
@@ -57,60 +56,7 @@ object ProjectService:
 //            ValidationError.Invalid("BAD_TITLE", "Название не должно содержать слово 'Проект'"): AppError
 //          )
 
-          domainDetailsUpdate: DtoProjectDetailsUpdate = req match
-            case p: UpdateProjectRequest.Study =>
-              val currentPrdMeta = p.prdMeta
-              DtoProjectDetailsUpdate.Study(
-                p.title,
-                p.description,
-                prdMeta = DtoUpdateStudyPrdMeta(
-                  currentPrdMeta.prerequisites,
-                  currentPrdMeta.projectGoal,
-                  currentPrdMeta.keyFunctionality
-                )
-              )
-            case p: UpdateProjectRequest.Case =>
-              val currentPrdMeta = p.prdMeta
-              DtoProjectDetailsUpdate.Case(
-                p.title,
-                p.description,
-                prdMeta = DtoUpdateCasePrdMeta(
-                  currentPrdMeta.prerequisites,
-
-                  LimitedList.trust(
-                    currentPrdMeta.audience.value.map(a =>
-                      DtoAudienceSegmentUpdate(a.title, a.minAge, a.maxAge, a.description)
-                    )
-                  ),
-
-                  currentPrdMeta.projectGoal,
-                  currentPrdMeta.functional,
-                  currentPrdMeta.problemStatement
-                )
-              )
-
-            case p: UpdateProjectRequest.Real =>
-              val currentPrdMeta = p.prdMeta
-              DtoProjectDetailsUpdate.Real(
-                p.title,
-                p.description,
-                prdMeta = DtoUpdateRealPrdMeta(
-                  currentPrdMeta.productVision,
-
-                  LimitedList.trust(
-                    currentPrdMeta.audience.map(a =>
-                      DtoAudienceSegmentUpdate(a.title, a.minAge, a.maxAge, a.description)
-                    )
-                  ),
-
-                  currentPrdMeta.projectGoal,
-                  currentPrdMeta.businessGoal,
-                  currentPrdMeta.functional,
-                  currentPrdMeta.nonFunctional,
-                  currentPrdMeta.businessMetrics,
-                  currentPrdMeta.projectPlan
-                )
-              )
+          domainDetailsUpdate: DtoProjectDetailsUpdate = req.toDetailsUpdate
 
           existingProject <- projectRepo.find(projectId)
             .leftWiden[AppError]

@@ -5,18 +5,25 @@ import io.circe.Encoder
 import io.circe.derivation.Configuration
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
+import io.scalaland.chimney.Transformer
+import io.scalaland.chimney.dsl.transformInto
+import io.scalaland.chimney.dsl.into
+import sttp.tapir.Schema
+
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
-import sttp.tapir.Schema
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
+import ru.tpu.project.core.domain.project.usecase.dto.{DtoAudienceSegmentUpdate, DtoProjectDetailsUpdate}
 
 sealed trait UpdateProjectRequest:
   def title: SafeString[100, 500]
   def description: SafeString[100, 500]
   def roles: List[RoleUpdateDto]
   def tagIds: Set[ProjectTagId]
+
+  def toDetailsUpdate: DtoProjectDetailsUpdate
 
 object UpdateProjectRequest:
   given given_Configuration: Configuration = Configuration.default.withDiscriminator("type")
@@ -27,7 +34,10 @@ object UpdateProjectRequest:
     roles: List[RoleUpdateDto],
     tagIds: Set[ProjectTagId],
     prdMeta: UpdateStudyPrdMeta
-  ) extends UpdateProjectRequest
+  ) extends UpdateProjectRequest:
+
+    override def toDetailsUpdate: DtoProjectDetailsUpdate =
+      this.into[DtoProjectDetailsUpdate.Study].transform
 
   case class Case(
     title: SafeString[100, 500],
@@ -35,7 +45,11 @@ object UpdateProjectRequest:
     roles: List[RoleUpdateDto],
     tagIds: Set[ProjectTagId],
     prdMeta: UpdateCasePrdMeta
-  ) extends UpdateProjectRequest
+  ) extends UpdateProjectRequest:
+
+    override def toDetailsUpdate: DtoProjectDetailsUpdate =
+      this.into[DtoProjectDetailsUpdate.Case].transform
+
 
   case class Real(
     title: SafeString[100, 500],
@@ -43,7 +57,10 @@ object UpdateProjectRequest:
     roles: List[RoleUpdateDto],
     tagIds: Set[ProjectTagId],
     prdMeta: UpdateRealPrdMeta
-  ) extends UpdateProjectRequest
+  ) extends UpdateProjectRequest:
+
+    override def toDetailsUpdate: DtoProjectDetailsUpdate =
+      this.into[DtoProjectDetailsUpdate.Real].transform
 
   import io.circe.derivation.{ConfiguredDecoder, ConfiguredEncoder}
 
@@ -64,6 +81,15 @@ object AudienceSegmentUpdate:
   given Decoder[AudienceSegmentUpdate] = deriveDecoder
   given Encoder[AudienceSegmentUpdate] = deriveEncoder
   given Schema[AudienceSegmentUpdate] = Schema.derived
+
+  given audienceLimitedListTransformer: Transformer[
+    LimitedList[1, 3, AudienceSegmentUpdate],
+    LimitedList[1, 3, DtoAudienceSegmentUpdate]
+  ] with
+    def transform(
+                   src: LimitedList[1, 3, AudienceSegmentUpdate]
+                 ): LimitedList[1, 3, DtoAudienceSegmentUpdate] =
+      LimitedList.trust(src.value.map(_.transformInto[DtoAudienceSegmentUpdate]))
 
 case class RoleUpdateDto(
   roleId: Option[ProjectRoleId],
@@ -104,7 +130,7 @@ object UpdateCasePrdMeta:
 
 case class UpdateRealPrdMeta(
   productVision: SafeString[100, 500],
-  audience: List[AudienceSegmentUpdate],
+  audience: LimitedList[1, 3, DtoAudienceSegmentUpdate],
   projectGoal: SafeString[100, 500],
   businessGoal: SafeString[100, 500],
   functional: List[SafeString[100, 500]],

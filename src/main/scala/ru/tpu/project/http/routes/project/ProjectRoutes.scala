@@ -114,7 +114,7 @@ object ProjectRoutes:
           if (status == ProjectStatus.Approved || status == ProjectStatus.Rejected)
             Right(status)
           else
-            Left(ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are 'Approved', 'Rejected'"))
+            Left(ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are 'approved', 'rejected'"))
 
         targetStatusEither match
           case Left(error) =>
