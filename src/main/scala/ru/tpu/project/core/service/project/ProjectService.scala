@@ -1,22 +1,14 @@
 package ru.tpu.project.core.service.project
 
-import cats.data.EitherT
-import cats.data.NonEmptyList
-import cats.effect.Clock
-import cats.effect.Sync
+import cats.data.{EitherT, NonEmptyList}
+import cats.effect.{Clock, Sync}
 import cats.implicits.toBifunctorOps
-
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
-import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.error.ValidationError
-import ru.tpu.project.core.domain.project.ProjectId
-import ru.tpu.project.core.domain.project.ProjectStatus
+import ru.tpu.project.core.domain.common.lists.LimitedList
+import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
+import ru.tpu.project.core.domain.project.{ProjectId, ProjectStatus}
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
-import ru.tpu.project.core.domain.project.usecase.dto.DtoAudienceSegmentUpdate
-import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
-import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
-import ru.tpu.project.core.domain.project.usecase.dto.RoleUpdateData
+import ru.tpu.project.core.domain.project.usecase.dto.*
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
@@ -58,28 +50,6 @@ object ProjectService:
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageProjects))
 
-          _ <- req match
-            case p: UpdateProjectRequest.Case =>
-              EitherT.cond[F](
-                p.audience.size >= 1 && p.audience.size <= 3,
-                (),
-                ValidationError.Invalid(
-                  "INVALID_AUDIENCE_SIZE",
-                  "Количество сегментов целевой аудитории должно быть от 1 до 3"
-                ): AppError
-              )
-            case p: UpdateProjectRequest.Real =>
-              EitherT.cond[F](
-                p.audience.size >= 1 && p.audience.size <= 3,
-                (),
-                ValidationError.Invalid(
-                  "INVALID_AUDIENCE_SIZE",
-                  "Количество сегментов целевой аудитории должно быть от 1 до 3"
-                ): AppError
-              )
-            case _ =>
-              EitherT.pure[F, AppError](())
-
 //          TODO: Уточнить, реализуется ли это требование на бэкенде
 //          _ <- EitherT.cond[F](
 //            !req.title.toLowerCase.contains("проект"),
@@ -89,35 +59,57 @@ object ProjectService:
 
           domainDetailsUpdate: DtoProjectDetailsUpdate = req match
             case p: UpdateProjectRequest.Study =>
+              val currentPrdMeta = p.prdMeta
               DtoProjectDetailsUpdate.Study(
                 p.title,
                 p.description,
-                p.prerequisites,
-                p.projectGoal,
-                p.keyFunctionality
+                prdMeta = DtoUpdateStudyPrdMeta(
+                  currentPrdMeta.prerequisites,
+                  currentPrdMeta.projectGoal,
+                  currentPrdMeta.keyFunctionality
+                )
               )
             case p: UpdateProjectRequest.Case =>
+              val currentPrdMeta = p.prdMeta
               DtoProjectDetailsUpdate.Case(
                 p.title,
                 p.description,
-                p.prerequisites,
-                p.audience.map(a => DtoAudienceSegmentUpdate(a.title, a.minAge, a.maxAge, a.description)),
-                p.projectGoal,
-                p.functional,
-                p.problemStatement
+                prdMeta = DtoUpdateCasePrdMeta(
+                  currentPrdMeta.prerequisites,
+
+                  LimitedList.trust(
+                    currentPrdMeta.audience.value.map(a =>
+                      DtoAudienceSegmentUpdate(a.title, a.minAge, a.maxAge, a.description)
+                    )
+                  ),
+
+                  currentPrdMeta.projectGoal,
+                  currentPrdMeta.functional,
+                  currentPrdMeta.problemStatement
+                )
               )
+
             case p: UpdateProjectRequest.Real =>
+              val currentPrdMeta = p.prdMeta
               DtoProjectDetailsUpdate.Real(
                 p.title,
                 p.description,
-                p.productVision,
-                p.audience.map(a => DtoAudienceSegmentUpdate(a.title, a.minAge, a.maxAge, a.description)),
-                p.projectGoal,
-                p.businessGoal,
-                p.functional,
-                p.nonFunctional,
-                p.businessMetrics,
-                p.projectPlan
+                prdMeta = DtoUpdateRealPrdMeta(
+                  currentPrdMeta.productVision,
+
+                  LimitedList.trust(
+                    currentPrdMeta.audience.map(a =>
+                      DtoAudienceSegmentUpdate(a.title, a.minAge, a.maxAge, a.description)
+                    )
+                  ),
+
+                  currentPrdMeta.projectGoal,
+                  currentPrdMeta.businessGoal,
+                  currentPrdMeta.functional,
+                  currentPrdMeta.nonFunctional,
+                  currentPrdMeta.businessMetrics,
+                  currentPrdMeta.projectPlan
+                )
               )
 
           existingProject <- projectRepo.find(projectId)
