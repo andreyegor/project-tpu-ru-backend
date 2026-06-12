@@ -51,6 +51,9 @@ services:
     working_dir: /app
     volumes:
       - ../:/app
+      - sbt-cache:/root/.cache/coursier
+      - sbt-ivy:/root/.ivy2
+      - sbt-config:/root/.sbt
     command: sbt "~runMain ru.tpu.project.app.run.local.Main"
     ports:
       - 8080:8080
@@ -68,4 +71,7 @@ services:
 volumes:
   pg-data:
   dbgate-data:
+  sbt-cache:
+  sbt-ivy:
+  sbt-config:
   meili-data:

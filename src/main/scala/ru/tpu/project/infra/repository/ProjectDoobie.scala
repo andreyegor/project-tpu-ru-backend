@@ -388,16 +388,19 @@ object ProjectDoobie:
 
           _ <- updateDto.details match
             case s: DtoProjectDetailsUpdate.Study =>
-              sql"UPDATE study_project_details SET prerequisites=${s.prerequisites}, project_goal=${s.projectGoal}, key_functionality=${s.keyFunctionality} WHERE project_id=${projectId.value}".update.run.void
+              val p = s.prdMeta
+              sql"UPDATE study_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, key_functionality=${p.keyFunctionality.value.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
             case c: DtoProjectDetailsUpdate.Case =>
+              val p = c.prdMeta
               for {
-                _ <- sql"UPDATE case_project_details SET prerequisites=${c.prerequisites}, project_goal=${c.projectGoal}, functional=${c.functional}, problem_statement=${c.problemStatement} WHERE project_id=${projectId.value}".update.run.void
-                _ <- updateAudiences(projectId.value, c.audience)
+                _ <- sql"UPDATE case_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, functional=${p.functional.map(_.value)}, problem_statement=${p.problemStatement} WHERE project_id=${projectId.value}".update.run.void
+                _ <- updateAudiences(projectId.value, p.audience.value)
               } yield ()
             case r: DtoProjectDetailsUpdate.Real =>
+              val p = r.prdMeta
               for {
-                _ <- sql"UPDATE real_project_details SET product_vision=${r.productVision}, project_goal=${r.projectGoal}, business_goal=${r.businessGoal}, functional=${r.functional}, non_functional=${r.nonFunctional}, business_metrics=${r.businessMetrics}, project_plan=${r.projectPlan} WHERE project_id=${projectId.value}".update.run.void
-                _ <- updateAudiences(projectId.value, r.audience)
+                _ <- sql"UPDATE real_project_details SET product_vision=${p.productVision}, project_goal=${p.projectGoal}, business_goal=${p.businessGoal}, functional=${p.functional.map(_.value)}, non_functional=${p.nonFunctional.map(_.value)}, business_metrics=${p.businessMetrics.map(_.value)}, project_plan=${p.projectPlan.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
+                _ <- updateAudiences(projectId.value, p.audience.value)
               } yield ()
 
           _ <- updateDto.roleIdsToDelete.toList.traverse { id =>

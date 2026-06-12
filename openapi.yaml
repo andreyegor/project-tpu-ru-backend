@@ -1981,9 +1981,7 @@ components:
       required:
       - title
       - description
-      - prerequisites
-      - projectGoal
-      - problemStatement
+      - prdMeta
       properties:
         title:
           type: string
@@ -1998,20 +1996,8 @@ components:
           uniqueItems: true
           items:
             type: string
-        prerequisites:
-          type: string
-        audience:
-          type: array
-          items:
-            $ref: '#/components/schemas/AudienceSegmentUpdate'
-        projectGoal:
-          type: string
-        functional:
-          type: array
-          items:
-            type: string
-        problemStatement:
-          type: string
+        prdMeta:
+          $ref: '#/components/schemas/UpdateCasePrdMeta'
     CasePrdMeta:
       title: CasePrdMeta
       type: object
@@ -2298,6 +2284,23 @@ components:
     DefaultUseCase:
       title: DefaultUseCase
       type: object
+    DtoAudienceSegmentUpdate:
+      title: DtoAudienceSegmentUpdate
+      type: object
+      required:
+      - title
+      - description
+      properties:
+        title:
+          type: string
+        minAge:
+          type: integer
+          format: int32
+        maxAge:
+          type: integer
+          format: int32
+        description:
+          type: string
     ErrorPayload:
       title: ErrorPayload
       type: object
@@ -2511,9 +2514,7 @@ components:
       required:
       - title
       - description
-      - productVision
-      - projectGoal
-      - businessGoal
+      - prdMeta
       properties:
         title:
           type: string
@@ -2528,32 +2529,8 @@ components:
           uniqueItems: true
           items:
             type: string
-        productVision:
-          type: string
-        audience:
-          type: array
-          items:
-            $ref: '#/components/schemas/AudienceSegmentUpdate'
-        projectGoal:
-          type: string
-        businessGoal:
-          type: string
-        functional:
-          type: array
-          items:
-            type: string
-        nonFunctional:
-          type: array
-          items:
-            type: string
-        businessMetrics:
-          type: array
-          items:
-            type: string
-        projectPlan:
-          type: array
-          items:
-            type: string
+        prdMeta:
+          $ref: '#/components/schemas/UpdateRealPrdMeta'
     RealPrdMeta:
       title: RealPrdMeta
       type: object
@@ -2705,8 +2682,7 @@ components:
       required:
       - title
       - description
-      - prerequisites
-      - projectGoal
+      - prdMeta
       properties:
         title:
           type: string
@@ -2721,14 +2697,8 @@ components:
           uniqueItems: true
           items:
             type: string
-        prerequisites:
-          type: string
-        projectGoal:
-          type: string
-        keyFunctionality:
-          type: array
-          items:
-            type: string
+        prdMeta:
+          $ref: '#/components/schemas/UpdateStudyPrdMeta'
     StudyPrdMeta:
       title: StudyPrdMeta
       type: object
@@ -2787,6 +2757,28 @@ components:
     TeacherUseCase:
       title: TeacherUseCase
       type: object
+    UpdateCasePrdMeta:
+      title: UpdateCasePrdMeta
+      type: object
+      required:
+      - prerequisites
+      - projectGoal
+      - problemStatement
+      properties:
+        prerequisites:
+          type: string
+        audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/AudienceSegmentUpdate'
+        projectGoal:
+          type: string
+        functional:
+          type: array
+          items:
+            type: string
+        problemStatement:
+          type: string
     UpdateCheckpointPayload:
       title: UpdateCheckpointPayload
       type: object
@@ -2826,6 +2818,40 @@ components:
           type: string
         name:
           type: string
+    UpdateRealPrdMeta:
+      title: UpdateRealPrdMeta
+      type: object
+      required:
+      - productVision
+      - projectGoal
+      - businessGoal
+      properties:
+        productVision:
+          type: string
+        audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/DtoAudienceSegmentUpdate'
+        projectGoal:
+          type: string
+        businessGoal:
+          type: string
+        functional:
+          type: array
+          items:
+            type: string
+        nonFunctional:
+          type: array
+          items:
+            type: string
+        businessMetrics:
+          type: array
+          items:
+            type: string
+        projectPlan:
+          type: array
+          items:
+            type: string
     UpdateSkillPayload:
       title: UpdateSkillPayload
       type: object
@@ -2840,6 +2866,21 @@ components:
           format: nanoid
         skillName:
           type: string
+    UpdateStudyPrdMeta:
+      title: UpdateStudyPrdMeta
+      type: object
+      required:
+      - prerequisites
+      - projectGoal
+      properties:
+        prerequisites:
+          type: string
+        projectGoal:
+          type: string
+        keyFunctionality:
+          type: array
+          items:
+            type: string
     UpdateTagRequest:
       title: UpdateTagRequest
       type: object

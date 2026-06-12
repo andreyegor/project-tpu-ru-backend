@@ -1,53 +1,88 @@
 package ru.tpu.project.core.domain.project.usecase.dto
 
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
+import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.common.lists.LimitedList
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 
+case class DtoUpdateStudyPrdMeta(
+  prerequisites: SafeString[200, 600],
+  projectGoal: SafeString[100, 500],
+  keyFunctionality: LimitedList[0, 6, SafeString[30, 300]]
+)
+
+object DtoUpdateStudyPrdMeta:
+  given Decoder[DtoUpdateStudyPrdMeta] = deriveDecoder
+  given Encoder[DtoUpdateStudyPrdMeta] = deriveEncoder
+  given Schema[DtoUpdateStudyPrdMeta] = Schema.derived
+
+case class DtoUpdateCasePrdMeta(
+  prerequisites: SafeString[200, 600],
+  audience: LimitedList[1, 3, DtoAudienceSegmentUpdate],
+  projectGoal: SafeString[100, 500],
+  functional: List[SafeString[50, 600]],
+  problemStatement: SafeString[100, 1500]
+)
+
+object DtoUpdateCasePrdMeta:
+  given Decoder[DtoUpdateCasePrdMeta] = deriveDecoder
+  given Encoder[DtoUpdateCasePrdMeta] = deriveEncoder
+  given Schema[DtoUpdateCasePrdMeta] = Schema.derived
+
+case class DtoUpdateRealPrdMeta(
+  productVision: SafeString[100, 500],
+  audience: LimitedList[1, 3, DtoAudienceSegmentUpdate],
+  projectGoal: SafeString[100, 500],
+  businessGoal: SafeString[100, 500],
+  functional: List[SafeString[100, 500]],
+  nonFunctional: List[SafeString[100, 500]],
+  businessMetrics: List[SafeString[100, 500]],
+  projectPlan: List[SafeString[100, 500]]
+)
+
 sealed trait DtoProjectDetailsUpdate:
-  def title: String
-  def description: String
+  def title: SafeString[100, 500]
+  def description: SafeString[100, 500]
 
 object DtoProjectDetailsUpdate:
   case class Study(
-    title: String,
-    description: String,
-    prerequisites: String,
-    projectGoal: String,
-    keyFunctionality: List[String]
+    title: SafeString[100, 500],
+    description: SafeString[100, 500],
+    prdMeta: DtoUpdateStudyPrdMeta
   ) extends DtoProjectDetailsUpdate
 
   case class Case(
-    title: String,
-    description: String,
-    prerequisites: String,
-    audience: List[DtoAudienceSegmentUpdate],
-    projectGoal: String,
-    functional: List[String],
-    problemStatement: String
+    title: SafeString[100, 500],
+    description: SafeString[100, 500],
+    prdMeta: DtoUpdateCasePrdMeta
   ) extends DtoProjectDetailsUpdate
 
   case class Real(
-    title: String,
-    description: String,
-    productVision: String,
-    audience: List[DtoAudienceSegmentUpdate],
-    projectGoal: String,
-    businessGoal: String,
-    functional: List[String],
-    nonFunctional: List[String],
-    businessMetrics: List[String],
-    projectPlan: List[String]
+    title: SafeString[100, 500],
+    description: SafeString[100, 500],
+    prdMeta: DtoUpdateRealPrdMeta
   ) extends DtoProjectDetailsUpdate
 
 case class DtoAudienceSegmentUpdate(
-  title: String,
+  title: SafeString[1, 70],
   minAge: Option[Int],
   maxAge: Option[Int],
-  description: String
+  description: SafeString[100, 200]
 )
+
+object DtoAudienceSegmentUpdate:
+  given Encoder[DtoAudienceSegmentUpdate] = deriveEncoder
+  given Decoder[DtoAudienceSegmentUpdate] = deriveDecoder
+  given Schema[DtoAudienceSegmentUpdate] = Schema.derived
 
 case class RoleUpdateData(
   placesCount: Int,
   minPlacesCount: Int,
   roleTypeId: ProjectRoleTypeId,
-  metaDescription: String
+  metaDescription: SafeString[4, 512]
 )
