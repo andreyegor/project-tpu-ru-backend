@@ -3,6 +3,8 @@ package ru.tpu.project.core.domain.project
 import doobie.Meta
 import io.circe.Decoder
 import io.circe.Encoder
+import sttp.tapir.Codec
+import sttp.tapir.CodecFormat
 import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.common.id.NanoId
@@ -31,5 +33,8 @@ object ProjectId:
     .description("Уникальный идентификатор проекта (NanoId, 8 символов, " +
       "алфавит: \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-\")\")")
     .format("nanoid")
+
+  given Codec[String, ProjectId, CodecFormat.TextPlain] =
+    Codec.string.map(ProjectId.unsafe)(_.value)
 
   given Meta[ProjectId] = Meta[String].imap(unsafe)(_.value)

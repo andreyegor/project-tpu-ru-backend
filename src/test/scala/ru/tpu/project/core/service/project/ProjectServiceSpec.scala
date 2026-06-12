@@ -58,20 +58,20 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   val hackerId: UserId = UserId(2)
   val testProjectId: ProjectId = ProjectId.unsafe("PRJFTEST")
 
-  val testTitle = "Тестовый проект для проверки работы витрины проектов, содержащий длинное название для валидации SafeString" // 107 chars
-  val testDescription = "Длинное описание проекта, содержащее информацию о целях, задачах и тре6ованиях к реализации, превышающее минимальную длину в 100 символов." // 140 chars
-  val testPrerequisites = "Пререквизиты для успешного прохождения курса и выполнения проекта: Базовые знания программирования на языке Scala, понимание основных концепций функционального программирования, библиотек Cats Effect, а также умение работать с Postgres." // 243 chars
-  val testProjectGoal = "Цель данного проекта заключается в разработке полнофункционального REST API сервиса для каталога проектов с гибкой валидацией полей и ролевой моделью." // 152 chars
-  val testKeyFunc = "Основной функционал системы: регистрация пользователей и авторизация." // 69 chars
+  val testTitle = SafeString.trust[100, 500]("Тестовый проект для проверки работы витрины проектов, содержащий длинное название для валидации SafeString") // 107 chars
+  val testDescription = SafeString.trust[100, 500]("Длинное описание проекта, содержащее информацию о целях, задачах и тре6ованиях к реализации, превышающее минимальную длину в 100 символов.") // 140 chars
+  val testPrerequisites = SafeString.trust[200, 600]("Пререквизиты для успешного прохождения курса и выполнения проекта: Базовые знания программирования на языке Scala, понимание основных концепций функционального программирования, библиотек Cats Effect, а также умение работать с Postgres.") // 243 chars
+  val testProjectGoal = SafeString.trust[100, 500]("Цель данного проекта заключается в разработке полнофункционального REST API сервиса для каталога проектов с гибкой валидацией полей и ролевой моделью.") // 152 chars
+  val testKeyFunc = SafeString.trust[30, 300]("Основной функционал системы: регистрация пользователей и авторизация.") // 69 chars
 
   val reqMeta = ProjectMeta(
-    title = SafeString.unsafe[100, 500](testTitle),
-    description = SafeString.unsafe[100, 500](testDescription)
+    title = testTitle,
+    description = testDescription
   )
   val reqPrdMeta = StudyPrdMeta(
-    prerequisites = SafeString.unsafe[200, 600](testPrerequisites),
-    projectGoal = SafeString.unsafe[100, 500](testProjectGoal),
-    keyFunctionality = LimitedList.unsafe[0, 6, SafeString[30, 300]](List(SafeString.unsafe[30, 300](testKeyFunc)))
+    prerequisites = testPrerequisites,
+    projectGoal = testProjectGoal,
+    keyFunctionality = LimitedList.unsafe[0, 6, SafeString[30, 300]](List(testKeyFunc))
   )
 
   val createReq = CreateProjectRequest.CreateStudyProjectRequest(
@@ -182,11 +182,13 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val updateReq = UpdateProjectRequest.Study(
       title = testTitle,
       description = testDescription,
-      prerequisites = testPrerequisites,
-      projectGoal = testProjectGoal,
-      keyFunctionality = List(testKeyFunc),
+      prdMeta = UpdateStudyPrdMeta(
+        prerequisites = testPrerequisites,
+        projectGoal = testProjectGoal,
+        keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
+      ),
       roles = List(
-        RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1, metaDescription = "...")
+        RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1, metaDescription = SafeString.trust("meta..."))
       ),
       tagIds = Set(keptTag.tagId)
     )

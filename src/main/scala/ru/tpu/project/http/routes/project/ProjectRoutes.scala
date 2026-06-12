@@ -33,7 +33,7 @@ object ProjectRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
 
   private val searchQuery: EndpointInput[ProjectSearchQuery] =
-    (query[String]("q").description("Текстовый запрос").default("")
+    query[String]("q").description("Текстовый запрос").default("")
       .and(query[List[ProjectStatus]]("status").description("Фильтр по статусу (можно несколько). Для статусов кроме Active/Completed нужна capability CanSearchAnyProjects").default(Nil))
       .and(query[List[ProjectTagId]]("tagId").description("Фильтр по ID тега (можно несколько)").default(Nil))
       .and(query[List[ProjectRoleTypeId]]("roleTypeId").description("Фильтр по ID типа роли (можно несколько)").default(Nil))
@@ -41,12 +41,12 @@ object ProjectRoutes:
       .and(query[List[UserId]]("managerId").description("Фильтр по ID менеджера проекта (можно несколько)").default(Nil))
       .and(query[SearchSort]("sort").description("Сортировка: relevance | created_asc | created_desc").default(SearchSort.Relevance))
       .and(query[Int]("offset").description("Смещение").default(0))
-      .and(query[Int]("limit").description("Лимит (макс. 100)").default(20)))
+      .and(query[Int]("limit").description("Лимит (макс. 100)").default(20))
       .mapTo[ProjectSearchQuery]
 
   // GET /api/projects/{projectId}
   private val getProjectEndpoint = endpoint.get
-    .in("projects" / path[String]("projectId"))
+    .in("projects" / path[ProjectId]("projectId"))
     .out(jsonBody[ProjectResponse])
     .errorOut(getProjectErrorOutput)
 
@@ -66,20 +66,20 @@ object ProjectRoutes:
 
   // PATCH /api/projects/{projectId}
   private val updateProjectEndpoint = endpoint.patch
-    .in("projects" / path[String]("projectId"))
+    .in("projects" / path[ProjectId]("projectId"))
     .in(jsonBody[UpdateProjectRequest].description("Данные для обновления проекта"))
     .out(jsonBody[ProjectResponse].description("Обновленный проект"))
     .errorOut(createProjectErrorOutput)
 
   // DELETE /api/projects/{projectId}
   private val deleteProjectEndpoint = endpoint.delete
-    .in("projects" / path[String]("projectId"))
+    .in("projects" / path[ProjectId]("projectId"))
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Проект успешно удален"))
     .errorOut(createProjectErrorOutput)
 
   // POST /api/project/{projectId}/status/{status}
   private val updateProjectStatusEndpoint = endpoint.post
-    .in("project" / path[String]("projectId") / "status" / path[String]("status"))
+    .in("project" / path[ProjectId]("projectId") / "status" / path[ProjectStatus]("status"))
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Статус проекта успешно изменен"))
     .errorOut(createProjectErrorOutput)
 
@@ -93,8 +93,7 @@ object ProjectRoutes:
     projectService: ProjectService[F],
     tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
-    val getProjectServer = getProjectEndpoint.serverLogic { projectIdStr =>
-      val projectId = ProjectId.unsafe(projectIdStr)
+    val getProjectServer = getProjectEndpoint.serverLogic { projectId =>
       projectService
         .getProject(projectId)
         .value
@@ -127,8 +126,7 @@ object ProjectRoutes:
     val updateProjectServer = updateProjectEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (userId: UserId) => (projectIdStr, payload) =>
-        val projectId = ProjectId.unsafe(projectIdStr)
+      .serverLogic { (userId: UserId) => (projectId, payload) =>
         projectService
           .updateProject(userId, projectId, payload)
           .value
@@ -138,8 +136,7 @@ object ProjectRoutes:
     val deleteProjectServer = deleteProjectEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (userId: UserId) => projectIdStr =>
-        val projectId = ProjectId.unsafe(projectIdStr)
+      .serverLogic { (userId: UserId) => projectId =>
         projectService
           .deleteProject(userId, projectId)
           .value
@@ -149,13 +146,13 @@ object ProjectRoutes:
     val updateProjectStatusServer = updateProjectStatusEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (adminId: UserId) => (projectIdStr, statusStr) =>
-        val projectId = ProjectId.unsafe(projectIdStr)
+      .serverLogic { (adminId: UserId) => (projectId, status) =>
 
         val targetStatusEither: Either[AppError, ProjectStatus] =
-          ProjectStatus.fromString(statusStr)
-            .filter(s => s == ProjectStatus.Approved || s == ProjectStatus.Rejected)
-            .toRight(ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are 'approved', 'rejected'"))
+          if (status == ProjectStatus.Approved || status == ProjectStatus.Rejected)
+            Right(status)
+          else
+            Left(ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are 'approved', 'rejected'"))
 
         targetStatusEither match
           case Left(error) =>
