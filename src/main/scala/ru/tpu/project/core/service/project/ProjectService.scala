@@ -101,6 +101,17 @@ object ProjectService:
           existingRoleIds = existingProject.roles.map(_.roleId)
 
           incomingRoleIds = req.roles.flatMap(_.roleId).toSet
+
+          unknownRoleIds = incomingRoleIds -- existingRoleIds
+          _ <- EitherT.cond[F](
+            unknownRoleIds.isEmpty,
+            (),
+            ValidationError.Invalid(
+              "UNKNOWN_ROLE_IDS",
+              s"Роли не принадлежат этому проекту. ID ролей: ${unknownRoleIds.map(_.value).mkString(", ")}"
+            ): AppError
+          )
+
           roleIdsToDelete = existingRoleIds -- incomingRoleIds
 
           occupiedRoles <- NonEmptyList.fromList(roleIdsToDelete.toList) match

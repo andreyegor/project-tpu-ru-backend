@@ -14,6 +14,7 @@ import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepositor
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
@@ -91,6 +92,8 @@ object UpdateUserDataJob:
     update.value.flatMap:
       case Right(_) =>
         logger.info(s"Successfully updated user data for user $userId")
-      case Left(error) =>
+      case Left(error: ClientError) =>
         logger.error(error)(s"Error updating user data for user $userId, revoking all sessions") >>
           sessionRepo.revokeAll(userId).value.void
+      case Left(error) =>
+        logger.error(error)(s"Transient error updating user data for user $userId, skipping")

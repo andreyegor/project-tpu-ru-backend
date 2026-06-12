@@ -170,14 +170,14 @@ object ProjectDoobie:
                     ON CONFLICT (role_id, skill_id) DO NOTHING
                   """.update.run
               }
+            } yield ()
+          }
 
-              _ <- p.tags.toList.traverse { tagId =>
-                sql"""
+          _ <- p.tags.toList.traverse { tagId =>
+            sql"""
                 INSERT INTO project_tags (project_id, tag_id)
                 VALUES (${p.id.value}, ${tagId.value})
               """.update.run
-              }
-            } yield ()
           }
         } yield ()
 
@@ -413,7 +413,7 @@ object ProjectDoobie:
                   min_places_count = ${data.minPlacesCount},
                   role_type_id = ${data.roleTypeId.value},
                   meta_description = ${data.metaDescription}
-              WHERE role_id = ${roleId.value}
+              WHERE role_id = ${roleId.value} AND project_id = ${projectId.value}
             """.update.run
           }
 
