@@ -1,24 +1,33 @@
 package ru.tpu.project.core.domain.partner
 
+import doobie.util.meta.Meta
 import io.circe.Decoder
 import io.circe.Encoder
-import io.circe.generic.semiauto.deriveDecoder
-import io.circe.generic.semiauto.deriveEncoder
+import ru.tpu.project.core.domain.common.id.NanoId
 import sttp.tapir.Schema
 
-import ru.tpu.project.core.domain.common.id.NanoId
-
-case class ProjectPartnerId(value: NanoId[16], verbose: Option[String])
+opaque type ProjectPartnerId = NanoId[8]
 object ProjectPartnerId:
+  def unsafe(s: String): ProjectPartnerId =
+    NanoId.unsafe(s)
 
-  import ru.tpu.project.core.domain.common.id.NanoId
+  def fromString(s: String): Option[ProjectPartnerId] =
+    NanoId.fromString(s)
 
-  private given Encoder[NanoId[16]] = Encoder.encodeString.contramap(_.asInstanceOf[String])
+  def random: ProjectPartnerId =
+    NanoId.random
 
-  private given Decoder[NanoId[16]] = Decoder.decodeString.map(NanoId.unsafe[16])
+  extension (id: ProjectPartnerId) def value: String = id.asInstanceOf[String]
 
-  given Decoder[ProjectPartnerId] = deriveDecoder
+  given Decoder[ProjectPartnerId] =
+    Decoder.decodeString.map(ProjectPartnerId.unsafe)
 
-  given Encoder[ProjectPartnerId] = deriveEncoder
+  given Encoder[ProjectPartnerId] =
+    Encoder.encodeString.contramap(_.value)
 
-  given Schema[ProjectPartnerId] = Schema.derived
+  given Schema[ProjectPartnerId] = Schema.string
+    .description("Уникальный идентификатор проекта (NanoId, 16 символов, " +
+      "алфавит: \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-\")\")")
+    .format("nanoid")
+
+  given Meta[ProjectPartnerId] = Meta[String].imap(unsafe)(_.value)

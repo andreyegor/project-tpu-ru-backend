@@ -16,6 +16,7 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.projectRoleType.CreateProjectRoleTypeRequest
+import ru.tpu.project.core.service.projectRoleType.CreateProjectRoleTypeResponse
 import ru.tpu.project.core.service.projectRoleType.ProjectRoleTypeService
 import ru.tpu.project.core.service.projectRoleType.UpdateProjectRoleTypeRequest
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
@@ -31,7 +32,7 @@ object ProjectRoleTypeRoutes:
   private val createRoleTypeEndpoint = endpoint.post
     .in("role-types")
     .in(jsonBody[CreateProjectRoleTypeRequest].description("Данные для создания типа роли"))
-    .out(jsonBody[ProjectRoleType].description("Созданный тип роли"))
+    .out(jsonBody[CreateProjectRoleTypeResponse].description("Созданный тип роли"))
     .errorOut(ProjectRoleTypeErrors.modifyRoleTypeErrorOutput)
 
   private val updateRoleTypeEndpoint = endpoint.put

@@ -6,7 +6,6 @@ import doobie.Transactor
 import doobie.implicits.*
 
 import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
-import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -19,15 +18,15 @@ object PartnerDoobie:
 
     new PartnerRepository[F]:
 
-      override def find(id: NanoId[16]): EitherT[F, RepositoryError, Option[ProjectPartner]] =
+      override def find(id: ProjectPartnerId): EitherT[F, RepositoryError, Option[ProjectPartner]] =
         val query = sql"""
     SELECT partner_id, name, profile_picture_link
     FROM project_partners
     WHERE partner_id = $id
-  """.query[(NanoId[16], String, Option[String])]
+  """.query[(ProjectPartnerId, String, Option[String])]
           .map { case (id, nameStr, picLinkOpt) =>
             ProjectPartner(
-              projectPartnerId = ProjectPartnerId(id, None),
+              projectPartnerId = id,
               name = SafeString.trust[0, 127](nameStr),
 
               profilePicture = picLinkOpt.map(str => Link.trust(str))

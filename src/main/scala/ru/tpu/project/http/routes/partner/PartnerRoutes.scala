@@ -5,28 +5,31 @@ import cats.implicits.toBifunctorOps
 import cats.implicits.toFunctorOps
 import io.circe.generic.auto.deriveDecoder
 import org.http4s.*
-import sttp.tapir.*
-import sttp.tapir.json.circe.jsonBody
-
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
-import ru.tpu.project.core.domain.common.id.NanoId
+import ru.tpu.project.core.domain.partner.*
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.partner.CreatePartnerRequest
-import ru.tpu.project.core.service.partner.CreatePartnerResponse
-import ru.tpu.project.core.service.partner.PartnerResponse
-import ru.tpu.project.core.service.partner.PartnerService
+import ru.tpu.project.core.service.partner.*
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.partner.PartnerErrors.createPartnerErrorOutput
 import ru.tpu.project.http.routes.partner.PartnerErrors.getPartnerErrorOutput
+import sttp.tapir.*
+import sttp.tapir.json.circe.jsonBody
 
 object PartnerRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
 
   // GET /api/partners/{partnerId}
   private val getPartnerEndpoint = endpoint.get
-    .in("partners" / path[NanoId[16]]("partnerId"))
+    .in(
+      "partners" / path[String]("partnerId")
+        .mapDecode(s =>
+          ProjectPartnerId.fromString(s) match
+            case Some(id) => sttp.tapir.DecodeResult.Value(id)
+            case None => sttp.tapir.DecodeResult.Error(s, new IllegalArgumentException("Invalid ProjectPartnerId"))
+        )(_.value)
+    )
     .out(jsonBody[PartnerResponse])
     .errorOut(getPartnerErrorOutput)
 
@@ -38,10 +41,10 @@ object PartnerRoutes:
     .errorOut(createPartnerErrorOutput)
 
   def publicEndpoints: List[AnyEndpoint] =
-    List(getPartnerEndpoint).map(_.tag("partner"))
+    List(getPartnerEndpoint)
 
   def authedEndpoints: List[AnyEndpoint] =
-    List(createPartnerEndpoint).map(_.tag("partner"))
+    List(createPartnerEndpoint)
 
   def routes[F[_]: Async](
     partnerService: PartnerService[F],

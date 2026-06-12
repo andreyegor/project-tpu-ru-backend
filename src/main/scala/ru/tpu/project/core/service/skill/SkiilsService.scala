@@ -6,8 +6,6 @@ import cats.implicits.*
 import io.circe.Decoder
 import io.circe.Encoder
 import io.scalaland.chimney.dsl.*
-import sttp.tapir.Schema
-
 import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
@@ -17,6 +15,7 @@ import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
+import sttp.tapir.Schema
 
 case class CreateSkillPayload(skillName: SafeString[0, 128]) derives Encoder, Decoder:
   def toSkill =
@@ -24,6 +23,13 @@ case class CreateSkillPayload(skillName: SafeString[0, 128]) derives Encoder, De
 
 object CreateSkillPayload:
   given Schema[CreateSkillPayload] = Schema.derived
+
+case class CreateSkillOutputPayload(skillId: SkillId) derives Encoder, Decoder
+
+object CreateSkillOutputPayload:
+  def fromSkill(skill: Skill): CreateSkillOutputPayload =
+    CreateSkillOutputPayload(skill.skillId)
+  given Schema[CreateSkillOutputPayload] = Schema.derived
 
 case class UpdateSkillPayload(skillId: SkillId, skillName: SafeString[0, 128]) derives Encoder, Decoder:
   def toSkill =
@@ -33,7 +39,7 @@ object UpdateSkillPayload:
   given Schema[UpdateSkillPayload] = Schema.derived
 
 trait SkillsService[F[_]]:
-  def createSkill(userId: UserId, createSkillPayload: CreateSkillPayload): EitherT[F, AppError, SkillId]
+  def createSkill(userId: UserId, createSkillPayload: CreateSkillPayload): EitherT[F, AppError, CreateSkillOutputPayload]
   def updateSkill(userId: UserId, updateSkillPayload: UpdateSkillPayload): EitherT[F, AppError, Unit]
   def deleteSkill(userId: UserId, skillId: SkillId): EitherT[F, AppError, Unit]
   def findSkills(query: String, offset: Int, limit: Int): EitherT[F, AppError, List[Skill]]
@@ -42,12 +48,12 @@ trait SkillsService[F[_]]:
 object SkillsService:
   def impl[F[_]: Sync](skillsRepo: SkillsRepository[F], checkCapabilities: CheckCapabilities[F]) =
     new SkillsService[F]:
-      def createSkill(userId: UserId, createSkillPayload: CreateSkillPayload): EitherT[F, AppError, SkillId] =
+      def createSkill(userId: UserId, createSkillPayload: CreateSkillPayload): EitherT[F, AppError, CreateSkillOutputPayload] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanEditSkills))
           skill = createSkillPayload.toSkill
           _ <- skillsRepo.create(skill).leftWiden[AppError]
-        } yield skill.skillId
+        } yield CreateSkillOutputPayload.fromSkill(skill)
 
       def updateSkill(userId: UserId, updateSkillPayload: UpdateSkillPayload): EitherT[F, AppError, Unit] =
         for {

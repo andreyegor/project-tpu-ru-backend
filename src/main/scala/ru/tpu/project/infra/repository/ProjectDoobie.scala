@@ -13,7 +13,6 @@ import java.time.LocalDate
 
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
-import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -204,7 +203,7 @@ object ProjectDoobie:
 
             partnersEither = baseRows.traverse { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _) =>
               realPartId match
-                case Some(rId) => Right(pId -> ProjectPartnerId(NanoId.unsafe(rId), None))
+                case Some(rId) => Right(pId -> ProjectPartnerId.unsafe(rId))
                 case None => Left(new IllegalStateException(s"Project $pId has no partner!"))
             }
             partners <- partnersEither.liftTo[ConnectionIO]

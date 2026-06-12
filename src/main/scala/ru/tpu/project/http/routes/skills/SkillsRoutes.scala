@@ -3,20 +3,16 @@ package ru.tpu.project.http.routes.skills
 import cats.effect.Async
 import cats.syntax.all.*
 import org.http4s.HttpRoutes
-import sttp.tapir.*
-import sttp.tapir.json.circe.jsonBody
-
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.session.SessionAccessToken
-import ru.tpu.project.core.domain.skill.Skill
-import ru.tpu.project.core.domain.skill.SkillId
+import ru.tpu.project.core.domain.skill.*
+import ru.tpu.project.core.service.skill.*
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.skill.CreateSkillPayload
-import ru.tpu.project.core.service.skill.SkillsService
-import ru.tpu.project.core.service.skill.UpdateSkillPayload
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.skills.SkillsErrors.*
+import sttp.tapir.*
+import sttp.tapir.json.circe.jsonBody
 
 object SkillsRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
@@ -37,7 +33,7 @@ object SkillsRoutes:
   private val createSkillEndpoint = endpoint.post
     .in("skills")
     .in(jsonBody[CreateSkillPayload].description("Данные для создания скилла"))
-    .out(jsonBody[Skill].description("Созданный скилл"))
+    .out(jsonBody[CreateSkillOutputPayload].description("Id cозданного скилла"))
     .errorOut(createSkillErrorOutput)
 
   private val updateSkillEndpoint = endpoint.put
@@ -81,9 +77,8 @@ object SkillsRoutes:
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
       .serverLogic { (userId: UserId) => payload =>
         (for {
-          skillId <- skillsService.createSkill(userId, payload)
-          skill <- skillsService.findSkill(skillId)
-        } yield skill).value.map(_.leftMap(_.toTapir))
+          res <- skillsService.createSkill(userId, payload)
+        } yield res).value.map(_.leftMap(_.toTapir))
       }
 
     val updateSkillServer = updateSkillEndpoint

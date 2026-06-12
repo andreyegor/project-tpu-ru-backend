@@ -17,6 +17,7 @@ import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.checkpoint.CheckpointListResponse
 import ru.tpu.project.core.service.checkpoint.CheckpointService
+import ru.tpu.project.core.service.checkpoint.CreateCheckpointResponse
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.checkpoint.CheckpointErrors.checkpointErrorOutput
@@ -49,7 +50,7 @@ object CheckpointRoutes:
   private val createCheckpointEndpoint = endpoint.post
     .in("projects" / "checkpoints")
     .in(jsonBody[CreateCheckpointPayload].description("Чекпоинты для создания"))
-    .out(jsonBody[String].description("ID созданного набора чекпоинтов"))
+    .out(jsonBody[CreateCheckpointResponse].description("ID созданного набора чекпоинтов"))
     .errorOut(checkpointErrorOutput)
 
   private val updateCheckpointEndpoint = endpoint.put
@@ -107,7 +108,7 @@ object CheckpointRoutes:
         checkpointService
           .create(userId, payload.name, payload.checkpoints)
           .value
-          .map(_.bimap(_.toTapir, _.value))
+          .map(_.leftMap(_.toTapir))
       }
 
     val updateCheckpointServer = updateCheckpointEndpoint

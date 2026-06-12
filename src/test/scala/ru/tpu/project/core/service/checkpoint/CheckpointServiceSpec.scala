@@ -56,7 +56,7 @@ class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
     val result = service.create(adminId, testName, testItems).value.unsafeRunSync()
 
     result match
-      case Right(id) => assert(id.value.nonEmpty)
+      case Right(id) => assert(id.checkpointId.value.nonEmpty)
       case Left(err) => fail(s"Expected Right, but got Left: $err")
 
   test("create should fail with MISSING_CAPABILITY if user lacks permission"):
