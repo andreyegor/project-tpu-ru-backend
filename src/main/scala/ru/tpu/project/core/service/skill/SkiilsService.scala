@@ -6,6 +6,8 @@ import cats.implicits.*
 import io.circe.Decoder
 import io.circe.Encoder
 import io.scalaland.chimney.dsl.*
+import sttp.tapir.Schema
+
 import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
@@ -15,7 +17,6 @@ import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
-import sttp.tapir.Schema
 
 case class CreateSkillPayload(skillName: SafeString[0, 128]) derives Encoder, Decoder:
   def toSkill =

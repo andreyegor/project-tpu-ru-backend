@@ -5,6 +5,9 @@ import cats.implicits.toBifunctorOps
 import cats.implicits.toFunctorOps
 import io.circe.generic.auto.deriveDecoder
 import org.http4s.*
+import sttp.tapir.*
+import sttp.tapir.json.circe.jsonBody
+
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.partner.*
 import ru.tpu.project.core.domain.session.SessionAccessToken
@@ -14,8 +17,6 @@ import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.partner.PartnerErrors.createPartnerErrorOutput
 import ru.tpu.project.http.routes.partner.PartnerErrors.getPartnerErrorOutput
-import sttp.tapir.*
-import sttp.tapir.json.circe.jsonBody
 
 object PartnerRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")

@@ -3,16 +3,17 @@ package ru.tpu.project.http.routes.skills
 import cats.effect.Async
 import cats.syntax.all.*
 import org.http4s.HttpRoutes
+import sttp.tapir.*
+import sttp.tapir.json.circe.jsonBody
+
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.skill.*
-import ru.tpu.project.core.service.skill.*
 import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.service.skill.*
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.skills.SkillsErrors.*
-import sttp.tapir.*
-import sttp.tapir.json.circe.jsonBody
 
 object SkillsRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")

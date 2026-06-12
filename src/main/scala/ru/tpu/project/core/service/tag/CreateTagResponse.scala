@@ -4,8 +4,9 @@ import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
-import ru.tpu.project.core.domain.project.tag.*
 import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.project.tag.*
 
 case class CreateTagResponse(
   tagId: ProjectTagId

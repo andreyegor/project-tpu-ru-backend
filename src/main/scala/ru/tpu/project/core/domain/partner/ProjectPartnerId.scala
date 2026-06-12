@@ -3,8 +3,9 @@ package ru.tpu.project.core.domain.partner
 import doobie.util.meta.Meta
 import io.circe.Decoder
 import io.circe.Encoder
-import ru.tpu.project.core.domain.common.id.NanoId
 import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.common.id.NanoId
 
 opaque type ProjectPartnerId = NanoId[8]
 object ProjectPartnerId:
