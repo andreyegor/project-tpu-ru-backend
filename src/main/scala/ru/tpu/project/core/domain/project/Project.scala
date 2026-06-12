@@ -1,12 +1,12 @@
 package ru.tpu.project.core.domain.project
 
-import java.time.Instant
-
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.user.UserId
+
+import java.time.Instant
 
 trait Project:
   def id: ProjectId
@@ -21,6 +21,7 @@ trait Project:
   def createdAt: Instant
   def editedAt: Option[Instant]
   def approvedAt: Option[Instant]
+  def isPromoted: Boolean
 
 case class StudyProject(
   id: ProjectId,
@@ -34,7 +35,8 @@ case class StudyProject(
   prdMeta: StudyPrdMeta,
   createdAt: Instant,
   editedAt: Option[Instant],
-  approvedAt: Option[Instant]
+  approvedAt: Option[Instant],
+  isPromoted: Boolean = false
 ) extends Project
 
 case class CaseProject(
@@ -49,7 +51,8 @@ case class CaseProject(
   prdMeta: CasePrdMeta,
   createdAt: Instant,
   editedAt: Option[Instant],
-  approvedAt: Option[Instant]
+  approvedAt: Option[Instant],
+  isPromoted: Boolean = false
 ) extends Project
 
 case class RealProject(
@@ -64,5 +67,6 @@ case class RealProject(
   prdMeta: RealPrdMeta,
   createdAt: Instant,
   editedAt: Option[Instant],
-  approvedAt: Option[Instant]
+  approvedAt: Option[Instant],
+  isPromoted: Boolean = false
 ) extends Project

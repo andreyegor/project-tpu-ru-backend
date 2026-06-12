@@ -148,6 +148,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[IO, RepositoryError, Unit] = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]): EitherT[IO, RepositoryError, Unit] = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[IO, RepositoryError, Unit] = ???
 
     val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities, noopSearchClient)
     val result = service.createProject(managerId, createReq).value.unsafeRunSync()
@@ -168,6 +169,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[IO, RepositoryError, Unit] = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]): EitherT[IO, RepositoryError, Unit] = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[IO, RepositoryError, Unit] = ???
 
     val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities, noopSearchClient)
     val result = service.getProject(testProjectId).value.unsafeRunSync()
@@ -203,6 +205,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def create(project: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] = ???
       override def delete(id: ProjectId): EitherT[IO, RepositoryError, Unit] = ???
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]): EitherT[IO, RepositoryError, Unit] = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[IO, RepositoryError, Unit] = ???
 
     val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities, noopSearchClient)
 
@@ -236,6 +239,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[IO, RepositoryError, Unit] = ???
 
     val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient)
     val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Approved).value.unsafeRunSync()
@@ -263,6 +267,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[IO, RepositoryError, Unit] = ???
 
     val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient)
     val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Approved).value.unsafeRunSync()
@@ -271,3 +276,53 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     result match
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INVALID_PROJECT_STATUS")
       case _ => fail("Expected INVALID_PROJECT_STATUS")
+
+  test("promoteProject should succeed and call updatePromoted when user has CanPromoteProject"):
+    val adminId = UserId(99)
+    val mockCaps = new CheckCapabilities[IO]:
+      def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanPromoteProject) else Set.empty)
+      def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
+      def subsetOrError(u: UserId, caps: Set[UserCapability]) =
+        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+
+    var promotedValue: Option[Boolean] = None
+
+    val repoMock = new ProjectRepository[IO]:
+      override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
+      override def findMany(ids: List[ProjectId]): EitherT[IO, RepositoryError, List[Project]] = ???
+      override def findAllIds(): EitherT[IO, RepositoryError, List[ProjectId]] = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) =
+        promotedValue = Some(isPromoted)
+        EitherT.pure(())
+      override def create(p: CreateProjectPayload) = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+
+    val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient)
+    val result = service.promoteProject(adminId, testProjectId, isPromoted = true).value.unsafeRunSync()
+
+    assert(result.isRight)
+    assertEquals(promotedValue, Some(true))
+
+  test("promoteProject should fail with INSUFFICIENT_PERMISSIONS when user lacks CanPromoteProject"):
+    val repoMock = new ProjectRepository[IO]:
+      override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
+      override def findMany(ids: List[ProjectId]): EitherT[IO, RepositoryError, List[Project]] = ???
+      override def findAllIds(): EitherT[IO, RepositoryError, List[ProjectId]] = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) =
+        fail("Не должен был дойти до updatePromoted!")
+      override def create(p: CreateProjectPayload) = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+
+    val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities, noopSearchClient)
+    val result = service.promoteProject(hackerId, testProjectId, isPromoted = true).value.unsafeRunSync()
+
+    assert(result.isLeft)
+    result match
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
+      case _ => fail("Expected INSUFFICIENT_PERMISSIONS")

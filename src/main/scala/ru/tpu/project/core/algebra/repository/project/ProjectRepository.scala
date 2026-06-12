@@ -33,3 +33,5 @@ trait ProjectRepository[F[_]]:
     status: ProjectStatus,
     approvedAt: Option[java.time.Instant]
   ): EitherT[F, RepositoryError, Unit]
+
+  def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[F, RepositoryError, Unit]

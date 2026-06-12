@@ -22,6 +22,7 @@ import ru.tpu.project.core.service.project.CreateProjectResponse
 import ru.tpu.project.core.service.project.ProjectResponse
 import ru.tpu.project.core.service.project.ProjectSearchResponse
 import ru.tpu.project.core.service.project.ProjectService
+import ru.tpu.project.core.service.project.PromoteProjectRequest
 import ru.tpu.project.core.service.project.UpdateProjectRequest
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
@@ -83,11 +84,18 @@ object ProjectRoutes:
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Статус проекта успешно изменен"))
     .errorOut(createProjectErrorOutput)
 
+  // PATCH /api/projects/{projectId}/promoted
+  private val promoteProjectEndpoint = endpoint.patch
+    .in("projects" / path[ProjectId]("projectId") / "promoted")
+    .in(jsonBody[PromoteProjectRequest].description("Обновление статуса продвижения проекта"))
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Статус продвижения успешно обновлен"))
+    .errorOut(createProjectErrorOutput)
+
   def publicEndpoints: List[AnyEndpoint] =
     List(getProjectEndpoint, searchProjectsEndpoint).map(_.tag("project"))
 
   def authedEndpoints: List[AnyEndpoint] =
-    List(createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint, updateProjectStatusEndpoint).map(_.tag("project"))
+    List(createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint, updateProjectStatusEndpoint, promoteProjectEndpoint).map(_.tag("project"))
 
   def routes[F[_]: Async](
     projectService: ProjectService[F],
@@ -164,11 +172,22 @@ object ProjectRoutes:
               .map(_.leftMap(appErrorToTapir))
       }
 
+    val promoteProjectServer = promoteProjectEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (adminId: UserId) => (projectId, req) =>
+        projectService
+          .promoteProject(adminId, projectId, req.isPromoted)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
     serverInterpreter[F].toRoutes(List(
       getProjectServer,
       searchProjectsServer,
       postProjectServer,
       updateProjectServer,
       deleteProjectServer,
-      updateProjectStatusServer
+      updateProjectStatusServer,
+      promoteProjectServer
     ))

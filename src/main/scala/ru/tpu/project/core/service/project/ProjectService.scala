@@ -33,6 +33,7 @@ trait ProjectService[F[_]]:
   def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
   def searchProjects(callerId: Option[UserId], query: ProjectSearchQuery): EitherT[F, AppError, ProjectSearchResponse]
   def updateProjectStatus(adminId: UserId, projectId: ProjectId, status: ProjectStatus): EitherT[F, AppError, Unit]
+  def promoteProject(adminId: UserId, projectId: ProjectId, isPromoted: Boolean): EitherT[F, AppError, Unit]
 
 object ProjectService:
   def impl[F[_]: Async](
@@ -220,4 +221,13 @@ object ProjectService:
             EitherT.pure[F, AppError](None)
 
           _ <- projectRepo.updateStatus(projectId, status, nowOpt).leftWiden[AppError]
+        } yield ()
+
+      override def promoteProject(adminId: UserId, projectId: ProjectId, isPromoted: Boolean): EitherT[F, AppError, Unit] =
+        for {
+          _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanPromoteProject))
+          _ <- projectRepo.find(projectId)
+            .leftWiden[AppError]
+            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
+          _ <- projectRepo.updatePromoted(projectId, isPromoted).leftWiden[AppError]
         } yield ()
