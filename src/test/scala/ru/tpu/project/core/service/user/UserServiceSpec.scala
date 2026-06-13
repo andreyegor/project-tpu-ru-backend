@@ -11,7 +11,6 @@ import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
@@ -76,8 +75,8 @@ class UserServiceSpec extends CatsEffectSuite:
 
   private def assertInvalidCode(result: Either[AppError, ?], expectedCode: String): Unit =
     result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, expectedCode)
-      case other => fail(s"Expected ValidationError.Invalid($expectedCode), got $other")
+      case Left(err) => assertEquals(err.code, expectedCode)
+      case Right(_) => fail(s"Expected error with code $expectedCode but got Right")
 
   final private class Env:
     final class FakeUserRepo extends UserRepository[IO]:

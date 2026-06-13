@@ -9,7 +9,7 @@ import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.partner.ProjectPartner
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.user.UserId
@@ -37,7 +37,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
     def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanManagePartners) else Set.empty)
     def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
     def subsetOrError(u: UserId, caps: Set[UserCapability]) =
-      isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+      isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
   test("createPartner should successfully create partner and return ID if user has CanManagePartners"):
     val mockPartnerRepo = new PartnerRepository[IO]:
@@ -66,7 +66,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
     val result = service.createPartner(hackerId, createReq).value.unsafeRunSync()
 
     result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
+      case Left(AccessError.Forbidden(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
       case _ => fail("Expected INSUFFICIENT_PERMISSIONS")
 
   test("getPartner should return PartnerResponse if partner exists"):

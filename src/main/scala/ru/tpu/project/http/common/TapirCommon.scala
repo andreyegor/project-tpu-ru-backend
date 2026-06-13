@@ -25,7 +25,15 @@ object TapirCommon:
   private def decodeJsonExceptionAppError(
     jsonDecodeException: DecodeResult.Error.JsonDecodeException
   ): Option[ErrorPayload] =
-    jsonDecodeException.errors.collectFirst(Function.unlift(error => decodeAppErrorMessage(error.msg)))
+    jsonDecodeException.errors.collectFirst(Function.unlift { jsonError =>
+      decodeAppErrorMessage(jsonError.msg).orElse {
+        val path = jsonError.path.map(_.toString).mkString(".")
+        val msg =
+          if path.nonEmpty then s"Invalid value for field '$path': ${jsonError.msg}"
+          else jsonError.msg
+        Some(ErrorPayload("INVALID_REQUEST", msg))
+      }
+    })
 
   @annotation.tailrec
   private def unwrapAppError(throwable: Throwable): Option[error.AppError] =

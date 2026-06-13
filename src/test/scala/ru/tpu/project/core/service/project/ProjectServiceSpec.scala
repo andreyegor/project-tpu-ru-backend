@@ -21,6 +21,7 @@ import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
@@ -131,7 +132,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     def find(u: UserId) = EitherT.pure(if u == managerId then Set(UserCapability.CanManageProjects, UserCapability.CanCreateProjects) else Set.empty)
     def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
     def subsetOrError(u: UserId, caps: Set[UserCapability]) =
-      isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+      isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
   test("createProject should assemble project with Pending status, roles, and save it"):
     val mockProjectRepo = new ProjectRepository[IO]:
@@ -222,7 +223,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
       def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
       def subsetOrError(u: UserId, caps: Set[UserCapability]) =
-        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
     var updatedStatus: Option[ProjectStatus] = None
     var updateCalled = false
@@ -254,7 +255,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
       def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
       def subsetOrError(u: UserId, caps: Set[UserCapability]) =
-        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
     val activeProject = existingProject.copy(status = ProjectStatus.Active)
 
@@ -283,7 +284,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanPromoteProject) else Set.empty)
       def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
       def subsetOrError(u: UserId, caps: Set[UserCapability]) =
-        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
     var promotedValue: Option[Boolean] = None
 
@@ -324,5 +325,5 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
     assert(result.isLeft)
     result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
+      case Left(AccessError.Forbidden(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
       case _ => fail("Expected INSUFFICIENT_PERMISSIONS")

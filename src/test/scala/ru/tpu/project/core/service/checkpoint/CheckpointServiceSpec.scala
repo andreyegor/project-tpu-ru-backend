@@ -11,7 +11,7 @@ import ru.tpu.project.core.algebra.repository.checkpoint.CheckpointRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
@@ -40,7 +40,7 @@ class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
     def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanEditCheckpoints) else Set.empty)
     def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
     def subsetOrError(u: UserId, caps: Set[UserCapability]) =
-      isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+      isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
   test("create should return checkpoint ID if user has CanEditCheckpoints"):
     val mockRepo = new CheckpointRepository[IO]:
@@ -72,7 +72,7 @@ class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
     val result = service.create(hackerId, testName, testItems).value.unsafeRunSync()
 
     result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
+      case Left(AccessError.Forbidden(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
       case _ => fail("Expected MISSING_CAPABILITY")
 
   test("get should return ProjectCheckpoints if found"):
@@ -137,5 +137,5 @@ class CheckpointServiceSpec extends CatsEffectSuite, Stubs:
     val result = service.update(hackerId, testCheckpointId, testName, testItems).value.unsafeRunSync()
 
     result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
+      case Left(AccessError.Forbidden(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
       case _ => fail("Expected MISSING_CAPABILITY")

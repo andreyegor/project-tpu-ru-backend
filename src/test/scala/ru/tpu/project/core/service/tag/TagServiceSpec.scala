@@ -9,7 +9,7 @@ import ru.tpu.project.core.algebra.repository.tag.TagRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.user.UserId
@@ -34,7 +34,7 @@ class TagServiceSpec extends CatsEffectSuite, Stubs:
     def find(u: UserId) = EitherT.pure(if u == privilegedId then Set(cap) else Set.empty)
     def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
     def subsetOrError(u: UserId, caps: Set[UserCapability]) =
-      isSubset(u, caps).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+      isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
   trait BaseMockTagRepository extends TagRepository[IO]:
     override def findAll(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, List[ProjectTag]] = EitherT.pure(List(testTag))
@@ -59,8 +59,8 @@ class TagServiceSpec extends CatsEffectSuite, Stubs:
 
     assert(result.isLeft)
     result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
-      case _ => fail("Expected ValidationError.Invalid")
+      case Left(AccessError.Forbidden(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
+      case _ => fail("Expected AccessError.Forbidden")
 
   test("findTag should return tag if it exists in DB"):
     val service = TagService.impl[IO](new BaseMockTagRepository {}, checkCapsFor(adminId, UserCapability.CanEditTags))
@@ -88,5 +88,5 @@ class TagServiceSpec extends CatsEffectSuite, Stubs:
 
     assert(result.isLeft)
     result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
+      case Left(AccessError.Forbidden(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
       case _ => fail("Expected INSUFFICIENT_PERMISSIONS")

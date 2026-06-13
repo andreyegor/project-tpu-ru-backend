@@ -5,8 +5,8 @@ import cats.effect.Sync
 import cats.syntax.all.*
 
 import ru.tpu.project.core.algebra.repository.user.UserRepository
+import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 
@@ -22,4 +22,4 @@ object CheckCapabilities:
     inline override def isSubset(userId: UserId, targetCapabilities: Set[UserCapability]): EitherT[F, AppError, Boolean] =
       find(userId).map(caps => targetCapabilities.subsetOf(caps))
     inline override def subsetOrError(userId: UserId, targetCapabilities: Set[UserCapability]): EitherT[F, AppError, Unit] =
-      isSubset(userId, targetCapabilities).flatMap(b => EitherT.cond(b, (), ValidationError.Invalid("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+      isSubset(userId, targetCapabilities).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))

@@ -30,8 +30,17 @@ private[repository] object RunDoobie:
                       Left(RepositoryError.Conflict("CONFLICT", "Entity already exists or unique constraint violated"): RepositoryError)
                     )
                   case "23503" =>
+                    val fieldHint = e match
+                      case psql: org.postgresql.util.PSQLException =>
+                        Option(psql.getServerErrorMessage)
+                          .flatMap(m => Option(m.getDetail))
+                          .flatMap { detail =>
+                            "Key \\(([^)]+)\\)".r.findFirstMatchIn(detail).map(_.group(1))
+                          }
+                          .fold("")(col => s" (field: $col)")
+                      case _ => ""
                     M.pure(
-                      Left(RepositoryError.NotFound("NOT_FOUND", "Referenced entity does not exist"): RepositoryError)
+                      Left(RepositoryError.NotFound("NOT_FOUND", s"Referenced entity does not exist$fieldHint"): RepositoryError)
                     )
                   case "23502" => // полукостыль для KeyWord, TODO - описать в логике
                     M.pure(

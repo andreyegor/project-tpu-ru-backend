@@ -1,10 +1,8 @@
 package ru.tpu.project.http.routes.checkpoint
 
 import sttp.model.StatusCode
-import sttp.tapir.EndpointOutput
-import sttp.tapir.oneOf
-import sttp.tapir.oneOfDefaultVariant
-import sttp.tapir.oneOfVariantValueMatcher
+import sttp.tapir.*
+import sttp.tapir.json.circe.jsonBody
 
 import ru.tpu.project.core.domain.error.ErrorPayload
 import ru.tpu.project.http.openapi.OpenApiCommon.fixedStatusError
@@ -16,8 +14,8 @@ object CheckpointErrors:
     "Checkpoint not found"
   )
 
-  private val missingCapabilityExample = ErrorPayload(
-    "MISSING_CAPABILITY",
+  private val insufficientPermissionsExample = ErrorPayload(
+    "INSUFFICIENT_PERMISSIONS",
     "You do not have permission to edit checkpoints"
   )
 
@@ -35,15 +33,11 @@ object CheckpointErrors:
       oneOfVariantValueMatcher(fixedStatusError(
         StatusCode.Forbidden,
         "You do not have permission to edit checkpoints.",
-        missingCapabilityExample
+        insufficientPermissionsExample
       )) {
         case (_, payload: ErrorPayload) =>
-          payload.code == "MISSING_CAPABILITY"
+          payload.code == "INSUFFICIENT_PERMISSIONS"
       },
 
-      oneOfDefaultVariant(fixedStatusError(
-        StatusCode.InternalServerError,
-        "Internal server error.",
-        ErrorPayload("INTERNAL_ERROR", "Internal server error")
-      ))
+      oneOfDefaultVariant(statusCode.and(jsonBody[ErrorPayload]))
     )
