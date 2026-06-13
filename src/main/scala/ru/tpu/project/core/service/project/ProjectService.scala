@@ -27,7 +27,7 @@ import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 trait ProjectService[F[_]]:
-  def createProject(managerId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectId]
+  def createProject(managerId: UserId, req: CreateProjectRequest): EitherT[F, AppError, CreateProjectResponse]
   def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse]
   def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse]
   def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
@@ -51,7 +51,7 @@ object ProjectService:
       private def reindex(p: Project): F[Unit] =
         logIndex("Project re-index", p.id)(searchClient.index(p).value)
 
-      override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, ProjectId] =
+      override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, CreateProjectResponse] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanCreateProjects))
 
@@ -70,7 +70,7 @@ object ProjectService:
                 Logger[F].error(s"Failed to load project ${newProject.id.value} for indexing: ${e.code} ${e.msg}")
             }.handleErrorWith(e => Logger[F].error(e)(s"Failed to load project ${newProject.id.value} for indexing"))
           )
-        } yield newProject.id
+        } yield CreateProjectResponse(newProject.id)
 
       override def getProject(projectId: ProjectId): EitherT[F, AppError, ProjectResponse] =
         for {
@@ -101,6 +101,17 @@ object ProjectService:
           existingRoleIds = existingProject.roles.map(_.roleId)
 
           incomingRoleIds = req.roles.flatMap(_.roleId).toSet
+
+          unknownRoleIds = incomingRoleIds -- existingRoleIds
+          _ <- EitherT.cond[F](
+            unknownRoleIds.isEmpty,
+            (),
+            ValidationError.Invalid(
+              "UNKNOWN_ROLE_IDS",
+              s"Роли не принадлежат этому проекту. ID ролей: ${unknownRoleIds.map(_.value).mkString(", ")}"
+            ): AppError
+          )
+
           roleIdsToDelete = existingRoleIds -- incomingRoleIds
 
           occupiedRoles <- NonEmptyList.fromList(roleIdsToDelete.toList) match

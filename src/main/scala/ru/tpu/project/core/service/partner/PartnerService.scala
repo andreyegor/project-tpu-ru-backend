@@ -5,7 +5,6 @@ import cats.effect.Sync
 import cats.implicits.toBifunctorOps
 
 import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
-import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.partner.ProjectPartner
@@ -16,7 +15,7 @@ import ru.tpu.project.core.service.common.CheckCapabilities
 import ru.tpu.project.core.service.partner.PartnerResponse.fromPartner
 
 trait PartnerService[F[_]]:
-  def getPartner(id: NanoId[16]): EitherT[F, AppError, PartnerResponse]
+  def getPartner(id: ProjectPartnerId): EitherT[F, AppError, PartnerResponse]
   def createPartner(adminId: UserId, req: CreatePartnerRequest): EitherT[F, AppError, CreatePartnerResponse]
 
 object PartnerService:
@@ -25,7 +24,7 @@ object PartnerService:
     checkCapabilities: CheckCapabilities[F]
   ): PartnerService[F] = new PartnerService[F]:
 
-    override def getPartner(id: NanoId[16]): EitherT[F, AppError, PartnerResponse] =
+    override def getPartner(id: ProjectPartnerId): EitherT[F, AppError, PartnerResponse] =
       for {
         partnerOpt <- partnerRepo.find(id).leftWiden[AppError]
         partner <- EitherT.fromOption[F](
@@ -39,10 +38,10 @@ object PartnerService:
         _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanManagePartners))
 
         partner = ProjectPartner(
-          projectPartnerId = ProjectPartnerId.apply(NanoId.random[16], None),
+          projectPartnerId = ProjectPartnerId.random,
           name = req.name,
           profilePicture = req.profilePicture
         )
 
         saved <- partnerRepo.create(partner).leftWiden[AppError]
-      } yield CreatePartnerResponse(saved.projectPartnerId.value)
+      } yield CreatePartnerResponse(saved.projectPartnerId)

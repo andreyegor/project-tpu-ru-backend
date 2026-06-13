@@ -15,9 +15,7 @@ import sttp.tapir.server.http4s.Http4sServerInterpreter
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.tag.CreateTagRequest
-import ru.tpu.project.core.service.tag.TagService
-import ru.tpu.project.core.service.tag.UpdateTagRequest
+import ru.tpu.project.core.service.tag.*
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 
 object TagRoutes:
@@ -39,7 +37,7 @@ object TagRoutes:
   private val createTagEndpoint = endpoint.post
     .in("tags")
     .in(jsonBody[CreateTagRequest].description("Данные для создания тега"))
-    .out(jsonBody[ProjectTag].description("Созданный тег"))
+    .out(jsonBody[CreateTagResponse].description("Созданный тег"))
     .errorOut(TagErrors.modifyTagErrorOutput)
 
   private val updateTagEndpoint = endpoint.put
@@ -86,9 +84,8 @@ object TagRoutes:
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
       .serverLogic { (userId: UserId) => payload =>
         (for {
-          tagId <- tagService.createTag(userId, payload)
-          tag <- tagService.findTag(tagId)
-        } yield tag).value.map(_.leftMap(_.toTapir))
+          res <- tagService.createTag(userId, payload)
+        } yield res).value.map(_.leftMap(_.toTapir))
       }
 
     val updateTagServer = updateTagEndpoint

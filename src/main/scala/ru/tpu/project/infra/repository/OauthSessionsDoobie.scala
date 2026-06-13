@@ -33,28 +33,35 @@ object OauthSessionsDoobie:
         days: Long,
         now: Instant
       ): EitherT[F, RepositoryError, List[(UserId, OauthLongTermSession)]] =
+        val cutoff = now.minusSeconds(days * 24 * 60 * 60)
         runDoobie(
           for {
             sessions <- sql"""
-              SELECT DISTINCT ON (user_id) session_id, user_id, encrypted_token, issued_at, expires_at, is_revoked
-              FROM oauth_sessions
-              WHERE is_revoked = false
-              AND issued_at <= ${now.minusSeconds(days * 24 * 60 * 60)}
-              ORDER BY user_id, issued_at DESC
+              SELECT session_id, user_id, encrypted_token, issued_at, expires_at, is_revoked
+              FROM (
+                SELECT DISTINCT ON (user_id) session_id, user_id, encrypted_token, issued_at, expires_at, is_revoked
+                FROM oauth_sessions
+                WHERE is_revoked = false
+                ORDER BY user_id, issued_at DESC
+              ) newest
+              WHERE issued_at <= $cutoff
             """
               .query[OauthLongTermSession]
               .to[List]
             _ <- sql"""
               UPDATE oauth_sessions
               SET is_revoked = true
-              WHERE user_id IN (
-                SELECT DISTINCT ON (user_id) user_id
-                FROM oauth_sessions
-                WHERE is_revoked = false
-                AND issued_at <= ${now.minusSeconds(days * 24 * 60 * 60)}
-                ORDER BY user_id, issued_at DESC
+              WHERE is_revoked = false
+              AND user_id IN (
+                SELECT user_id
+                FROM (
+                  SELECT DISTINCT ON (user_id) user_id, issued_at
+                  FROM oauth_sessions
+                  WHERE is_revoked = false
+                  ORDER BY user_id, issued_at DESC
+                ) newest
+                WHERE issued_at <= $cutoff
               )
-              AND is_revoked = false
             """
               .update
               .run

@@ -14,7 +14,7 @@ import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 trait ProjectRoleTypeService[F[_]]:
-  def createRoleType(adminId: UserId, payload: CreateProjectRoleTypeRequest): EitherT[F, AppError, ProjectRoleType]
+  def createRoleType(adminId: UserId, payload: CreateProjectRoleTypeRequest): EitherT[F, AppError, CreateProjectRoleTypeResponse]
   def findAll(): EitherT[F, AppError, List[ProjectRoleType]]
   def updateRoleType(adminId: UserId, req: UpdateProjectRoleTypeRequest): EitherT[F, AppError, Unit]
   def deleteRoleType(adminId: UserId, id: ProjectRoleTypeId): EitherT[F, AppError, Unit]
@@ -25,13 +25,13 @@ object ProjectRoleTypeService:
     checkCaps: CheckCapabilities[F]
   ): ProjectRoleTypeService[F] = new ProjectRoleTypeService[F]:
 
-    override def createRoleType(adminId: UserId, payload: CreateProjectRoleTypeRequest): EitherT[F, AppError, ProjectRoleType] =
+    override def createRoleType(adminId: UserId, payload: CreateProjectRoleTypeRequest): EitherT[F, AppError, CreateProjectRoleTypeResponse] =
       for {
         _ <- checkCaps.subsetOrError(adminId, Set(UserCapability.CanManageProjectRoleTypes))
         newId = ProjectRoleTypeId.random
         newRoleType = ProjectRoleType(newId, SafeString.trust(payload.name))
         created <- roleTypeRepo.create(newRoleType).leftWiden[AppError]
-      } yield created
+      } yield CreateProjectRoleTypeResponse(created.id)
 
     override def findAll(): EitherT[F, AppError, List[ProjectRoleType]] =
       roleTypeRepo.findAll().leftWiden[AppError]

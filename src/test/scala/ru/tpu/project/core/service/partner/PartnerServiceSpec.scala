@@ -6,7 +6,6 @@ import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
 
 import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
-import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -20,8 +19,8 @@ import ru.tpu.project.core.service.common.CheckCapabilities
 class PartnerServiceSpec extends CatsEffectSuite, Stubs:
   val adminId: UserId = UserId(99)
   val hackerId: UserId = UserId(2)
-  val testPartnerIdStr = "1234567890123456"
-  val testPartnerId: ProjectPartnerId = ProjectPartnerId(NanoId.unsafe(testPartnerIdStr), None)
+  val testPartnerIdStr = "12345678"
+  val testPartnerId: ProjectPartnerId = ProjectPartnerId.unsafe(testPartnerIdStr)
 
   val createReq = CreatePartnerRequest(
     name = SafeString.trust("Yandex"),
@@ -45,7 +44,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
       override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] =
         EitherT.pure(p) // Успешно сохранили
 
-      override def find(id: NanoId[16]): EitherT[IO, RepositoryError, Option[ProjectPartner]] = ???
+      override def find(id: ProjectPartnerId): EitherT[IO, RepositoryError, Option[ProjectPartner]] = ???
 
     val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
     val result = service.createPartner(adminId, createReq).value.unsafeRunSync()
@@ -53,7 +52,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
     result match
       case Right(response) =>
         // Проверяем, что вернулся именно CreatePartnerResponse и ID не пустой
-        assert(response.id.value.nonEmpty)
+        assert(response.partnerId.value.nonEmpty)
       case Left(err) => fail(s"Expected Right, but got Left: $err")
 
   test("createPartner should fail with INSUFFICIENT_PERMISSIONS if user lacks capability"):
@@ -61,7 +60,7 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
       override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] =
         fail("Репозиторий не должен вызываться, если нет прав!")
 
-      override def find(id: NanoId[16]): EitherT[IO, RepositoryError, Option[ProjectPartner]] = ???
+      override def find(id: ProjectPartnerId): EitherT[IO, RepositoryError, Option[ProjectPartner]] = ???
 
     val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
     val result = service.createPartner(hackerId, createReq).value.unsafeRunSync()
@@ -74,17 +73,17 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
     val mockPartnerRepo = new PartnerRepository[IO]:
       override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] = ???
 
-      override def find(id: NanoId[16]): EitherT[IO, RepositoryError, Option[ProjectPartner]] =
-        if (id == testPartnerId.value) EitherT.pure(Some(dbPartner))
+      override def find(id: ProjectPartnerId): EitherT[IO, RepositoryError, Option[ProjectPartner]] =
+        if (id == testPartnerId) EitherT.pure(Some(dbPartner))
         else EitherT.pure(None)
 
     val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
-    val result = service.getPartner(testPartnerId.value).value.unsafeRunSync()
+    val result = service.getPartner(testPartnerId).value.unsafeRunSync()
 
     result match
       case Right(response) =>
         // Проверяем, что маппинг в PartnerResponse прошел успешно
-        assertEquals(response.id.value.value, testPartnerIdStr)
+        assertEquals(response.id.value, testPartnerIdStr)
         assertEquals(response.name.value, "Yandex")
         assertEquals(response.profilePicture, None)
       case Left(err) => fail(s"Expected Right, but got Left: $err")
@@ -93,11 +92,11 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
     val mockPartnerRepo = new PartnerRepository[IO]:
       override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] = ???
 
-      override def find(id: NanoId[16]): EitherT[IO, RepositoryError, Option[ProjectPartner]] = EitherT.pure(None)
+      override def find(id: ProjectPartnerId): EitherT[IO, RepositoryError, Option[ProjectPartner]] = EitherT.pure(None)
 
     val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
-    val fakeId = ProjectPartnerId(NanoId.unsafe("0000000000000000"), None)
-    val result = service.getPartner(fakeId.value).value.unsafeRunSync()
+    val fakeId = ProjectPartnerId.unsafe("00000000")
+    val result = service.getPartner(fakeId).value.unsafeRunSync()
 
     result match
       case Left(RepositoryError.NotFound(code, _)) => assertEquals(code, "PARTNER_NOT_FOUND")

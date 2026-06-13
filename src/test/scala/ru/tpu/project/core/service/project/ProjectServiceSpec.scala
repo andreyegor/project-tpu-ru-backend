@@ -17,7 +17,6 @@ import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
 import ru.tpu.project.core.algebra.repository.project.CreateProjectPayload
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
-import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
@@ -77,7 +76,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
   val createReq = CreateProjectRequest.CreateStudyProjectRequest(
     ownerId = managerId,
-    partnerId = ProjectPartnerId(NanoId.unsafe("1234567890123456"), None),
+    partnerId = ProjectPartnerId.unsafe("12345678"),
     meta = reqMeta,
     prdMeta = reqPrdMeta,
     checkpoints = ProjectCheckpointId.unsafe("1234567890123456"),
@@ -97,7 +96,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   val existingProject = StudyProject(
     id = testProjectId,
     ownerId = managerId,
-    partner = ProjectPartnerId.apply(NanoId.random, None),
+    partner = ProjectPartnerId.random,
     status = ProjectStatus.Pending,
     checkpoints = ProjectCheckpoints(ProjectCheckpointId.random, name = SafeString.trust("chk_1"), checkpoints = List(ProjectCheckpoint(SafeString.trust("ЗАГОЛОВОК ЧЕКПОИНТА"), now))),
     roles = Set(

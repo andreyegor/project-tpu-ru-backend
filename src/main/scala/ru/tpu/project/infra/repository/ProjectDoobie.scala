@@ -13,7 +13,6 @@ import java.time.LocalDate
 
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
-import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -171,14 +170,14 @@ object ProjectDoobie:
                     ON CONFLICT (role_id, skill_id) DO NOTHING
                   """.update.run
               }
+            } yield ()
+          }
 
-              _ <- p.tags.toList.traverse { tagId =>
-                sql"""
+          _ <- p.tags.toList.traverse { tagId =>
+            sql"""
                 INSERT INTO project_tags (project_id, tag_id)
                 VALUES (${p.id.value}, ${tagId.value})
               """.update.run
-              }
-            } yield ()
           }
         } yield ()
 
@@ -204,7 +203,7 @@ object ProjectDoobie:
 
             partnersEither = baseRows.traverse { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _) =>
               realPartId match
-                case Some(rId) => Right(pId -> ProjectPartnerId(NanoId.unsafe(rId), None))
+                case Some(rId) => Right(pId -> ProjectPartnerId.unsafe(rId))
                 case None => Left(new IllegalStateException(s"Project $pId has no partner!"))
             }
             partners <- partnersEither.liftTo[ConnectionIO]
@@ -414,7 +413,7 @@ object ProjectDoobie:
                   min_places_count = ${data.minPlacesCount},
                   role_type_id = ${data.roleTypeId.value},
                   meta_description = ${data.metaDescription}
-              WHERE role_id = ${roleId.value}
+              WHERE role_id = ${roleId.value} AND project_id = ${projectId.value}
             """.update.run
           }
 

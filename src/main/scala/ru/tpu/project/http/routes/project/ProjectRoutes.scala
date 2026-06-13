@@ -18,6 +18,7 @@ import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.project.CreateProjectRequest
+import ru.tpu.project.core.service.project.CreateProjectResponse
 import ru.tpu.project.core.service.project.ProjectResponse
 import ru.tpu.project.core.service.project.ProjectSearchResponse
 import ru.tpu.project.core.service.project.ProjectService
@@ -60,7 +61,7 @@ object ProjectRoutes:
   private val createProjectEndpoint = endpoint.post
     .in("projects")
     .in(jsonBody[CreateProjectRequest].description("Данные для создания проекта"))
-    .out(jsonBody[ProjectId].description("Id созданного проекта"))
+    .out(jsonBody[CreateProjectResponse].description("Id созданного проекта"))
     .errorOut(createProjectErrorOutput)
 
   // PATCH /api/projects/{projectId}

@@ -15,7 +15,7 @@ import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 trait CheckpointService[F[_]]:
-  def create(userId: UserId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, ProjectCheckpointId]
+  def create(userId: UserId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, CreateCheckpointResponse]
   def get(id: ProjectCheckpointId): EitherT[F, AppError, ProjectCheckpoints]
   def findAll(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, CheckpointListResponse]
   def update(userId: UserId, id: ProjectCheckpointId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, Int]
@@ -28,11 +28,11 @@ object CheckpointService:
   ): CheckpointService[F] =
     new CheckpointService[F]:
 
-      override def create(userId: UserId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, ProjectCheckpointId] =
+      override def create(userId: UserId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, AppError, CreateCheckpointResponse] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanEditCheckpoints))
           result <- checkpointRepo.create(name, checkpoints).leftWiden[AppError]
-        } yield result
+        } yield CreateCheckpointResponse(result)
 
       override def get(id: ProjectCheckpointId): EitherT[F, AppError, ProjectCheckpoints] =
         for {

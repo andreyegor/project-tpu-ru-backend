@@ -266,8 +266,6 @@ paths:
                 $ref: '#/components/schemas/ErrorPayload'
   /partners/{partnerId}:
     get:
-      tags:
-      - partner
       operationId: getPartnersPartnerid
       parameters:
       - name: partnerId
@@ -568,10 +566,7 @@ paths:
           content:
             application/json:
               schema:
-                description: 'Уникальный идентификатор проекта (NanoId, 8 символов,
-                  алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
-                type: string
-                format: nanoid
+                $ref: '#/components/schemas/CreateProjectResponse'
         '400':
           description: 'Invalid value for: body'
           content:
@@ -674,11 +669,11 @@ paths:
         required: true
       responses:
         '200':
-          description: Созданный скилл
+          description: Id cозданного скилла
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Skill'
+                $ref: '#/components/schemas/CreateSkillOutputPayload'
         '400':
           description: Ошибка валидации данных скилла.
           content:
@@ -892,7 +887,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProjectTag'
+                $ref: '#/components/schemas/CreateTagResponse'
         '400':
           description: Ошибка валидации запроса.
           content:
@@ -1139,7 +1134,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProjectRoleType'
+                $ref: '#/components/schemas/CreateProjectRoleTypeResponse'
         '400':
           description: Ошибка валидации запроса.
           content:
@@ -1597,8 +1592,6 @@ paths:
                 $ref: '#/components/schemas/ErrorPayload'
   /partners:
     post:
-      tags:
-      - partner
       operationId: postPartners
       parameters:
       - name: accessToken
@@ -1902,7 +1895,7 @@ paths:
           content:
             application/json:
               schema:
-                type: string
+                $ref: '#/components/schemas/CreateCheckpointResponse'
         '400':
           description: 'Invalid value for: body'
           content:
@@ -2041,7 +2034,10 @@ components:
           type: integer
           format: int32
         partnerId:
-          $ref: '#/components/schemas/ProjectPartnerId'
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
         status:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
@@ -2106,7 +2102,10 @@ components:
           type: integer
           format: int32
         partnerId:
-          $ref: '#/components/schemas/ProjectPartnerId'
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
         meta:
           $ref: '#/components/schemas/ProjectMeta'
         roles:
@@ -2138,6 +2137,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectCheckpoint'
+    CreateCheckpointResponse:
+      title: CreateCheckpointResponse
+      type: object
+      required:
+      - checkpointId
+      properties:
+        checkpointId:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
     CreatePartnerRequest:
       title: CreatePartnerRequest
       type: object
@@ -2152,16 +2162,30 @@ components:
       title: CreatePartnerResponse
       type: object
       required:
-      - id
+      - partnerId
       properties:
-        id:
+        partnerId:
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
           type: string
+          format: nanoid
     CreateProjectRequest:
       title: CreateProjectRequest
       oneOf:
       - $ref: '#/components/schemas/CreateCaseProjectRequest'
       - $ref: '#/components/schemas/CreateRealProjectRequest'
       - $ref: '#/components/schemas/CreateStudyProjectRequest'
+    CreateProjectResponse:
+      title: CreateProjectResponse
+      type: object
+      required:
+      - projectId
+      properties:
+        projectId:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
     CreateProjectRolePayload:
       title: CreateProjectRolePayload
       type: object
@@ -2194,6 +2218,14 @@ components:
       properties:
         name:
           type: string
+    CreateProjectRoleTypeResponse:
+      title: CreateProjectRoleTypeResponse
+      type: object
+      required:
+      - roleTypeId
+      properties:
+        roleTypeId:
+          type: string
     CreateRealProjectRequest:
       title: CreateRealProjectRequest
       type: object
@@ -2208,7 +2240,10 @@ components:
           type: integer
           format: int32
         partnerId:
-          $ref: '#/components/schemas/ProjectPartnerId'
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
         meta:
           $ref: '#/components/schemas/ProjectMeta'
         roles:
@@ -2228,6 +2263,17 @@ components:
           uniqueItems: true
           items:
             type: string
+    CreateSkillOutputPayload:
+      title: CreateSkillOutputPayload
+      type: object
+      required:
+      - skillId
+      properties:
+        skillId:
+          description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
     CreateSkillPayload:
       title: CreateSkillPayload
       type: object
@@ -2250,7 +2296,10 @@ components:
           type: integer
           format: int32
         partnerId:
-          $ref: '#/components/schemas/ProjectPartnerId'
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
         meta:
           $ref: '#/components/schemas/ProjectMeta'
         roles:
@@ -2277,6 +2326,14 @@ components:
       - tagName
       properties:
         tagName:
+          type: string
+    CreateTagResponse:
+      title: CreateTagResponse
+      type: object
+      required:
+      - tagId
+      properties:
+        tagId:
           type: string
     CuratorUseCase:
       title: CuratorUseCase
@@ -2352,7 +2409,10 @@ components:
       - name
       properties:
         id:
-          $ref: '#/components/schemas/ProjectPartnerId'
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
         name:
           type: string
         profilePicture:
@@ -2397,16 +2457,6 @@ components:
         title:
           type: string
         description:
-          type: string
-    ProjectPartnerId:
-      title: ProjectPartnerId
-      type: object
-      required:
-      - value
-      properties:
-        value:
-          type: string
-        verbose:
           type: string
     ProjectResponse:
       title: ProjectResponse
@@ -2586,7 +2636,10 @@ components:
           type: integer
           format: int32
         partnerId:
-          $ref: '#/components/schemas/ProjectPartnerId'
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
         status:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
@@ -2735,7 +2788,10 @@ components:
           type: integer
           format: int32
         partnerId:
-          $ref: '#/components/schemas/ProjectPartnerId'
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
         status:
           $ref: '#/components/schemas/ProjectStatus'
         meta:

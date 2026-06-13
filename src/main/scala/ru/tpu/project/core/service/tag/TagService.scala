@@ -17,7 +17,7 @@ import ru.tpu.project.core.service.common.CheckCapabilities
 trait TagService[F[_]]:
   def findTags(query: String, offset: Int, limit: Int): EitherT[F, AppError, List[ProjectTag]]
   def findTag(id: ProjectTagId): EitherT[F, AppError, ProjectTag]
-  def createTag(adminId: UserId, payload: CreateTagRequest): EitherT[F, AppError, ProjectTagId]
+  def createTag(adminId: UserId, payload: CreateTagRequest): EitherT[F, AppError, CreateTagResponse]
   def updateTag(adminId: UserId, payload: UpdateTagRequest): EitherT[F, AppError, Unit]
   def deleteTag(adminId: UserId, tagId: ProjectTagId): EitherT[F, AppError, Unit]
 
@@ -27,7 +27,7 @@ object TagService:
     checkCapabilities: CheckCapabilities[F]
   ): TagService[F] = new TagService[F]:
 
-    override def createTag(adminId: UserId, payload: CreateTagRequest): EitherT[F, AppError, ProjectTagId] =
+    override def createTag(adminId: UserId, payload: CreateTagRequest): EitherT[F, AppError, CreateTagResponse] =
       for {
         _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanEditTags))
 
@@ -35,7 +35,7 @@ object TagService:
         newTag = ProjectTag(newId, SafeString.trust(payload.tagName))
 
         _ <- tagRepo.create(newTag).leftWiden[AppError]
-      } yield newId
+      } yield CreateTagResponse.fromTag(newTag)
 
     override def findTags(query: String, offset: Int, limit: Int): EitherT[F, AppError, List[ProjectTag]] =
       tagRepo.findAll(query, offset, limit).leftWiden[AppError]
