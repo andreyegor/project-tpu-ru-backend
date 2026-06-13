@@ -99,6 +99,12 @@ object ProjectService:
             .leftWiden[AppError]
             .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
 
+          _ <- EitherT.cond[F](
+            existingProject.ownerId == userId,
+            (),
+            AccessError.Forbidden("ACCESS_DENIED", "You can only edit your own projects"): AppError
+          )
+
           existingRoleIds = existingProject.roles.map(_.roleId)
 
           incomingRoleIds = req.roles.flatMap(_.roleId).toSet
@@ -221,6 +227,12 @@ object ProjectService:
             EitherT.pure[F, AppError](None)
 
           _ <- projectRepo.updateStatus(projectId, status, nowOpt).leftWiden[AppError]
+
+          freshProject <- projectRepo.find(projectId)
+            .leftWiden[AppError]
+            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
+
+          _ <- EitherT.liftF(reindex(freshProject))
         } yield ()
 
       override def promoteProject(adminId: UserId, projectId: ProjectId, isPromoted: Boolean): EitherT[F, AppError, Unit] =
@@ -230,4 +242,10 @@ object ProjectService:
             .leftWiden[AppError]
             .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
           _ <- projectRepo.updatePromoted(projectId, isPromoted).leftWiden[AppError]
+
+          freshProject <- projectRepo.find(projectId)
+            .leftWiden[AppError]
+            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
+
+          _ <- EitherT.liftF(reindex(freshProject))
         } yield ()
