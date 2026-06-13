@@ -92,6 +92,23 @@ jobs:
           script: |
             cd /home/app/dev-backend/dev-server
             docker compose pull
-            docker compose down -v
+            docker compose down
             docker compose up -d
+
+            sleep 30
+
+            BACKEND_ID=$(docker compose ps -q backend)
+            RESTART_COUNT=$(docker inspect "$BACKEND_ID" --format='{{.RestartCount}}' 2>/dev/null || echo "0")
+
+            if [ "$RESTART_COUNT" -gt "0" ]; then
+              if docker compose logs backend 2>&1 | grep -qi "flyway\|FlywayValidateException\|checksum mismatch"; then
+                echo "Flyway migration conflict detected, clearing volume and redeploying..."
+                docker compose down -v
+                docker compose up -d
+              else
+                echo "Backend failed to start (not a migration error):"
+                docker compose logs backend
+                exit 1
+              fi
+            fi
             
