@@ -31,6 +31,7 @@ sealed trait ProjectResponse:
   def roles: Set[ProjectRole]
   def tags: Set[ProjectTag]
   def meta: ProjectMeta
+  def isPromoted: Boolean
 
 object ProjectResponse:
   case class StudyProjectResponse(
@@ -42,7 +43,8 @@ object ProjectResponse:
     checkpoints: ProjectCheckpoints,
     roles: Set[ProjectRole],
     tags: Set[ProjectTag],
-    prdMeta: StudyPrdMeta
+    prdMeta: StudyPrdMeta,
+    isPromoted: Boolean
   ) extends ProjectResponse
   case class CaseProjectResponse(
     id: ProjectId,
@@ -53,7 +55,8 @@ object ProjectResponse:
     checkpoints: ProjectCheckpoints,
     roles: Set[ProjectRole],
     tags: Set[ProjectTag],
-    prdMeta: CasePrdMeta
+    prdMeta: CasePrdMeta,
+    isPromoted: Boolean
   ) extends ProjectResponse
   case class RealProjectResponse(
     id: ProjectId,
@@ -64,7 +67,8 @@ object ProjectResponse:
     checkpoints: ProjectCheckpoints,
     roles: Set[ProjectRole],
     tags: Set[ProjectTag],
-    prdMeta: RealPrdMeta
+    prdMeta: RealPrdMeta,
+    isPromoted: Boolean
   ) extends ProjectResponse
   given Encoder[StudyProjectResponse] = deriveEncoder
   given Decoder[StudyProjectResponse] = deriveDecoder
@@ -83,11 +87,11 @@ object ProjectResponse:
   def fromProject(p: Project): ProjectResponse =
     p match
       case s: StudyProject =>
-        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.tags, s.prdMeta)
+        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.tags, s.prdMeta, s.isPromoted)
       case c: CaseProject =>
-        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles, c.tags, c.prdMeta)
+        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles, c.tags, c.prdMeta, c.isPromoted)
       case r: RealProject =>
-        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles, r.tags, r.prdMeta)
+        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles, r.tags, r.prdMeta, r.isPromoted)
 
   given Decoder[ProjectResponse] =
     summon[Decoder[StudyProjectResponse]].map(identity[ProjectResponse])

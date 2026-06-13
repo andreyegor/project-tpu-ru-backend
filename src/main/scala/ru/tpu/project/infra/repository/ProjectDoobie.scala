@@ -196,12 +196,12 @@ object ProjectDoobie:
               SELECT p.project_id, p.title, p.description, p.owner_id, p.real_partner_id, p.user_partner_id,
                      (SELECT type_name FROM project_types_catalog WHERE type_id = p.type_id),
                      (SELECT status_name FROM project_statuses_catalog WHERE status_id = p.status_id),
-                     p.checkpoint_id, p.created_at, p.edited_at, p.approved_at
+                     p.checkpoint_id, p.created_at, p.edited_at, p.approved_at, p.is_promoted
               FROM projects p WHERE""" ++ Fragments.in(fr"p.project_id", idStrs))
-              .query[(String, String, String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant])]
+              .query[(String, String, String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant], Boolean)]
               .to[List]
 
-            partnersEither = baseRows.traverse { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _) =>
+            partnersEither = baseRows.traverse { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _, _) =>
               realPartId match
                 case Some(rId) => Right(pId -> ProjectPartnerId.unsafe(rId))
                 case None => Left(new IllegalStateException(s"Project $pId has no partner!"))
@@ -310,7 +310,7 @@ object ProjectDoobie:
                   .map(_.groupMap(_._1)(r => AudienceSegment(SafeString.trust(r._2), r._3, r._4, SafeString.trust(r._5))))
 
             projectsEither = baseRows.traverse:
-              case (pId, title, desc, oId, _, _, typeName, statusName, checkId, createdAt, editedAt, approvedAt) =>
+              case (pId, title, desc, oId, _, _, typeName, statusName, checkId, createdAt, editedAt, approvedAt, isPromoted) =>
                 val id = ProjectId.unsafe(pId)
                 val partner = partnerByProject(pId)
                 val status = ProjectStatus.valueOf(statusName)
@@ -330,7 +330,7 @@ object ProjectDoobie:
                         StudyProject(id, owner, partner, status, checkpoints, roles, tags, meta,
                           StudyPrdMeta(SafeString.trust(prereq), SafeString.trust(goal),
                             LimitedList.trust(keyFunc.map(SafeString.trust))),
-                          createdAt, editedAt, approvedAt)
+                          createdAt, editedAt, approvedAt, isPromoted)
                       }
                   case "Case" =>
                     caseDetailById.get(pId)
@@ -340,7 +340,7 @@ object ProjectDoobie:
                         CaseProject(id, owner, partner, status, checkpoints, roles, tags, meta,
                           CasePrdMeta(SafeString.trust(prereq), audience, SafeString.trust(goal),
                             functional.map(SafeString.trust), SafeString.trust(problemStatement)),
-                          createdAt, editedAt, approvedAt)
+                          createdAt, editedAt, approvedAt, isPromoted)
                       }
                   case "Real" =>
                     realDetailById.get(pId)
@@ -351,7 +351,7 @@ object ProjectDoobie:
                           RealPrdMeta(SafeString.trust(pv), audience, SafeString.trust(pg), SafeString.trust(bg),
                             functional.map(SafeString.trust), nonFunctional.map(SafeString.trust),
                             businessMetrics.map(SafeString.trust), projectPlan.map(SafeString.trust)),
-                          createdAt, editedAt, approvedAt)
+                          createdAt, editedAt, approvedAt, isPromoted)
                       }
                   case unknown =>
                     Left(new IllegalStateException(s"Unknown project type: $unknown"))
@@ -478,5 +478,11 @@ object ProjectDoobie:
                 approved_at = $approvedAt
             WHERE project_id = ${id.value}
           """.update.run.void
+
+        runDoobie(query)
+
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[F, RepositoryError, Unit] =
+        val query =
+          sql"UPDATE projects SET is_promoted = $isPromoted WHERE project_id = ${id.value}".update.run.void
 
         runDoobie(query)

@@ -21,6 +21,7 @@ trait Project:
   def createdAt: Instant
   def editedAt: Option[Instant]
   def approvedAt: Option[Instant]
+  def isPromoted: Boolean
 
 case class StudyProject(
   id: ProjectId,
@@ -34,7 +35,8 @@ case class StudyProject(
   prdMeta: StudyPrdMeta,
   createdAt: Instant,
   editedAt: Option[Instant],
-  approvedAt: Option[Instant]
+  approvedAt: Option[Instant],
+  isPromoted: Boolean = false
 ) extends Project
 
 case class CaseProject(
@@ -49,7 +51,8 @@ case class CaseProject(
   prdMeta: CasePrdMeta,
   createdAt: Instant,
   editedAt: Option[Instant],
-  approvedAt: Option[Instant]
+  approvedAt: Option[Instant],
+  isPromoted: Boolean = false
 ) extends Project
 
 case class RealProject(
@@ -64,5 +67,6 @@ case class RealProject(
   prdMeta: RealPrdMeta,
   createdAt: Instant,
   editedAt: Option[Instant],
-  approvedAt: Option[Instant]
+  approvedAt: Option[Instant],
+  isPromoted: Boolean = false
 ) extends Project

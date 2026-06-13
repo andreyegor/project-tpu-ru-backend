@@ -1694,6 +1694,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/promoted:
+    patch:
+      tags:
+      - project
+      operationId: patchProjectsProjectidPromoted
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Обновление статуса продвижения проекта
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromoteProjectRequest'
+        required: true
+      responses:
+        '204':
+          description: Статус продвижения успешно обновлен
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /role-types/{roleTypeId}:
     put:
       tags:
@@ -2024,6 +2080,7 @@ components:
       - meta
       - checkpoints
       - prdMeta
+      - isPromoted
       properties:
         id:
           description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
@@ -2056,6 +2113,8 @@ components:
             $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/CasePrdMeta'
+        isPromoted:
+          type: boolean
     CheckpointListResponse:
       title: CheckpointListResponse
       type: object
@@ -2558,6 +2617,14 @@ components:
           type: string
         tagName:
           type: string
+    PromoteProjectRequest:
+      title: PromoteProjectRequest
+      type: object
+      required:
+      - isPromoted
+      properties:
+        isPromoted:
+          type: boolean
     Real:
       title: Real
       type: object
@@ -2626,6 +2693,7 @@ components:
       - meta
       - checkpoints
       - prdMeta
+      - isPromoted
       properties:
         id:
           description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
@@ -2658,6 +2726,8 @@ components:
             $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/RealPrdMeta'
+        isPromoted:
+          type: boolean
     RoleResponseUpdate:
       title: RoleResponseUpdate
       oneOf:
@@ -2778,6 +2848,7 @@ components:
       - meta
       - checkpoints
       - prdMeta
+      - isPromoted
       properties:
         id:
           description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
@@ -2810,6 +2881,8 @@ components:
             $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/StudyPrdMeta'
+        isPromoted:
+          type: boolean
     TeacherUseCase:
       title: TeacherUseCase
       type: object
