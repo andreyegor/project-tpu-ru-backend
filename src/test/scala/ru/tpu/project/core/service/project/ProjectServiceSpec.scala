@@ -76,7 +76,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   )
 
   val createReq = CreateProjectRequest.CreateStudyProjectRequest(
-    ownerId = managerId,
     partnerId = ProjectPartnerId.unsafe("12345678"),
     meta = reqMeta,
     prdMeta = reqPrdMeta,

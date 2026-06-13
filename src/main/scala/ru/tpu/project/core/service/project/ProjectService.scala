@@ -58,7 +58,7 @@ object ProjectService:
 
           now <- EitherT.liftF(Clock[F].realTimeInstant)
 
-          newProject <- EitherT.fromEither[F](req.toCreateProjectPayload(using now))
+          newProject <- EitherT.fromEither[F](req.toCreateProjectPayload(userId)(using now))
 
           _ <- projectRepo.create(newProject).leftWiden[AppError]
 

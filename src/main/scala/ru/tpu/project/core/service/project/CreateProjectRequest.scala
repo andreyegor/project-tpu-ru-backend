@@ -24,14 +24,13 @@ import ru.tpu.project.core.domain.user.UserId
 import CreateProjectRequest.given_Configuration
 
 sealed trait CreateProjectRequest:
-  def ownerId: UserId
   def partnerId: ProjectPartnerId
   def meta: ProjectMeta
   def roles: Set[CreateProjectRolePayload]
   def checkpoints: ProjectCheckpointId
   def tagIds: Set[ProjectTagId]
 
-  def toCreateProjectPayload(using now: Instant): Either[AppError, CreateProjectPayload] =
+  def toCreateProjectPayload(ownerId: UserId)(using now: Instant): Either[AppError, CreateProjectPayload] =
     val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
       ProjectRole.create(
         roleId = ProjectRoleId.random,
@@ -45,16 +44,15 @@ sealed trait CreateProjectRequest:
     }.map(_.toSet)
 
     domainRolesEither.map { validRoles =>
-      toCreateSpecificProjectPayload(validRoles)
+      toCreateSpecificProjectPayload(ownerId, validRoles)
     }
 
-  protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload
+  protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload
 
 object CreateProjectRequest:
   given given_Configuration: Configuration = Configuration.default.withDiscriminator("type")
 
   case class CreateStudyProjectRequest(
-    ownerId: UserId,
     partnerId: ProjectPartnerId,
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
@@ -63,10 +61,11 @@ object CreateProjectRequest:
     tagIds: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 
-    override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
+    override protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
       this.into[CreateStudyProjectPayload]
         .withFieldRenamed(_.tagIds, _.tags)
         .withFieldConst(_.id, ProjectId.random)
+        .withFieldConst(_.ownerId, ownerId)
         .withFieldConst(_.status, ProjectStatus.Pending)
         .withFieldConst(_.roles, validRoles)
         .withFieldConst(_.createdAt, now)
@@ -75,7 +74,6 @@ object CreateProjectRequest:
         .transform
 
   case class CreateCaseProjectRequest(
-    ownerId: UserId,
     partnerId: ProjectPartnerId,
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
@@ -84,10 +82,11 @@ object CreateProjectRequest:
     tagIds: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 
-    override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
+    override protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
       this.into[CreateCaseProjectPayload]
         .withFieldRenamed(_.tagIds, _.tags)
         .withFieldConst(_.id, ProjectId.random)
+        .withFieldConst(_.ownerId, ownerId)
         .withFieldConst(_.status, ProjectStatus.Pending)
         .withFieldConst(_.roles, validRoles)
         .withFieldConst(_.createdAt, now)
@@ -96,7 +95,6 @@ object CreateProjectRequest:
         .transform
 
   case class CreateRealProjectRequest(
-    ownerId: UserId,
     partnerId: ProjectPartnerId,
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
@@ -105,10 +103,11 @@ object CreateProjectRequest:
     tagIds: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 
-    override protected def toCreateSpecificProjectPayload(validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
+    override protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
       this.into[CreateRealProjectPayload]
         .withFieldRenamed(_.tagIds, _.tags)
         .withFieldConst(_.id, ProjectId.random)
+        .withFieldConst(_.ownerId, ownerId)
         .withFieldConst(_.status, ProjectStatus.Pending)
         .withFieldConst(_.roles, validRoles)
         .withFieldConst(_.createdAt, now)
