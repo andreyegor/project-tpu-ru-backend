@@ -5,7 +5,10 @@ import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.derivation.Configuration
 import io.scalaland.chimney.dsl.*
+import sttp.tapir.FieldName
 import sttp.tapir.Schema
+import sttp.tapir.Schema.SName
+import sttp.tapir.SchemaType
 
 import java.time.Instant
 
@@ -121,4 +124,18 @@ object CreateProjectRequest:
 
   given Encoder[CreateProjectRequest] = ConfiguredEncoder.derived[CreateProjectRequest]
 
-  given Schema[CreateProjectRequest] = Schema.derived[CreateProjectRequest]
+  given Schema[CreateProjectRequest] =
+    val base = Schema.derived[CreateProjectRequest]
+    base.schemaType match
+      case s: SchemaType.SCoproduct[CreateProjectRequest @unchecked] =>
+        val pkg = "ru.tpu.project.core.service.project.CreateProjectRequest"
+        base.copy(schemaType = s.addDiscriminatorField(
+          FieldName("type"),
+          Schema.string,
+          Map(
+            "CreateStudyProjectRequest" -> SchemaType.SRef[Any](SName(s"$pkg.CreateStudyProjectRequest")),
+            "CreateCaseProjectRequest"  -> SchemaType.SRef[Any](SName(s"$pkg.CreateCaseProjectRequest")),
+            "CreateRealProjectRequest"  -> SchemaType.SRef[Any](SName(s"$pkg.CreateRealProjectRequest"))
+          )
+        ))
+      case _ => base

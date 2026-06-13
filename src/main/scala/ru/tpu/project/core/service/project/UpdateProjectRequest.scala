@@ -8,7 +8,10 @@ import io.circe.generic.semiauto.deriveEncoder
 import io.scalaland.chimney.Transformer
 import io.scalaland.chimney.dsl.into
 import io.scalaland.chimney.dsl.transformInto
+import sttp.tapir.FieldName
 import sttp.tapir.Schema
+import sttp.tapir.Schema.SName
+import sttp.tapir.SchemaType
 
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
@@ -68,7 +71,21 @@ object UpdateProjectRequest:
 
   given Encoder[UpdateProjectRequest] = ConfiguredEncoder.derived[UpdateProjectRequest]
 
-  given Schema[UpdateProjectRequest] = Schema.derived[UpdateProjectRequest]
+  given Schema[UpdateProjectRequest] =
+    val base = Schema.derived[UpdateProjectRequest]
+    base.schemaType match
+      case s: SchemaType.SCoproduct[UpdateProjectRequest @unchecked] =>
+        val pkg = "ru.tpu.project.core.service.project.UpdateProjectRequest"
+        base.copy(schemaType = s.addDiscriminatorField(
+          FieldName("type"),
+          Schema.string,
+          Map(
+            "Study" -> SchemaType.SRef[Any](SName(s"$pkg.Study")),
+            "Case"  -> SchemaType.SRef[Any](SName(s"$pkg.Case")),
+            "Real"  -> SchemaType.SRef[Any](SName(s"$pkg.Real"))
+          )
+        ))
+      case _ => base
 
 case class AudienceSegmentUpdate(
   title: SafeString[1, 70],

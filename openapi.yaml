@@ -1194,7 +1194,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
               example:
-                code: MISSING_CAPABILITY
+                code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to edit checkpoints
         '404':
           description: Checkpoint not found.
@@ -1205,15 +1205,12 @@ paths:
               example:
                 code: CHECKPOINT_NOT_FOUND
                 msg: Checkpoint not found
-        '500':
-          description: Internal server error.
+        default:
+          description: ''
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
-              example:
-                code: INTERNAL_ERROR
-                msg: Internal server error
     put:
       tags:
       - checkpoint
@@ -1257,7 +1254,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
               example:
-                code: MISSING_CAPABILITY
+                code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to edit checkpoints
         '404':
           description: Checkpoint not found.
@@ -1268,15 +1265,12 @@ paths:
               example:
                 code: CHECKPOINT_NOT_FOUND
                 msg: Checkpoint not found
-        '500':
-          description: Internal server error.
+        default:
+          description: ''
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
-              example:
-                code: INTERNAL_ERROR
-                msg: Internal server error
     delete:
       tags:
       - checkpoint
@@ -1307,7 +1301,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
               example:
-                code: MISSING_CAPABILITY
+                code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to edit checkpoints
         '404':
           description: Checkpoint not found.
@@ -1318,15 +1312,12 @@ paths:
               example:
                 code: CHECKPOINT_NOT_FOUND
                 msg: Checkpoint not found
-        '500':
-          description: Internal server error.
+        default:
+          description: ''
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
-              example:
-                code: INTERNAL_ERROR
-                msg: Internal server error
   /auth/status:
     get:
       tags:
@@ -1908,7 +1899,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
               example:
-                code: MISSING_CAPABILITY
+                code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to edit checkpoints
         '404':
           description: Checkpoint not found.
@@ -1919,15 +1910,12 @@ paths:
               example:
                 code: CHECKPOINT_NOT_FOUND
                 msg: Checkpoint not found
-        '500':
-          description: Internal server error.
+        default:
+          description: ''
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
-              example:
-                code: INTERNAL_ERROR
-                msg: Internal server error
     post:
       tags:
       - checkpoint
@@ -1965,7 +1953,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
               example:
-                code: MISSING_CAPABILITY
+                code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to edit checkpoints
         '404':
           description: Checkpoint not found.
@@ -1976,15 +1964,12 @@ paths:
               example:
                 code: CHECKPOINT_NOT_FOUND
                 msg: Checkpoint not found
-        '500':
-          description: Internal server error.
+        default:
+          description: ''
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
-              example:
-                code: INTERNAL_ERROR
-                msg: Internal server error
 components:
   schemas:
     AdminUseCase:
@@ -2031,6 +2016,7 @@ components:
       - title
       - description
       - prdMeta
+      - type
       properties:
         title:
           type: string
@@ -2047,6 +2033,9 @@ components:
             type: string
         prdMeta:
           $ref: '#/components/schemas/UpdateCasePrdMeta'
+        type:
+          type: string
+          const: Case
     CasePrdMeta:
       title: CasePrdMeta
       type: object
@@ -2151,15 +2140,12 @@ components:
       title: CreateCaseProjectRequest
       type: object
       required:
-      - ownerId
       - partnerId
       - meta
       - checkpoints
       - prdMeta
+      - type
       properties:
-        ownerId:
-          type: integer
-          format: int32
         partnerId:
           description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
             "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
@@ -2184,6 +2170,9 @@ components:
           uniqueItems: true
           items:
             type: string
+        type:
+          type: string
+          const: CreateCaseProjectRequest
     CreateCheckpointPayload:
       title: CreateCheckpointPayload
       type: object
@@ -2234,6 +2223,12 @@ components:
       - $ref: '#/components/schemas/CreateCaseProjectRequest'
       - $ref: '#/components/schemas/CreateRealProjectRequest'
       - $ref: '#/components/schemas/CreateStudyProjectRequest'
+      discriminator:
+        propertyName: type
+        mapping:
+          CreateCaseProjectRequest: '#/components/schemas/CreateCaseProjectRequest'
+          CreateRealProjectRequest: '#/components/schemas/CreateRealProjectRequest'
+          CreateStudyProjectRequest: '#/components/schemas/CreateStudyProjectRequest'
     CreateProjectResponse:
       title: CreateProjectResponse
       type: object
@@ -2289,15 +2284,12 @@ components:
       title: CreateRealProjectRequest
       type: object
       required:
-      - ownerId
       - partnerId
       - meta
       - checkpoints
       - prdMeta
+      - type
       properties:
-        ownerId:
-          type: integer
-          format: int32
         partnerId:
           description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
             "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
@@ -2322,6 +2314,9 @@ components:
           uniqueItems: true
           items:
             type: string
+        type:
+          type: string
+          const: CreateRealProjectRequest
     CreateSkillOutputPayload:
       title: CreateSkillOutputPayload
       type: object
@@ -2345,15 +2340,12 @@ components:
       title: CreateStudyProjectRequest
       type: object
       required:
-      - ownerId
       - partnerId
       - meta
       - checkpoints
       - prdMeta
+      - type
       properties:
-        ownerId:
-          type: integer
-          format: int32
         partnerId:
           description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
             "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
@@ -2378,6 +2370,9 @@ components:
           uniqueItems: true
           items:
             type: string
+        type:
+          type: string
+          const: CreateStudyProjectRequest
     CreateTagRequest:
       title: CreateTagRequest
       type: object
@@ -2632,6 +2627,7 @@ components:
       - title
       - description
       - prdMeta
+      - type
       properties:
         title:
           type: string
@@ -2648,6 +2644,9 @@ components:
             type: string
         prdMeta:
           $ref: '#/components/schemas/UpdateRealPrdMeta'
+        type:
+          type: string
+          const: Real
     RealPrdMeta:
       title: RealPrdMeta
       type: object
@@ -2806,6 +2805,7 @@ components:
       - title
       - description
       - prdMeta
+      - type
       properties:
         title:
           type: string
@@ -2822,6 +2822,9 @@ components:
             type: string
         prdMeta:
           $ref: '#/components/schemas/UpdateStudyPrdMeta'
+        type:
+          type: string
+          const: Study
     StudyPrdMeta:
       title: StudyPrdMeta
       type: object
@@ -2936,6 +2939,12 @@ components:
       - $ref: '#/components/schemas/Case'
       - $ref: '#/components/schemas/Real'
       - $ref: '#/components/schemas/Study'
+      discriminator:
+        propertyName: type
+        mapping:
+          Case: '#/components/schemas/Case'
+          Real: '#/components/schemas/Real'
+          Study: '#/components/schemas/Study'
     UpdateProjectRoleTypeRequest:
       title: UpdateProjectRoleTypeRequest
       type: object
