@@ -55,7 +55,7 @@ sealed trait CreateProjectRequest:
 object CreateProjectRequest:
   given given_Configuration: Configuration = Configuration.default.withDiscriminator("type")
 
-  case class CreateStudyProjectRequest(
+  case class Study(
     partnerId: ProjectPartnerId,
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
@@ -76,7 +76,7 @@ object CreateProjectRequest:
         .withFieldConst(_.approvedAt, None)
         .transform
 
-  case class CreateCaseProjectRequest(
+  case class Case(
     partnerId: ProjectPartnerId,
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
@@ -97,7 +97,7 @@ object CreateProjectRequest:
         .withFieldConst(_.approvedAt, None)
         .transform
 
-  case class CreateRealProjectRequest(
+  case class Real(
     partnerId: ProjectPartnerId,
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
@@ -133,9 +133,9 @@ object CreateProjectRequest:
           FieldName("type"),
           Schema.string,
           Map(
-            "CreateStudyProjectRequest" -> SchemaType.SRef[Any](SName(s"$pkg.CreateStudyProjectRequest")),
-            "CreateCaseProjectRequest"  -> SchemaType.SRef[Any](SName(s"$pkg.CreateCaseProjectRequest")),
-            "CreateRealProjectRequest"  -> SchemaType.SRef[Any](SName(s"$pkg.CreateRealProjectRequest"))
+            "Study" -> SchemaType.SRef[Any](SName(s"$pkg.Study")),
+            "Case"  -> SchemaType.SRef[Any](SName(s"$pkg.Case")),
+            "Real"  -> SchemaType.SRef[Any](SName(s"$pkg.Real"))
           )
         ))
       case _ => base

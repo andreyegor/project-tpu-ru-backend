@@ -2013,6 +2013,43 @@ components:
       title: Case
       type: object
       required:
+      - partnerId
+      - meta
+      - checkpoints
+      - prdMeta
+      - type
+      properties:
+        partnerId:
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/CreateProjectRolePayload'
+        checkpoints:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        prdMeta:
+          $ref: '#/components/schemas/CasePrdMeta'
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        type:
+          type: string
+          const: Case
+    Case1:
+      title: Case
+      type: object
+      required:
       - title
       - description
       - prdMeta
@@ -2136,43 +2173,6 @@ components:
           type: string
         codeVerifier:
           type: string
-    CreateCaseProjectRequest:
-      title: CreateCaseProjectRequest
-      type: object
-      required:
-      - partnerId
-      - meta
-      - checkpoints
-      - prdMeta
-      - type
-      properties:
-        partnerId:
-          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
-            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
-          type: string
-          format: nanoid
-        meta:
-          $ref: '#/components/schemas/ProjectMeta'
-        roles:
-          type: array
-          uniqueItems: true
-          items:
-            $ref: '#/components/schemas/CreateProjectRolePayload'
-        checkpoints:
-          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
-            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
-          type: string
-          format: nanoid
-        prdMeta:
-          $ref: '#/components/schemas/CasePrdMeta'
-        tagIds:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
-        type:
-          type: string
-          const: CreateCaseProjectRequest
     CreateCheckpointPayload:
       title: CreateCheckpointPayload
       type: object
@@ -2220,15 +2220,15 @@ components:
     CreateProjectRequest:
       title: CreateProjectRequest
       oneOf:
-      - $ref: '#/components/schemas/CreateCaseProjectRequest'
-      - $ref: '#/components/schemas/CreateRealProjectRequest'
-      - $ref: '#/components/schemas/CreateStudyProjectRequest'
+      - $ref: '#/components/schemas/Case'
+      - $ref: '#/components/schemas/Real'
+      - $ref: '#/components/schemas/Study'
       discriminator:
         propertyName: type
         mapping:
-          CreateCaseProjectRequest: '#/components/schemas/CreateCaseProjectRequest'
-          CreateRealProjectRequest: '#/components/schemas/CreateRealProjectRequest'
-          CreateStudyProjectRequest: '#/components/schemas/CreateStudyProjectRequest'
+          Case: '#/components/schemas/Case'
+          Real: '#/components/schemas/Real'
+          Study: '#/components/schemas/Study'
     CreateProjectResponse:
       title: CreateProjectResponse
       type: object
@@ -2280,43 +2280,6 @@ components:
       properties:
         roleTypeId:
           type: string
-    CreateRealProjectRequest:
-      title: CreateRealProjectRequest
-      type: object
-      required:
-      - partnerId
-      - meta
-      - checkpoints
-      - prdMeta
-      - type
-      properties:
-        partnerId:
-          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
-            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
-          type: string
-          format: nanoid
-        meta:
-          $ref: '#/components/schemas/ProjectMeta'
-        roles:
-          type: array
-          uniqueItems: true
-          items:
-            $ref: '#/components/schemas/CreateProjectRolePayload'
-        checkpoints:
-          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
-            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
-          type: string
-          format: nanoid
-        prdMeta:
-          $ref: '#/components/schemas/RealPrdMeta'
-        tagIds:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
-        type:
-          type: string
-          const: CreateRealProjectRequest
     CreateSkillOutputPayload:
       title: CreateSkillOutputPayload
       type: object
@@ -2336,43 +2299,6 @@ components:
       properties:
         skillName:
           type: string
-    CreateStudyProjectRequest:
-      title: CreateStudyProjectRequest
-      type: object
-      required:
-      - partnerId
-      - meta
-      - checkpoints
-      - prdMeta
-      - type
-      properties:
-        partnerId:
-          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
-            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
-          type: string
-          format: nanoid
-        meta:
-          $ref: '#/components/schemas/ProjectMeta'
-        roles:
-          type: array
-          uniqueItems: true
-          items:
-            $ref: '#/components/schemas/CreateProjectRolePayload'
-        checkpoints:
-          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
-            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
-          type: string
-          format: nanoid
-        prdMeta:
-          $ref: '#/components/schemas/StudyPrdMeta'
-        tagIds:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
-        type:
-          type: string
-          const: CreateStudyProjectRequest
     CreateTagRequest:
       title: CreateTagRequest
       type: object
@@ -2624,6 +2550,43 @@ components:
       title: Real
       type: object
       required:
+      - partnerId
+      - meta
+      - checkpoints
+      - prdMeta
+      - type
+      properties:
+        partnerId:
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/CreateProjectRolePayload'
+        checkpoints:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        prdMeta:
+          $ref: '#/components/schemas/RealPrdMeta'
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        type:
+          type: string
+          const: Real
+    Real1:
+      title: Real
+      type: object
+      required:
       - title
       - description
       - prdMeta
@@ -2802,6 +2765,43 @@ components:
       title: Study
       type: object
       required:
+      - partnerId
+      - meta
+      - checkpoints
+      - prdMeta
+      - type
+      properties:
+        partnerId:
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/CreateProjectRolePayload'
+        checkpoints:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        prdMeta:
+          $ref: '#/components/schemas/StudyPrdMeta'
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        type:
+          type: string
+          const: Study
+    Study1:
+      title: Study
+      type: object
+      required:
       - title
       - description
       - prdMeta
@@ -2936,15 +2936,15 @@ components:
     UpdateProjectRequest:
       title: UpdateProjectRequest
       oneOf:
-      - $ref: '#/components/schemas/Case'
-      - $ref: '#/components/schemas/Real'
-      - $ref: '#/components/schemas/Study'
+      - $ref: '#/components/schemas/Case1'
+      - $ref: '#/components/schemas/Real1'
+      - $ref: '#/components/schemas/Study1'
       discriminator:
         propertyName: type
         mapping:
-          Case: '#/components/schemas/Case'
-          Real: '#/components/schemas/Real'
-          Study: '#/components/schemas/Study'
+          Case: '#/components/schemas/Case1'
+          Real: '#/components/schemas/Real1'
+          Study: '#/components/schemas/Study1'
     UpdateProjectRoleTypeRequest:
       title: UpdateProjectRoleTypeRequest
       type: object

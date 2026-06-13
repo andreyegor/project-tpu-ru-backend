@@ -75,7 +75,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     keyFunctionality = LimitedList.unsafe[0, 6, SafeString[30, 300]](List(testKeyFunc))
   )
 
-  val createReq = CreateProjectRequest.CreateStudyProjectRequest(
+  val createReq = CreateProjectRequest.Study(
     partnerId = ProjectPartnerId.unsafe("12345678"),
     meta = reqMeta,
     prdMeta = reqPrdMeta,
