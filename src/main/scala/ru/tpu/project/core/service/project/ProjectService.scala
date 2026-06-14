@@ -183,10 +183,10 @@ object ProjectService:
                 .into[ProjectSearchQuery]
                 .withFieldComputed(
                   _.statuses,
-                  q => if q.statuses.isEmpty then List(ProjectStatus.Active) else q.statuses
+                  q => if q.statuses.isEmpty then List(ProjectStatus.Approved, ProjectStatus.Active) else q.statuses
                 )
                 .transform
-              val publicStatusesOnly = (normalized.statuses.toSet -- Set(ProjectStatus.Active, ProjectStatus.Completed)).isEmpty
+              val publicStatusesOnly = (normalized.statuses.toSet -- Set(ProjectStatus.Approved, ProjectStatus.Active, ProjectStatus.Completed)).isEmpty
               EitherT.cond[F](
                 publicStatusesOnly,
                 normalized,
