@@ -161,11 +161,11 @@ object MeilisearchProjectClient:
       raw.patchSettings(indexName, settings.asJson)
 
     override def index(project: Project): EitherT[F, ClientError, Unit] =
-      raw.postDocuments(indexName, List(ProjectDocument.from(project)).asJson)
+      raw.postDocuments(indexName, List(ProjectDocument.from(project)).asJson, Some("id"))
 
     override def indexMany(projects: List[Project]): EitherT[F, ClientError, Unit] =
       if projects.isEmpty then EitherT.pure(())
-      else raw.postDocuments(indexName, projects.map(ProjectDocument.from).asJson)
+      else raw.postDocuments(indexName, projects.map(ProjectDocument.from).asJson, Some("id"))
 
     override def delete(id: ProjectId): EitherT[F, ClientError, Unit] =
       raw.deleteDocument(indexName, id.value)

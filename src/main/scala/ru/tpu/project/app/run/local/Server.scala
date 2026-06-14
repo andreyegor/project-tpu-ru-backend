@@ -52,7 +52,7 @@ object ShowcasebackendServer:
       )(_ => Async[F].unit)
       _ <- Resource.make(
         Async[F].start(
-          (Stream.emit(()) ++ Stream.awakeEvery[F](1.hour))
+          (Stream.emit(()) ++ Stream.awakeEvery[F](1.minute))
             .evalMap { _ =>
               SyncProjectSearchJob.run(
                 modules.projectRepo,

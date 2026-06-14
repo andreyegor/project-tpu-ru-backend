@@ -13,7 +13,7 @@ import org.typelevel.log4cats.Logger
 import ru.tpu.project.core.domain.error.ClientError
 
 trait MeilisearchRawClient[F[_]]:
-  def postDocuments(index: String, body: Json): EitherT[F, ClientError, Unit]
+  def postDocuments(index: String, body: Json, primaryKey: Option[String] = None): EitherT[F, ClientError, Unit]
   def deleteDocument(index: String, id: String): EitherT[F, ClientError, Unit]
   def search(index: String, body: Json): EitherT[F, ClientError, Json]
   def patchSettings(index: String, body: Json): F[Unit]
@@ -30,8 +30,9 @@ object MeilisearchRawClient:
     private val authHeader = Header.Raw(ci"Authorization", s"Bearer ${config.apiKey}")
     private val baseUri = config.host / "indexes"
 
-    override def postDocuments(index: String, body: Json): EitherT[F, ClientError, Unit] =
-      runVoid(Request[F](Method.POST, baseUri / index / "documents")
+    override def postDocuments(index: String, body: Json, primaryKey: Option[String] = None): EitherT[F, ClientError, Unit] =
+      val uri = primaryKey.fold(baseUri / index / "documents")(pk => (baseUri / index / "documents").withQueryParam("primaryKey", pk))
+      runVoid(Request[F](Method.POST, uri)
         .withHeaders(authHeader)
         .withEntity(body))
 
