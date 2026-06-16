@@ -5,10 +5,10 @@ import cats.syntax.all.toSemigroupKOps
 import org.http4s.HttpRoutes
 
 import ru.tpu.project.app.domain.Modules
+import ru.tpu.project.http.routes.application.ApplicationRoutes
 import ru.tpu.project.http.routes.auth.AuthRoutes
 import ru.tpu.project.http.routes.checkpoint.CheckpointRoutes
 import ru.tpu.project.http.routes.partner.PartnerRoutes
-import ru.tpu.project.http.routes.application.ApplicationRoutes
 import ru.tpu.project.http.routes.project.ProjectRoutes
 import ru.tpu.project.http.routes.projectRoleType.ProjectRoleTypeRoutes
 import ru.tpu.project.http.routes.skills.SkillsRoutes

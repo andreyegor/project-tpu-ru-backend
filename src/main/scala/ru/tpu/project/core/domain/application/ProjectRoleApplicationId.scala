@@ -3,10 +3,11 @@ package ru.tpu.project.core.domain.project.role.application
 import doobie.Meta
 import io.circe.Decoder
 import io.circe.Encoder
-import ru.tpu.project.core.domain.common.id.NanoId
 import sttp.tapir.Codec
 import sttp.tapir.CodecFormat
 import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.common.id.NanoId
 
 opaque type ProjectRoleApplicationId = NanoId[16]
 

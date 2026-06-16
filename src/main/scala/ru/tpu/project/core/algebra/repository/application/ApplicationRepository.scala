@@ -1,6 +1,7 @@
 package ru.tpu.project.core.algebra.repository.application
 
 import cats.data.EitherT
+
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication

@@ -53,7 +53,7 @@ object ProjectRoleApplicationStatus:
     Codec.string.mapDecode(s =>
       values.find(_.name.equalsIgnoreCase(s)) match
         case Some(v) => DecodeResult.Value(v)
-        case None    => DecodeResult.Mismatch(s, s"Invalid status: $s. Valid: ${byName.keys.mkString(", ")}")
+        case None => DecodeResult.Mismatch(s, s"Invalid status: $s. Valid: ${byName.keys.mkString(", ")}")
     )(_.name)
 
   given Schema[ProjectRoleApplicationStatus] = Schema.derivedEnumeration()

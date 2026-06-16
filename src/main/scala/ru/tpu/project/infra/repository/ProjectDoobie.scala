@@ -492,7 +492,7 @@ object ProjectDoobie:
           sql"SELECT project_id FROM project_roles WHERE role_id = ${roleId.value}"
             .query[String].option
         runDoobie(getProjectId).flatMap:
-          case None      => EitherT.pure(None)
+          case None => EitherT.pure(None)
           case Some(pid) => find(ProjectId.unsafe(pid))
 
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[F, RepositoryError, Boolean] =
