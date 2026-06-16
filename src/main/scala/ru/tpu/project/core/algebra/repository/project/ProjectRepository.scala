@@ -35,3 +35,7 @@ trait ProjectRepository[F[_]]:
   ): EitherT[F, RepositoryError, Unit]
 
   def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[F, RepositoryError, Unit]
+
+  def findByRoleId(roleId: ProjectRoleId): EitherT[F, RepositoryError, Option[Project]]
+
+  def hasFreeSpots(roleId: ProjectRoleId): EitherT[F, RepositoryError, Boolean]

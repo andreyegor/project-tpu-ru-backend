@@ -1,0 +1,121 @@
+package ru.tpu.project.infra.repository
+
+import cats.data.EitherT
+import cats.effect.Async
+import cats.syntax.all.*
+import doobie.*
+import doobie.implicits.*
+import doobie.postgres.implicits.*
+
+import java.time.Instant
+
+import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
+import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationMeta
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
+import ru.tpu.project.core.domain.user.UserId
+
+object ApplicationDoobie:
+  def impl[F[_]: Async](xa: Transactor[F]): ApplicationRepository[F] =
+    val runDoobie = RunDoobie.impl[F](xa)
+    new ApplicationRepository[F]:
+
+      override def create(application: ProjectRoleApplication): EitherT[F, RepositoryError, Unit] =
+        val query =
+          sql"""
+            INSERT INTO project_role_applications
+              (application_id, role_id, user_id, application_status_id, description, created_at)
+            VALUES (
+              ${application.applicationID},
+              ${application.roleID},
+              ${application.studentID},
+              (SELECT application_status_id FROM project_role_applications_statuses_catalog
+               WHERE application_status_name = ${application.status.name}),
+              ${application.meta.description},
+              ${application.createdAt}
+            )
+          """.update.run.void
+        runDoobie(query)
+
+      override def findById(id: ProjectRoleApplicationId): EitherT[F, RepositoryError, Option[ProjectRoleApplication]] =
+        val query =
+          sql"""
+            SELECT a.application_id, a.role_id, a.user_id,
+                   s.application_status_name, a.description, a.created_at
+            FROM project_role_applications a
+            JOIN project_role_applications_statuses_catalog s
+              ON a.application_status_id = s.application_status_id
+            WHERE a.application_id = $id
+          """.query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, SafeString[4, 256], Instant)]
+            .map { case (appId, roleId, userId, status, description, createdAt) =>
+              ProjectRoleApplication(
+                applicationID = appId,
+                studentID = userId,
+                roleID = roleId,
+                createdAt = createdAt,
+                status = status,
+                meta = ProjectRoleApplicationMeta(description)
+              )
+            }
+            .option
+        runDoobie(query)
+
+      override def updateStatus(
+        id: ProjectRoleApplicationId,
+        status: ProjectRoleApplicationStatus
+      ): EitherT[F, RepositoryError, Unit] =
+        val query =
+          sql"""
+            UPDATE project_role_applications
+            SET application_status_id = (
+              SELECT application_status_id FROM project_role_applications_statuses_catalog
+              WHERE application_status_name = ${status.name}
+            )
+            WHERE application_id = $id
+          """.update.run.void
+        runDoobie(query)
+
+      override def approve(
+        applicationId: ProjectRoleApplicationId,
+        studentId: UserId,
+        roleId: ProjectRoleId
+      ): EitherT[F, RepositoryError, Unit] =
+        val transaction: ConnectionIO[Unit] = for {
+          _ <-
+            sql"""
+              UPDATE project_role_applications
+              SET application_status_id = (
+                SELECT application_status_id FROM project_role_applications_statuses_catalog
+                WHERE application_status_name = ${ProjectRoleApplicationStatus.Approved.name}
+              )
+              WHERE application_id = $applicationId
+            """.update.run.void
+          _ <-
+            sql"""
+              INSERT INTO project_role_places (role_id, user_id)
+              VALUES ($roleId, $studentId)
+            """.update.run.void
+        } yield ()
+        runDoobie(transaction)
+
+      override def closePendingForRole(
+        roleId: ProjectRoleId
+      ): EitherT[F, RepositoryError, Unit] =
+        val query =
+          sql"""
+            UPDATE project_role_applications
+            SET application_status_id = (
+              SELECT application_status_id FROM project_role_applications_statuses_catalog
+              WHERE application_status_name = ${ProjectRoleApplicationStatus.Closed.name}
+            )
+            WHERE role_id = $roleId
+              AND application_status_id = (
+                SELECT application_status_id FROM project_role_applications_statuses_catalog
+                WHERE application_status_name = ${ProjectRoleApplicationStatus.Pending.name}
+              )
+          """.update.run.void
+        runDoobie(query)

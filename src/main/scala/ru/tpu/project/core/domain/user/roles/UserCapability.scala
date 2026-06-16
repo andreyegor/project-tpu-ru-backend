@@ -14,8 +14,9 @@ enum UserCapability:
   case CanApplyOnProjectRoles
 
   // Manager
-  case CanManageProjects
+  case CanManageOwnProjects
   case CanCreateProjects
+  case CanManageOwnProjectsApplications
 
   // Admin
   case CanManageRoles

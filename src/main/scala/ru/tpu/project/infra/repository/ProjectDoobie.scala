@@ -486,3 +486,24 @@ object ProjectDoobie:
           sql"UPDATE projects SET is_promoted = $isPromoted WHERE project_id = ${id.value}".update.run.void
 
         runDoobie(query)
+
+      override def findByRoleId(roleId: ProjectRoleId): EitherT[F, RepositoryError, Option[Project]] =
+        val getProjectId =
+          sql"SELECT project_id FROM project_roles WHERE role_id = ${roleId.value}"
+            .query[String].option
+        runDoobie(getProjectId).flatMap:
+          case None      => EitherT.pure(None)
+          case Some(pid) => find(ProjectId.unsafe(pid))
+
+      override def hasFreeSpots(roleId: ProjectRoleId): EitherT[F, RepositoryError, Boolean] =
+        val query =
+          sql"""
+            SELECT (r.places_count - COUNT(p.user_id)) > 0
+            FROM project_roles r
+            LEFT JOIN project_role_places p ON p.role_id = r.role_id
+            WHERE r.role_id = ${roleId.value}
+            GROUP BY r.places_count
+          """.query[Boolean].option
+        runDoobie(query).subflatMap(
+          _.toRight(RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found"))
+        )

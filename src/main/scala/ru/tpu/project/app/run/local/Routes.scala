@@ -8,6 +8,7 @@ import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.http.routes.auth.AuthRoutes
 import ru.tpu.project.http.routes.checkpoint.CheckpointRoutes
 import ru.tpu.project.http.routes.partner.PartnerRoutes
+import ru.tpu.project.http.routes.application.ApplicationRoutes
 import ru.tpu.project.http.routes.project.ProjectRoutes
 import ru.tpu.project.http.routes.projectRoleType.ProjectRoleTypeRoutes
 import ru.tpu.project.http.routes.skills.SkillsRoutes
@@ -27,4 +28,5 @@ object Routes:
       PartnerRoutes.routes(modules.partnerService, modules.tokensBuilder) <+>
       SkillsRoutes.routes(modules.skillsService, modules.tokensBuilder) <+>
       TagRoutes.routes(modules.tagsService, modules.tokensBuilder) <+>
-      ProjectRoleTypeRoutes.routes(modules.projectRoleTypeService, modules.tokensBuilder)
+      ProjectRoleTypeRoutes.routes(modules.projectRoleTypeService, modules.tokensBuilder) <+>
+      ApplicationRoutes.routes(modules.applicationService, modules.tokensBuilder)
