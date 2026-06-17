@@ -78,9 +78,9 @@ object ProjectRoutes:
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Проект успешно удален"))
     .errorOut(createProjectErrorOutput)
 
-  // POST /api/project/{projectId}/status/{status}
+  // POST /api/projects/{projectId}/status/{status}
   private val updateProjectStatusEndpoint = endpoint.post
-    .in("project" / path[ProjectId]("projectId") / "status" / path[ProjectStatus]("status"))
+    .in("projects" / path[ProjectId]("projectId") / "status" / path[ProjectStatus]("status"))
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Статус проекта успешно изменен"))
     .errorOut(createProjectErrorOutput)
 

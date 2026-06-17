@@ -1637,11 +1637,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
-  /project/{projectId}/status/{status}:
+  /projects/{projectId}/status/{status}:
     post:
       tags:
       - project
-      operationId: postProjectProjectidStatusStatus
+      operationId: postProjectsProjectidStatusStatus
       parameters:
       - name: projectId
         in: path
@@ -1970,6 +1970,197 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /applications:
+    get:
+      tags:
+      - application
+      operationId: getApplications
+      parameters:
+      - name: mode
+        in: query
+        description: AsStudent — мои заявки, AsOwner — заявки на мои проекты
+        required: true
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: Фильтр по статусу заявки (опционально)
+        required: false
+        schema:
+          type: string
+      - name: offset
+        in: query
+        description: Смещение для пагинации
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит для пагинации
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Список заявок
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListApplicationsResponse'
+        '400':
+          description: Ошибка валидации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_FULL
+                msg: No free spots available on this role
+        '403':
+          description: Недостаточно прав или заявка принадлежит другому проекту.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to do this.
+        '422':
+          description: Заявка или роль не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: APPLICATION_NOT_FOUND
+                msg: Application not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - application
+      operationId: postApplications
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для подачи заявки на роль
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApplicationRequest'
+        required: true
+      responses:
+        '200':
+          description: ID созданной заявки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateApplicationResponse'
+        '400':
+          description: Ошибка валидации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_FULL
+                msg: No free spots available on this role
+        '403':
+          description: Недостаточно прав или заявка принадлежит другому проекту.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to do this.
+        '422':
+          description: Заявка или роль не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: APPLICATION_NOT_FOUND
+                msg: Application not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /applications/{applicationId}/status/{status}:
+    post:
+      tags:
+      - application
+      operationId: postApplicationsApplicationidStatusStatus
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: status
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Статус заявки успешно обновлён
+        '400':
+          description: Ошибка валидации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_FULL
+                msg: No free spots available on this role
+        '403':
+          description: Недостаточно прав или заявка принадлежит другому проекту.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to do this.
+        '422':
+          description: Заявка или роль не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: APPLICATION_NOT_FOUND
+                msg: Application not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
 components:
   schemas:
     AdminUseCase:
@@ -2173,6 +2364,28 @@ components:
           type: string
         codeVerifier:
           type: string
+    CreateApplicationRequest:
+      title: CreateApplicationRequest
+      type: object
+      required:
+      - roleId
+      - description
+      properties:
+        roleId:
+          type: string
+        description:
+          type: string
+    CreateApplicationResponse:
+      title: CreateApplicationResponse
+      type: object
+      required:
+      - applicationId
+      properties:
+        applicationId:
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
     CreateCheckpointPayload:
       title: CreateCheckpointPayload
       type: object
@@ -2370,6 +2583,27 @@ components:
         limit:
           type: integer
           format: int32
+    ListApplicationsResponse:
+      title: ListApplicationsResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        applications:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectRoleApplication'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
     Map_RoleResponseUpdate:
       title: Map_RoleResponseUpdate
       type: object
@@ -2477,6 +2711,50 @@ components:
             $ref: '#/components/schemas/Skill'
         meta:
           $ref: '#/components/schemas/ProjectRoleMeta'
+    ProjectRoleApplication:
+      title: ProjectRoleApplication
+      type: object
+      required:
+      - applicationID
+      - studentID
+      - roleID
+      - createdAt
+      - status
+      - meta
+      properties:
+        applicationID:
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        studentID:
+          type: integer
+          format: int32
+        roleID:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/ProjectRoleApplicationStatus'
+        meta:
+          $ref: '#/components/schemas/ProjectRoleApplicationMeta'
+    ProjectRoleApplicationMeta:
+      title: ProjectRoleApplicationMeta
+      type: object
+      required:
+      - description
+      properties:
+        description:
+          type: string
+    ProjectRoleApplicationStatus:
+      title: ProjectRoleApplicationStatus
+      type: string
+      enum:
+      - Approved
+      - Closed
+      - Pending
+      - Rejected
     ProjectRoleMeta:
       title: ProjectRoleMeta
       type: object

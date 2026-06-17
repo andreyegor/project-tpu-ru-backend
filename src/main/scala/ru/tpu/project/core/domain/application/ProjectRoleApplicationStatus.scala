@@ -5,11 +5,16 @@ import io.circe.Decoder
 import io.circe.Encoder
 import org.http4s.ParseFailure
 import org.http4s.QueryParamDecoder
+import sttp.tapir.Codec
+import sttp.tapir.CodecFormat
+import sttp.tapir.DecodeResult
+import sttp.tapir.Schema
 
 enum ProjectRoleApplicationStatus(val name: String):
-  case Pending extends ProjectRoleApplicationStatus("pending")
-  case Approved extends ProjectRoleApplicationStatus("approved")
-  case Rejected extends ProjectRoleApplicationStatus("rejected")
+  case Pending extends ProjectRoleApplicationStatus("Pending")
+  case Approved extends ProjectRoleApplicationStatus("Approved")
+  case Rejected extends ProjectRoleApplicationStatus("Rejected")
+  case Closed extends ProjectRoleApplicationStatus("Closed")
 
 object ProjectRoleApplicationStatus:
   private def fromStringUnsafe(name: String): ProjectRoleApplicationStatus =
@@ -43,3 +48,12 @@ object ProjectRoleApplicationStatus:
             )
           )
     }
+
+  given Codec[String, ProjectRoleApplicationStatus, CodecFormat.TextPlain] =
+    Codec.string.mapDecode(s =>
+      values.find(_.name.equalsIgnoreCase(s)) match
+        case Some(v) => DecodeResult.Value(v)
+        case None => DecodeResult.Mismatch(s, s"Invalid status: $s. Valid: ${byName.keys.mkString(", ")}")
+    )(_.name)
+
+  given Schema[ProjectRoleApplicationStatus] = Schema.derivedEnumeration()

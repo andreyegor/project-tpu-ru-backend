@@ -9,9 +9,9 @@ import java.time.LocalDate
 
 import ru.tpu.project.core.algebra.repository.checkpoint.CheckpointRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints

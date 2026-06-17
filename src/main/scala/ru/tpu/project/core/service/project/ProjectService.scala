@@ -84,7 +84,7 @@ object ProjectService:
 
       override def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse] =
         for {
-          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageProjects))
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageOwnProjects))
 
 //          TODO: Уточнить, реализуется ли это требование на бэкенде
 //          _ <- EitherT.cond[F](
@@ -163,7 +163,7 @@ object ProjectService:
 
       override def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =
         for {
-          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageProjects))
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageOwnProjects))
           _ <- projectRepo.delete(projectId).leftWiden[AppError]
           _ <- EitherT.liftF[F, AppError, Unit](
             logIndex("Project delete from index", projectId)(searchClient.delete(projectId).value)

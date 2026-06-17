@@ -1,0 +1,44 @@
+package ru.tpu.project.core.algebra.repository.application
+
+import cats.data.EitherT
+
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
+import ru.tpu.project.core.domain.user.UserId
+
+trait ApplicationRepository[F[_]]:
+  def create(application: ProjectRoleApplication): EitherT[F, RepositoryError, Unit]
+
+  def findById(id: ProjectRoleApplicationId): EitherT[F, RepositoryError, Option[ProjectRoleApplication]]
+
+  def findAsStudent(
+    userId: UserId,
+    status: Option[ProjectRoleApplicationStatus],
+    offset: Int,
+    limit: Int
+  ): EitherT[F, RepositoryError, FindUserApplicationsResult]
+
+  def findAsOwner(
+    ownerId: UserId,
+    status: Option[ProjectRoleApplicationStatus],
+    offset: Int,
+    limit: Int
+  ): EitherT[F, RepositoryError, FindUserApplicationsResult]
+
+  def updateStatus(
+    id: ProjectRoleApplicationId,
+    status: ProjectRoleApplicationStatus
+  ): EitherT[F, RepositoryError, Unit]
+
+  def approve(
+    applicationId: ProjectRoleApplicationId,
+    studentId: UserId,
+    roleId: ProjectRoleId
+  ): EitherT[F, RepositoryError, (approved: Boolean, hasFreeSpots: Boolean)]
+
+  def closePendingForRole(
+    roleId: ProjectRoleId
+  ): EitherT[F, RepositoryError, Unit]

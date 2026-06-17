@@ -81,8 +81,8 @@ object UpdateProjectRequest:
           Schema.string,
           Map(
             "Study" -> SchemaType.SRef[Any](SName(s"$pkg.Study")),
-            "Case"  -> SchemaType.SRef[Any](SName(s"$pkg.Case")),
-            "Real"  -> SchemaType.SRef[Any](SName(s"$pkg.Real"))
+            "Case" -> SchemaType.SRef[Any](SName(s"$pkg.Case")),
+            "Real" -> SchemaType.SRef[Any](SName(s"$pkg.Real"))
           )
         ))
       case _ => base

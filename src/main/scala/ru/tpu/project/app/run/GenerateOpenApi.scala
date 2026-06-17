@@ -13,6 +13,7 @@ import java.nio.file.Path
 
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.http.openapi.OpenApiHeader
+import ru.tpu.project.http.routes.application.ApplicationRoutes
 import ru.tpu.project.http.routes.auth.AuthRoutes
 import ru.tpu.project.http.routes.checkpoint.CheckpointRoutes
 import ru.tpu.project.http.routes.partner.PartnerRoutes
@@ -28,7 +29,7 @@ object GenerateOpenApi extends IOApp.Simple:
 
   def run: IO[Unit] =
     val publicEndpoints = AuthRoutes.publicEndpoints ++ UserRoutes.publicEndpoints ++ PartnerRoutes.publicEndpoints ++ ProjectRoutes.publicEndpoints ++ SkillsRoutes.publicEndpoints ++ TagRoutes.publicEndpoints ++ ProjectRoleTypeRoutes.publicEndpoints ++ CheckpointRoutes.publicEndpoints
-    val authedEndpoints = AuthRoutes.authedEndpoints ++ UserRoutes.authedEndpoints ++ PartnerRoutes.authedEndpoints ++ ProjectRoutes.authedEndpoints ++ SkillsRoutes.authedEndpoints ++ TagRoutes.authedEndpoints ++ ProjectRoleTypeRoutes.authedEndpoints ++ CheckpointRoutes.authedEndpoints
+    val authedEndpoints = AuthRoutes.authedEndpoints ++ UserRoutes.authedEndpoints ++ PartnerRoutes.authedEndpoints ++ ProjectRoutes.authedEndpoints ++ SkillsRoutes.authedEndpoints ++ TagRoutes.authedEndpoints ++ ProjectRoleTypeRoutes.authedEndpoints ++ CheckpointRoutes.authedEndpoints ++ ApplicationRoutes.authedEndpoints
 
     val allEndpoints = publicEndpoints ++ authedEndpoints.map(_.in(accessCookieInput))
     val openApi = OpenApiHeader.ServerUrls.foldLeft(

@@ -4,6 +4,7 @@ import io.circe.Decoder
 import io.circe.Encoder
 import sttp.tapir.Schema
 
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -16,3 +17,9 @@ given Decoder[LocalDate] = Decoder.decodeString.emap { s =>
 }
 given Schema[LocalDate] = Schema.string.format("date")
   .map((s: String) => scala.util.Try(LocalDate.parse(s, fmt)).toOption)(_.format(fmt))
+
+given Encoder[Instant] = Encoder.encodeString.contramap(_.toString)
+given Decoder[Instant] = Decoder.decodeString.emap(s =>
+  scala.util.Try(Instant.parse(s)).toEither.left.map(_.getMessage)
+)
+given Schema[Instant] = Schema.string.format("date-time")

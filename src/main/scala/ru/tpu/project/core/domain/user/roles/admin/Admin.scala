@@ -18,7 +18,7 @@ object Admin extends RoleObject:
   override val capabilities = Set(
     CanManageRoles,
     CanManagePartners,
-    CanManageProjects,
+    CanManageOwnProjects,
     CanEditCheckpoints,
     CanEditSkills,
     CanEditTags,
