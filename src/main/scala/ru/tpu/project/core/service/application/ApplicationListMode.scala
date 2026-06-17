@@ -17,7 +17,7 @@ object ApplicationListMode:
     Codec.string.mapDecode(s =>
       byName.get(s) match
         case Some(v) => DecodeResult.Value(v)
-        case None    => DecodeResult.Mismatch(s, s"Invalid mode: $s. Valid: ${byName.keys.mkString(", ")}")
+        case None => DecodeResult.Mismatch(s, s"Invalid mode: $s. Valid: ${byName.keys.mkString(", ")}")
     )(_.toString)
 
   given Schema[ApplicationListMode] = Schema.derivedEnumeration()

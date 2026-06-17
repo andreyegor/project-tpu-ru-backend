@@ -122,8 +122,14 @@ object ApplicationDoobie:
           """.update.run.void
         runDoobie(query)
 
-      private def mapApplication(appId: ProjectRoleApplicationId, roleId: ProjectRoleId, uid: UserId,
-                                  status: ProjectRoleApplicationStatus, description: SafeString[4, 256], createdAt: Instant) =
+      private def mapApplication(
+        appId: ProjectRoleApplicationId,
+        roleId: ProjectRoleId,
+        uid: UserId,
+        status: ProjectRoleApplicationStatus,
+        description: SafeString[4, 256],
+        createdAt: Instant
+      ) =
         ProjectRoleApplication(
           applicationID = appId,
           studentID = uid,

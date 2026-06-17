@@ -83,7 +83,7 @@ object ApplicationService:
       ): EitherT[F, AppError, ListApplicationsResponse] =
         val fetch = mode match
           case ApplicationListMode.AsStudent => applicationRepo.findAsStudent(userId, status, offset, limit)
-          case ApplicationListMode.AsOwner   => applicationRepo.findAsOwner(userId, status, offset, limit)
+          case ApplicationListMode.AsOwner => applicationRepo.findAsOwner(userId, status, offset, limit)
         fetch.leftWiden[AppError].map { result =>
           ListApplicationsResponse(result.applications, result.total, result.offset, result.limit)
         }
