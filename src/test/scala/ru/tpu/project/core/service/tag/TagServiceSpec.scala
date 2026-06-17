@@ -4,8 +4,7 @@ import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
-
-import ru.tpu.project.core.algebra.repository.tag.TagRepository
+import ru.tpu.project.core.algebra.repository.tag.{FindAllTagsResult, TagRepository}
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -37,7 +36,7 @@ class TagServiceSpec extends CatsEffectSuite, Stubs:
       isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
   trait BaseMockTagRepository extends TagRepository[IO]:
-    override def findAll(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, List[ProjectTag]] = EitherT.pure(List(testTag))
+    override def findAll(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, FindAllTagsResult] = EitherT.pure(FindAllTagsResult(List(testTag), 1L, offset, limit))
     override def findById(id: ProjectTagId): EitherT[IO, RepositoryError, Option[ProjectTag]] = EitherT.pure(Some(testTag))
     override def create(tag: ProjectTag): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
     override def update(tag: ProjectTag): EitherT[IO, RepositoryError, Int] = EitherT.pure(1)
