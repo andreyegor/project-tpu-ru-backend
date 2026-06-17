@@ -11,15 +11,27 @@ import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicatio
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.service.application.ApplicationListMode
 import ru.tpu.project.core.service.application.ApplicationService
 import ru.tpu.project.core.service.application.CreateApplicationRequest
 import ru.tpu.project.core.service.application.CreateApplicationResponse
+import ru.tpu.project.core.service.application.ListApplicationsResponse
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.application.ApplicationErrors.applicationErrorOutput
 
 object ApplicationRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
+
+  // GET /api/applications
+  private val listApplicationsEndpoint = endpoint.get
+    .in("applications")
+    .in(query[ApplicationListMode]("mode").description("AsStudent — мои заявки, AsOwner — заявки на мои проекты"))
+    .in(query[Option[ProjectRoleApplicationStatus]]("status").description("Фильтр по статусу заявки (опционально)"))
+    .in(query[Int]("offset").description("Смещение для пагинации"))
+    .in(query[Int]("limit").description("Лимит для пагинации"))
+    .out(jsonBody[ListApplicationsResponse].description("Список заявок"))
+    .errorOut(applicationErrorOutput)
 
   // POST /api/applications
   private val createApplicationEndpoint = endpoint.post
@@ -35,12 +47,22 @@ object ApplicationRoutes:
     .errorOut(applicationErrorOutput)
 
   def authedEndpoints: List[AnyEndpoint] =
-    List(createApplicationEndpoint, updateApplicationStatusEndpoint).map(_.tag("application"))
+    List(listApplicationsEndpoint, createApplicationEndpoint, updateApplicationStatusEndpoint).map(_.tag("application"))
 
   def routes[F[_]: Async](
     applicationService: ApplicationService[F],
     tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
+    val listServer = listApplicationsEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => (mode, status, offset, limit) =>
+        applicationService
+          .listApplications(userId, mode, status, offset, limit)
+          .value
+          .map(_.leftMap(_.toTapir))
+      }
+
     val createServer = createApplicationEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
@@ -61,4 +83,4 @@ object ApplicationRoutes:
           .map(_.leftMap(_.toTapir))
       }
 
-    serverInterpreter[F].toRoutes(List(createServer, updateStatusServer))
+    serverInterpreter[F].toRoutes(List(listServer, createServer, updateStatusServer))

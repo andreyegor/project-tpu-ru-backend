@@ -6,10 +6,12 @@ import cats.syntax.all.*
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
+import doobie.util.fragment.Fragment
 
 import java.time.Instant
 
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
+import ru.tpu.project.core.algebra.repository.application.FindUserApplicationsResult
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
@@ -118,4 +120,86 @@ object ApplicationDoobie:
                 WHERE application_status_name = ${ProjectRoleApplicationStatus.Pending.name}
               )
           """.update.run.void
+        runDoobie(query)
+
+      private def mapApplication(appId: ProjectRoleApplicationId, roleId: ProjectRoleId, uid: UserId,
+                                  status: ProjectRoleApplicationStatus, description: SafeString[4, 256], createdAt: Instant) =
+        ProjectRoleApplication(
+          applicationID = appId,
+          studentID = uid,
+          roleID = roleId,
+          createdAt = createdAt,
+          status = status,
+          meta = ProjectRoleApplicationMeta(description)
+        )
+
+      private def statusFilter(status: Option[ProjectRoleApplicationStatus]): Fragment =
+        status.fold(Fragment.empty)(s =>
+          fr"AND s.application_status_name = ${s.name}"
+        )
+
+      override def findAsStudent(
+        userId: UserId,
+        status: Option[ProjectRoleApplicationStatus],
+        offset: Int,
+        limit: Int
+      ): EitherT[F, RepositoryError, FindUserApplicationsResult] =
+        val sf = statusFilter(status)
+        val query: ConnectionIO[FindUserApplicationsResult] = for {
+          total <- (fr"""
+            SELECT COUNT(*)
+            FROM project_role_applications a
+            JOIN project_role_applications_statuses_catalog s
+              ON a.application_status_id = s.application_status_id
+            WHERE a.user_id = $userId
+          """ ++ sf).query[Long].unique
+
+          applications <- (fr"""
+            SELECT a.application_id, a.role_id, a.user_id,
+                   s.application_status_name, a.description, a.created_at
+            FROM project_role_applications a
+            JOIN project_role_applications_statuses_catalog s
+              ON a.application_status_id = s.application_status_id
+            WHERE a.user_id = $userId
+          """ ++ sf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
+            .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, SafeString[4, 256], Instant)]
+            .map(mapApplication.tupled)
+            .to[List]
+        } yield FindUserApplicationsResult(applications, total, offset, limit)
+
+        runDoobie(query)
+
+      override def findAsOwner(
+        ownerId: UserId,
+        status: Option[ProjectRoleApplicationStatus],
+        offset: Int,
+        limit: Int
+      ): EitherT[F, RepositoryError, FindUserApplicationsResult] =
+        val sf = statusFilter(status)
+        val query: ConnectionIO[FindUserApplicationsResult] = for {
+          total <- (fr"""
+            SELECT COUNT(*)
+            FROM project_role_applications a
+            JOIN project_role_applications_statuses_catalog s
+              ON a.application_status_id = s.application_status_id
+            JOIN project_roles pr ON a.role_id = pr.role_id
+            JOIN projects p ON pr.project_id = p.project_id
+            WHERE p.owner_id = $ownerId
+          """ ++ sf).query[Long].unique
+
+          applications <- (fr"""
+            SELECT a.application_id, a.role_id, a.user_id,
+                   s.application_status_name, a.description, a.created_at
+            FROM project_role_applications a
+            JOIN project_role_applications_statuses_catalog s
+              ON a.application_status_id = s.application_status_id
+            JOIN project_roles pr ON a.role_id = pr.role_id
+            JOIN projects p ON pr.project_id = p.project_id
+            WHERE p.owner_id = $ownerId
+          """ ++ sf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
+            .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, SafeString[4, 256], Instant)]
+            .map(mapApplication.tupled)
+            .to[List]
+        } yield FindUserApplicationsResult(applications, total, offset, limit)
+
         runDoobie(query)

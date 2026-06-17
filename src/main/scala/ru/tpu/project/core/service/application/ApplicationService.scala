@@ -23,6 +23,13 @@ import ru.tpu.project.core.service.common.CheckCapabilities
 trait ApplicationService[F[_]]:
   def createApplication(studentId: UserId, req: CreateApplicationRequest): EitherT[F, AppError, CreateApplicationResponse]
   def updateApplicationStatus(callerId: UserId, applicationId: ProjectRoleApplicationId, targetStatus: ProjectRoleApplicationStatus): EitherT[F, AppError, Unit]
+  def listApplications(
+    userId: UserId,
+    mode: ApplicationListMode,
+    status: Option[ProjectRoleApplicationStatus],
+    offset: Int,
+    limit: Int
+  ): EitherT[F, AppError, ListApplicationsResponse]
 
 object ApplicationService:
   def impl[F[_]: Async](
@@ -66,6 +73,20 @@ object ApplicationService:
 
           _ <- applicationRepo.create(application).leftWiden[AppError]
         } yield CreateApplicationResponse(application.applicationID)
+
+      override def listApplications(
+        userId: UserId,
+        mode: ApplicationListMode,
+        status: Option[ProjectRoleApplicationStatus],
+        offset: Int,
+        limit: Int
+      ): EitherT[F, AppError, ListApplicationsResponse] =
+        val fetch = mode match
+          case ApplicationListMode.AsStudent => applicationRepo.findAsStudent(userId, status, offset, limit)
+          case ApplicationListMode.AsOwner   => applicationRepo.findAsOwner(userId, status, offset, limit)
+        fetch.leftWiden[AppError].map { result =>
+          ListApplicationsResponse(result.applications, result.total, result.offset, result.limit)
+        }
 
       override def updateApplicationStatus(
         callerId: UserId,
