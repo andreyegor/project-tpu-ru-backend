@@ -149,7 +149,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]): EitherT[IO, RepositoryError, Unit] = ???
       override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[IO, RepositoryError, Unit] = ???
-      override def findByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Option[Project]] = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
     val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities, noopSearchClient)
@@ -172,7 +172,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[IO, RepositoryError, Set[ProjectRoleId]] = ???
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]): EitherT[IO, RepositoryError, Unit] = ???
       override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[IO, RepositoryError, Unit] = ???
-      override def findByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Option[Project]] = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
     val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities, noopSearchClient)
@@ -210,7 +210,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId): EitherT[IO, RepositoryError, Unit] = ???
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]): EitherT[IO, RepositoryError, Unit] = ???
       override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[IO, RepositoryError, Unit] = ???
-      override def findByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Option[Project]] = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
     val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities, noopSearchClient)
@@ -246,7 +246,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
       override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[IO, RepositoryError, Unit] = ???
-      override def findByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Option[Project]] = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
     val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient)
@@ -276,7 +276,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
       override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[IO, RepositoryError, Unit] = ???
-      override def findByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Option[Project]] = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
     val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient)
@@ -309,7 +309,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
-      override def findByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Option[Project]] = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
     val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient)
@@ -330,7 +330,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
-      override def findByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Option[Project]] = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
     val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities, noopSearchClient)
