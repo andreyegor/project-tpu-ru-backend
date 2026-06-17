@@ -85,23 +85,46 @@ object ApplicationDoobie:
         applicationId: ProjectRoleApplicationId,
         studentId: UserId,
         roleId: ProjectRoleId
-      ): EitherT[F, RepositoryError, Unit] =
-        val transaction: ConnectionIO[Unit] = for {
-          _ <-
+      ): EitherT[F, RepositoryError, (approved: Boolean, hasFreeSpots: Boolean)] =
+        val transaction: ConnectionIO[(approved: Boolean, hasFreeSpots: Boolean)] = for {
+          _ <- sql"SELECT 1 FROM project_roles WHERE role_id = $roleId FOR UPDATE"
+            .query[Int].unique
+          hasSpots <-
             sql"""
-              UPDATE project_role_applications
-              SET application_status_id = (
-                SELECT application_status_id FROM project_role_applications_statuses_catalog
-                WHERE application_status_name = ${ProjectRoleApplicationStatus.Approved.name}
-              )
-              WHERE application_id = $applicationId
-            """.update.run.void
-          _ <-
-            sql"""
-              INSERT INTO project_role_places (role_id, user_id)
-              VALUES ($roleId, $studentId)
-            """.update.run.void
-        } yield ()
+              SELECT (r.places_count - COUNT(p.user_id)) > 0
+              FROM project_roles r
+              LEFT JOIN project_role_places p ON p.role_id = r.role_id
+              WHERE r.role_id = $roleId
+              GROUP BY r.places_count
+            """.query[Boolean].unique
+          result <-
+            if !hasSpots then FC.pure((approved = false, hasFreeSpots = false))
+            else
+              for {
+                _ <-
+                  sql"""
+                    UPDATE project_role_applications
+                    SET application_status_id = (
+                      SELECT application_status_id FROM project_role_applications_statuses_catalog
+                      WHERE application_status_name = ${ProjectRoleApplicationStatus.Approved.name}
+                    )
+                    WHERE application_id = $applicationId
+                  """.update.run.void
+                _ <-
+                  sql"""
+                    INSERT INTO project_role_places (role_id, user_id)
+                    VALUES ($roleId, $studentId)
+                  """.update.run.void
+                hasFreeSpots <-
+                  sql"""
+                    SELECT (r.places_count - COUNT(p.user_id)) > 0
+                    FROM project_roles r
+                    LEFT JOIN project_role_places p ON p.role_id = r.role_id
+                    WHERE r.role_id = $roleId
+                    GROUP BY r.places_count
+                  """.query[Boolean].unique
+              } yield (approved = true, hasFreeSpots = hasFreeSpots)
+        } yield result
         runDoobie(transaction)
 
       override def closePendingForRole(

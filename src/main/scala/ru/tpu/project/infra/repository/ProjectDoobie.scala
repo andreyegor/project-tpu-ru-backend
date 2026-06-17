@@ -487,13 +487,19 @@ object ProjectDoobie:
 
         runDoobie(query)
 
-      override def findByRoleId(roleId: ProjectRoleId): EitherT[F, RepositoryError, Option[Project]] =
-        val getProjectId =
-          sql"SELECT project_id FROM project_roles WHERE role_id = ${roleId.value}"
-            .query[String].option
-        runDoobie(getProjectId).flatMap:
-          case None => EitherT.pure(None)
-          case Some(pid) => find(ProjectId.unsafe(pid))
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[F, RepositoryError, (ownerId: UserId, status: ProjectStatus)] =
+        val query =
+          sql"""
+            SELECT p.owner_id, sc.status_name
+            FROM project_roles pr
+            JOIN projects p ON pr.project_id = p.project_id
+            JOIN project_statuses_catalog sc ON p.status_id = sc.status_id
+            WHERE pr.role_id = ${roleId.value}
+          """.query[(Int, String)].option
+        runDoobie(query).subflatMap(
+          _.map { case (ownerId, statusName) => (UserId(ownerId), ProjectStatus.valueOf(statusName)) }
+            .toRight(RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found"))
+        )
 
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[F, RepositoryError, Boolean] =
         val query =

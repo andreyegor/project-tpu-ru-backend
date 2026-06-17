@@ -3,6 +3,8 @@ package ru.tpu.project.core.algebra.repository.project
 import cats.data.EitherT
 import cats.data.NonEmptyList
 
+
+import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
@@ -36,6 +38,6 @@ trait ProjectRepository[F[_]]:
 
   def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[F, RepositoryError, Unit]
 
-  def findByRoleId(roleId: ProjectRoleId): EitherT[F, RepositoryError, Option[Project]]
+  def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[F, RepositoryError, (ownerId:UserId, status:ProjectStatus)]
 
   def hasFreeSpots(roleId: ProjectRoleId): EitherT[F, RepositoryError, Boolean]

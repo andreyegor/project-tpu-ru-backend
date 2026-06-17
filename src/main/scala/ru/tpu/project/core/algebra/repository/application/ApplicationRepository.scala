@@ -37,7 +37,7 @@ trait ApplicationRepository[F[_]]:
     applicationId: ProjectRoleApplicationId,
     studentId: UserId,
     roleId: ProjectRoleId
-  ): EitherT[F, RepositoryError, Unit]
+  ): EitherT[F, RepositoryError, (approved: Boolean, hasFreeSpots: Boolean)]
 
   def closePendingForRole(
     roleId: ProjectRoleId

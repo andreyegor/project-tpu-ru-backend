@@ -43,8 +43,7 @@ object ApplicationService:
         for {
           _ <- checkCapabilities.subsetOrError(studentId, Set(UserCapability.CanApplyOnProjectRoles))
 
-          project <- projectRepo.findByRoleId(req.roleId).leftWiden[AppError]
-            .subflatMap(_.toRight(RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found"): AppError))
+          project <- projectRepo.getProjectOwnerStatusByRoleId(req.roleId).leftWiden[AppError]
 
           _ <- EitherT.cond[F](
             project.status == ProjectStatus.Approved,
@@ -111,8 +110,7 @@ object ApplicationService:
             ValidationError.Invalid("INVALID_APPLICATION_STATUS", "Only pending applications can be updated"): AppError
           )
 
-          project <- projectRepo.findByRoleId(application.roleID).leftWiden[AppError]
-            .subflatMap(_.toRight(RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found"): AppError))
+          project <- projectRepo.getProjectOwnerStatusByRoleId(application.roleID).leftWiden[AppError]
 
           _ <- EitherT.cond[F](
             project.ownerId == callerId,
@@ -123,9 +121,10 @@ object ApplicationService:
           _ <- targetStatus match
             case ProjectRoleApplicationStatus.Approved =>
               for {
-                _ <- applicationRepo.approve(application.applicationID, application.studentID, application.roleID).leftWiden[AppError]
-                hasFreeSpots <- projectRepo.hasFreeSpots(application.roleID).leftWiden[AppError]
-                _ <- if !hasFreeSpots then
+                result <- applicationRepo.approve(application.applicationID, application.studentID, application.roleID).leftWiden[AppError]
+                _ <- if !result.approved then
+                  EitherT.leftT[F, Unit](ValidationError.Invalid("ROLE_FULL", "No free spots available on this role"): AppError)
+                else if !result.hasFreeSpots then
                   applicationRepo.closePendingForRole(application.roleID).leftWiden[AppError]
                 else
                   EitherT.pure[F, AppError](())
