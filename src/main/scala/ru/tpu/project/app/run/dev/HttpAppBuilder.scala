@@ -25,7 +25,7 @@ object HttpAppBuilder:
     val allowedHosts = List("localhost", "127.0.0.1", "host.docker.internal")
     val allowedPorts = List(3000, 5173, 8081)
     val extraOrigins = Set(
-      Origin.Host(Uri.Scheme.https, Uri.RegName("project.tpu.ru"), None), 
+      Origin.Host(Uri.Scheme.https, Uri.RegName("project.tpu.ru"), None),
       Origin.Host(Uri.Scheme.https, Uri.RegName("adm.voold.online"), None),
       Origin.Host(Uri.Scheme.https, Uri.RegName("main.voold.online"), None)
     )
