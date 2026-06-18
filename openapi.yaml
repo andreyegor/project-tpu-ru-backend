@@ -839,9 +839,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ProjectTag'
+                $ref: '#/components/schemas/TagListResponse'
         '400':
           description: 'Invalid value for: query parameter offset, Invalid value for:
             query parameter limit'
@@ -3164,6 +3162,27 @@ components:
           $ref: '#/components/schemas/StudyPrdMeta'
         isPromoted:
           type: boolean
+    TagListResponse:
+      title: TagListResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectTag'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
     TeacherUseCase:
       title: TeacherUseCase
       type: object

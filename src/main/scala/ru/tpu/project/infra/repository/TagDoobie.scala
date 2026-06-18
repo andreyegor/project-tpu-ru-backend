@@ -4,8 +4,9 @@ import cats.data.EitherT
 import cats.effect.Async
 import doobie.*
 import doobie.Transactor
-import doobie.implicits.toSqlInterpolator
+import doobie.implicits.*
 
+import ru.tpu.project.core.algebra.repository.tag.FindAllTagsResult
 import ru.tpu.project.core.algebra.repository.tag.TagRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -17,20 +18,29 @@ object TagDoobie:
     val runDoobie = RunDoobie.impl[F](xa)
 
     new TagRepository[F]:
-      override def findAll(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, List[ProjectTag]] =
+      override def findAll(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, FindAllTagsResult] =
         val searchPattern = s"%$query%"
 
-        val sqlQuery = sql"""
-          SELECT tag_id, tag_name
-          FROM tags
-          WHERE tag_name ILIKE $searchPattern
-          ORDER BY tag_name
-          LIMIT $limit OFFSET $offset
-        """.query[(String, String)]
-          .map { case (id, name) => ProjectTag(ProjectTagId.unsafe(id), SafeString.trust(name)) }
-          .to[List]
+        val transaction: ConnectionIO[FindAllTagsResult] = for {
+          total <- sql"""
+      SELECT COUNT(*)
+      FROM tags
+      WHERE tag_name ILIKE $searchPattern
+    """.query[Long].unique
 
-        runDoobie(sqlQuery)
+          tags <- sql"""
+      SELECT tag_id, tag_name
+      FROM tags
+      WHERE tag_name ILIKE $searchPattern
+      ORDER BY tag_name
+      LIMIT $limit OFFSET $offset
+    """.query[(String, String)]
+            .map { case (id, name) => ProjectTag(ProjectTagId.unsafe(id), SafeString.trust(name)) }
+            .to[List]
+
+        } yield FindAllTagsResult(tags, total, offset, limit)
+
+        runDoobie(transaction)
 
       override def findById(id: ProjectTagId): EitherT[F, RepositoryError, Option[ProjectTag]] =
         runDoobie(

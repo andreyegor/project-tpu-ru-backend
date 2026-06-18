@@ -26,7 +26,7 @@ object TagRoutes:
     .in(query[String]("query").description("Поисковый запрос").default(""))
     .in(query[Int]("offset").description("Смещение").default(0))
     .in(query[Int]("limit").description("Лимит результатов").default(10))
-    .out(jsonBody[List[ProjectTag]])
+    .out(jsonBody[TagListResponse])
     .errorOut(TagErrors.getTagErrorOutput)
 
   private val findTagByIdEndpoint = endpoint.get
