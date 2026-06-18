@@ -9,7 +9,7 @@ import sttp.tapir.Schema
 import ru.tpu.project.core.domain.common.strings.SafeString
 
 case class ProjectMeta(
-  title: SafeString[100, 500],
+  title: SafeString[35, 100],
   description: SafeString[100, 500],
 )
 object ProjectMeta:

@@ -46,24 +46,24 @@ case class DtoUpdateRealPrdMeta(
 )
 
 sealed trait DtoProjectDetailsUpdate:
-  def title: SafeString[100, 500]
+  def title: SafeString[35, 100]
   def description: SafeString[100, 500]
 
 object DtoProjectDetailsUpdate:
   case class Study(
-    title: SafeString[100, 500],
+    title: SafeString[35, 100],
     description: SafeString[100, 500],
     prdMeta: DtoUpdateStudyPrdMeta
   ) extends DtoProjectDetailsUpdate
 
   case class Case(
-    title: SafeString[100, 500],
+    title: SafeString[35, 100],
     description: SafeString[100, 500],
     prdMeta: DtoUpdateCasePrdMeta
   ) extends DtoProjectDetailsUpdate
 
   case class Real(
-    title: SafeString[100, 500],
+    title: SafeString[35, 100],
     description: SafeString[100, 500],
     prdMeta: DtoUpdateRealPrdMeta
   ) extends DtoProjectDetailsUpdate

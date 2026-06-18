@@ -22,7 +22,7 @@ import ru.tpu.project.core.domain.project.usecase.dto.DtoAudienceSegmentUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
 
 sealed trait UpdateProjectRequest:
-  def title: SafeString[100, 500]
+  def title: SafeString[35, 100]
   def description: SafeString[100, 500]
   def roles: List[RoleUpdateDto]
   def tagIds: Set[ProjectTagId]
@@ -33,7 +33,7 @@ object UpdateProjectRequest:
   given given_Configuration: Configuration = Configuration.default.withDiscriminator("type")
 
   case class Study(
-    title: SafeString[100, 500],
+    title: SafeString[35, 100],
     description: SafeString[100, 500],
     roles: List[RoleUpdateDto],
     tagIds: Set[ProjectTagId],
@@ -44,7 +44,7 @@ object UpdateProjectRequest:
       this.into[DtoProjectDetailsUpdate.Study].transform
 
   case class Case(
-    title: SafeString[100, 500],
+    title: SafeString[35, 100],
     description: SafeString[100, 500],
     roles: List[RoleUpdateDto],
     tagIds: Set[ProjectTagId],
@@ -55,7 +55,7 @@ object UpdateProjectRequest:
       this.into[DtoProjectDetailsUpdate.Case].transform
 
   case class Real(
-    title: SafeString[100, 500],
+    title: SafeString[35, 100],
     description: SafeString[100, 500],
     roles: List[RoleUpdateDto],
     tagIds: Set[ProjectTagId],
