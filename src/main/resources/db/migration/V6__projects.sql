@@ -14,7 +14,7 @@ INSERT INTO project_statuses_catalog (status_name) VALUES ('Pending'), ('Approve
 
 CREATE TABLE projects (
     project_id VARCHAR(8) PRIMARY KEY,
-    title VARCHAR(500) NOT NULL,
+    title VARCHAR(100) NOT NULL,
     description VARCHAR(500) NOT NULL,
     type_id INT NOT NULL REFERENCES project_types_catalog (type_id) ON DELETE RESTRICT,
     status_id INT NOT NULL REFERENCES project_statuses_catalog (status_id) ON DELETE RESTRICT,
