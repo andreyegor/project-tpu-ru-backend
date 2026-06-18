@@ -40,12 +40,13 @@ object TagService:
     override def findTags(query: String, offset: Int, limit: Int): EitherT[F, AppError, TagListResponse] =
       for {
         result <- tagRepo.findAll(query, offset, limit).leftWiden[AppError]
-      } yield TagListResponse(
-        tags = result.tags,
-        total = result.total,
-        offset = result.offset,
-        limit = result.limit
-      )
+      } yield
+        TagListResponse(
+          tags = result.tags,
+          total = result.total,
+          offset = result.offset,
+          limit = result.limit
+        )
 
     override def findTag(id: ProjectTagId): EitherT[F, AppError, ProjectTag] =
       for {

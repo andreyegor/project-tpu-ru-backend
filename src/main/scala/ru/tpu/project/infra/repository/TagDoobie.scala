@@ -6,7 +6,8 @@ import doobie.*
 import doobie.Transactor
 import doobie.implicits.*
 
-import ru.tpu.project.core.algebra.repository.tag.{FindAllTagsResult, TagRepository}
+import ru.tpu.project.core.algebra.repository.tag.FindAllTagsResult
+import ru.tpu.project.core.algebra.repository.tag.TagRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.tag.ProjectTag

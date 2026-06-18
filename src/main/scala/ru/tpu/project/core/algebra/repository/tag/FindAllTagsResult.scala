@@ -2,7 +2,7 @@ package ru.tpu.project.core.algebra.repository.tag
 
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 
-case class FindAllTagsResult (
+case class FindAllTagsResult(
   tags: List[ProjectTag],
   total: Long,
   offset: Int,

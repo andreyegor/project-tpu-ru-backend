@@ -1,4 +1,6 @@
 package ru.tpu.project.http.routes.tag
+import _root_.ru.tpu.project.core.domain.project.tag.ProjectTag
+import _root_.ru.tpu.project.core.domain.project.tag.ProjectTagId
 import cats.effect.Async
 import cats.implicits.*
 import org.http4s.HttpRoutes
@@ -10,8 +12,6 @@ import sttp.tapir.path
 import sttp.tapir.query
 import sttp.tapir.server.http4s.Http4sServerInterpreter
 
-import _root_.ru.tpu.project.core.domain.project.tag.ProjectTag
-import _root_.ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
