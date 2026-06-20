@@ -108,3 +108,21 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
     result match
       case Left(RepositoryError.NotFound(code, _)) => assertEquals(code, "PARTNER_NOT_FOUND")
       case _ => fail("Expected PARTNER_NOT_FOUND")
+
+  test("findPartners should return PartnerListResponse with mapped partners"):
+    val mockPartnerRepo = new PartnerRepository[IO]:
+      override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] = ???
+      override def find(id: ProjectPartnerId): EitherT[IO, RepositoryError, Option[ProjectPartner]] = ???
+      override def findAll(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, FindAllPartnersResult] =
+        EitherT.pure(FindAllPartnersResult(List(dbPartner), 1L, offset, limit))
+
+    val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
+    val result = service.findPartners("Yandex", 0, 10).value.unsafeRunSync()
+
+    result match
+      case Right(response) =>
+        assertEquals(response.total, 1L)
+        assertEquals(response.partners.size, 1)
+        assertEquals(response.partners.head.id, testPartnerId)
+        assertEquals(response.partners.head.name.value, "Yandex")
+      case Left(err) => fail(s"Expected Right, but got Left: $err")
