@@ -17,7 +17,7 @@ import ru.tpu.project.core.service.partner.PartnerResponse.fromPartner
 trait PartnerService[F[_]]:
   def getPartner(id: ProjectPartnerId): EitherT[F, AppError, PartnerResponse]
   def createPartner(adminId: UserId, req: CreatePartnerRequest): EitherT[F, AppError, CreatePartnerResponse]
-  def findPartner(query: String, offset: Int, limit: Int): EitherT[F, AppError, PartnerListResponse]
+  def findPartners(query: String, offset: Int, limit: Int): EitherT[F, AppError, PartnerListResponse]
 
 object PartnerService:
   def impl[F[_]: Sync](
@@ -47,7 +47,7 @@ object PartnerService:
         saved <- partnerRepo.create(partner).leftWiden[AppError]
       } yield CreatePartnerResponse(saved.projectPartnerId)
 
-    override def findPartner(query: String, offset: Int, limit: Int): EitherT[F, AppError, PartnerListResponse] =
+    override def findPartners(query: String, offset: Int, limit: Int): EitherT[F, AppError, PartnerListResponse] =
       for {
         result <- partnerRepo.findAll(query, offset, limit).leftWiden[AppError]
       } yield PartnerListResponse(

@@ -41,8 +41,17 @@ object PartnerRoutes:
     .out(jsonBody[CreatePartnerResponse].description("Созданный партнер"))
     .errorOut(createPartnerErrorOutput)
 
+  // GET /api/partners
+  private val findPartnersEndpoint = endpoint.get
+    .in("partners")
+    .in(query[String]("query").description("Поисковый запрос").default(""))
+    .in(query[Int]("offset").description("Смещение").default(0))
+    .in(query[Int]("limit").description("Лимит результатов").default(10))
+    .out(jsonBody[PartnerListResponse])
+    .errorOut(getPartnerErrorOutput)
+
   def publicEndpoints: List[AnyEndpoint] =
-    List(getPartnerEndpoint)
+    List(findPartnersEndpoint, getPartnerEndpoint)
 
   def authedEndpoints: List[AnyEndpoint] =
     List(createPartnerEndpoint)
@@ -55,6 +64,13 @@ object PartnerRoutes:
       partnerService.getPartner(partnerId).value.map(_.leftMap(_.toTapir))
     }
 
+    val findPartnersServer = findPartnersEndpoint.serverLogic { case (query, offset, limit) =>
+      partnerService
+        .findPartners(query, offset, limit)
+        .value
+        .map(_.leftMap(_.toTapir))
+    }
+
     val postPartnerServer = createPartnerEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
@@ -65,4 +81,4 @@ object PartnerRoutes:
           .map(_.leftMap(_.toTapir))
       }
 
-    serverInterpreter[F].toRoutes(List(getPartnerServer, postPartnerServer))
+    serverInterpreter[F].toRoutes(List(getPartnerServer, postPartnerServer, findPartnersServer))
