@@ -13,7 +13,7 @@ paths:
       - auth
       operationId: postAuthLogin
       parameters:
-      - name: Referer
+      - name: Origin
         in: header
         required: false
         schema:
