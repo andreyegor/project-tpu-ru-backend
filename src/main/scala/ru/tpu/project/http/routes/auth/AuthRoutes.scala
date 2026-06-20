@@ -44,7 +44,7 @@ object AuthRoutes:
     .in("auth")
     .in("login")
     .in(jsonBody[CodeReq])
-    .in(header[Option[String]]("Referer"))
+    .in(header[Option[String]]("Origin"))
     .out(setAccessCookieOutput)
     .out(setRefreshCookieOutput)
     .errorOut(loginErrorOutput)

@@ -2,6 +2,7 @@ package ru.tpu.project.core.service.project
 
 import io.circe.Decoder
 import io.circe.Encoder
+import io.circe.Json
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
@@ -80,9 +81,15 @@ object ProjectResponse:
   given Decoder[RealProjectResponse] = deriveDecoder
 
   given Encoder[ProjectResponse] = Encoder.instance:
-    case s: StudyProjectResponse => summon[Encoder[StudyProjectResponse]].apply(s)
-    case c: CaseProjectResponse => summon[Encoder[CaseProjectResponse]].apply(c)
-    case r: RealProjectResponse => summon[Encoder[RealProjectResponse]].apply(r)
+    case s: StudyProjectResponse =>
+      summon[Encoder[StudyProjectResponse]].apply(s)
+        .deepMerge(Json.obj("type" -> Json.fromString("Study")))
+    case c: CaseProjectResponse =>
+      summon[Encoder[CaseProjectResponse]].apply(c)
+        .deepMerge(Json.obj("type" -> Json.fromString("Case")))
+    case r: RealProjectResponse =>
+      summon[Encoder[RealProjectResponse]].apply(r)
+        .deepMerge(Json.obj("type" -> Json.fromString("Real")))
 
   def fromProject(p: Project): ProjectResponse =
     p match
