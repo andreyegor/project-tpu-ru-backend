@@ -10,7 +10,8 @@ import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 trait UniversityApi[F[_]]:
   def login(
     code: String,
-    codeVerifier: String
+    codeVerifier: String,
+    redirectUri: Option[String]
   ): EitherT[F, ClientError, OauthShortTermSession]
   def refresh(
     session: OauthLongTermSession

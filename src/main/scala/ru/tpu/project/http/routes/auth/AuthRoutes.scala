@@ -44,6 +44,7 @@ object AuthRoutes:
     .in("auth")
     .in("login")
     .in(jsonBody[CodeReq])
+    .in(header[Option[String]]("Referer"))
     .out(setAccessCookieOutput)
     .out(setRefreshCookieOutput)
     .errorOut(loginErrorOutput)
@@ -95,9 +96,9 @@ object AuthRoutes:
     tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
     val login = loginPublicEndpoint
-      .serverLogic { req =>
+      .serverLogic { case (req, referer) =>
         alg
-          .login(req.code, req.codeVerifier)
+          .login(req.code, req.codeVerifier, referer)
           .value
           .map(_.leftMap(_.toTapir).map(tokens => tokenHeaders(cce, tokens)))
       }
