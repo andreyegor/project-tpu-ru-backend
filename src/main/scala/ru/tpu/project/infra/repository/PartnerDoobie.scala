@@ -2,10 +2,9 @@ package ru.tpu.project.infra.repository
 
 import cats.data.EitherT
 import cats.effect.Async
-import doobie.Transactor
+import doobie.{ConnectionIO, Transactor}
 import doobie.implicits.*
-
-import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
+import ru.tpu.project.core.algebra.repository.partner.{FindAllPartnersResult, PartnerRepository}
 import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -45,3 +44,27 @@ object PartnerDoobie:
               profile_picture_link = EXCLUDED.profile_picture_link
         """.update.run
         runDoobie(query).map(_ => p)
+
+      override def findAll(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, FindAllPartnersResult] =
+        val searchPattern = s"%$query%"
+
+        val transaction: ConnectionIO[FindAllPartnersResult] = for {
+          total <- sql"""
+              SELECT COUNT(*)
+              FROM project_partners
+              WHERE name ILIKE $searchPattern
+            """.query[Long].unique
+
+          partners <- sql"""
+              SELECT partner_id, name, profile_picture_link
+              FROM project_partners
+              WHERE name ILIKE $searchPattern
+              ORDER BY name
+              LIMIT $limit OFFSET $offset
+            """.query[(String, String, Option[String])]
+            .map { case (id, name, pfpOpt) => ProjectPartner(ProjectPartnerId.unsafe(id), SafeString.trust(name), pfpOpt.map(str => Link.trust(str))) }
+            .to[List]
+
+        } yield FindAllPartnersResult(partners, total, offset, limit)
+
+        runDoobie(transaction)
