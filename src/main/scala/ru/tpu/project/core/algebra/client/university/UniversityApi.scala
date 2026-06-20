@@ -1,6 +1,7 @@
 package ru.tpu.project.core.algebra.client.university
 
 import cats.data.EitherT
+
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.uniapi.*
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
