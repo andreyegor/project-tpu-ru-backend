@@ -59,10 +59,10 @@ object PartnerDoobie:
               SELECT partner_id, name, profile_picture_link
               FROM project_partners
               WHERE name ILIKE $searchPattern
-              ORDER BY name
+              ORDER BY name, partner_id
               LIMIT $limit OFFSET $offset
-            """.query[(String, String, Option[String])]
-            .map { case (id, name, pfpOpt) => ProjectPartner(ProjectPartnerId.unsafe(id), SafeString.trust(name), pfpOpt.map(str => Link.trust(str))) }
+            """.query[(ProjectPartnerId, String, Option[String])]
+            .map { case (id, name, pfpOpt) => ProjectPartner(id, SafeString.trust(name), pfpOpt.map(str => Link.trust(str))) }
             .to[List]
 
         } yield FindAllPartnersResult(partners, total, offset, limit)

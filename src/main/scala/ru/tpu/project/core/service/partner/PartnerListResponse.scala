@@ -1,12 +1,11 @@
 package ru.tpu.project.core.service.partner
 
-import io.circe.Encoder
-import io.circe.generic.semiauto.deriveEncoder
-import ru.tpu.project.core.domain.partner.ProjectPartner
+import io.circe.{Decoder, Encoder}
+import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
 import sttp.tapir.Schema
 
 case class PartnerListResponse(
-  partners: List[ProjectPartner],
+  partners: List[PartnerResponse],
   total: Long,
   offset: Int,
   limit: Int
@@ -14,4 +13,5 @@ case class PartnerListResponse(
 
 object PartnerListResponse:
   given Encoder[PartnerListResponse] = deriveEncoder
+  given Decoder[PartnerListResponse] = deriveDecoder
   given Schema[PartnerListResponse] = Schema.derived[PartnerListResponse]

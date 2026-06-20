@@ -45,16 +45,16 @@ object PartnerRoutes:
   private val findPartnersEndpoint = endpoint.get
     .in("partners")
     .in(query[String]("query").description("Поисковый запрос").default(""))
-    .in(query[Int]("offset").description("Смещение").default(0))
-    .in(query[Int]("limit").description("Лимит результатов").default(10))
+    .in(query[Int]("offset").description("Смещение").default(0).validate(Validator.min(0)))
+    .in(query[Int]("limit").description("Лимит результатов").default(10).validate(Validator.inRange(1, 100)))
     .out(jsonBody[PartnerListResponse])
     .errorOut(getPartnerErrorOutput)
 
   def publicEndpoints: List[AnyEndpoint] =
-    List(findPartnersEndpoint, getPartnerEndpoint)
+    List(findPartnersEndpoint, getPartnerEndpoint).map(_.tag("partners"))
 
   def authedEndpoints: List[AnyEndpoint] =
-    List(createPartnerEndpoint)
+    List(createPartnerEndpoint).map(_.tag("partners"))
 
   def routes[F[_]: Async](
     partnerService: PartnerService[F],

@@ -51,7 +51,7 @@ object PartnerService:
       for {
         result <- partnerRepo.findAll(query, offset, limit).leftWiden[AppError]
       } yield PartnerListResponse(
-        partners = result.partners,
+        partners = result.partners.map(fromPartner),
         total = result.total,
         offset = result.offset,
         limit = result.limit
