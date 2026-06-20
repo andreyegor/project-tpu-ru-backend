@@ -25,9 +25,16 @@ CREATE INDEX idx_checkpoint_items_checkpoints_id ON checkpoint_items (checkpoint
 CREATE INDEX idx_checkpoint_items_deadline ON checkpoint_items (deadline);
 
 CREATE TABLE
+    tag_groups (
+        group_id VARCHAR(16) PRIMARY KEY,
+        group_name VARCHAR(64) UNIQUE NOT NULL
+    );
+
+CREATE TABLE
     tags (
         tag_id VARCHAR(16) PRIMARY KEY,
         tag_name VARCHAR(64) UNIQUE NOT NULL
+        group_id VARCHAR(16) NOT NULL REFERENCES tag_groups (group_id) ON DELETE RESTRICT;
     );
 
 CREATE TABLE

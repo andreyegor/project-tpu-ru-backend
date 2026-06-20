@@ -87,8 +87,9 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
   val oldRoleId = ProjectRoleId.random
   val keptRoleId = ProjectRoleId.random
-  val oldTag = ProjectTag(ProjectTagId.random, SafeString.trust("СТАРЫЙ ТЕГ 123456"))
-  val keptTag = ProjectTag(ProjectTagId.random, SafeString.trust("ОЧЕНЬ КРУТОЙ И КЛАССНЫЙ ТЕГ 987"))
+  val testGroupId = ru.tpu.project.core.domain.project.tag.TagGroupId.random
+  val oldTag = ProjectTag(ProjectTagId.random, SafeString.trust("СТАРЫЙ ТЕГ 123456"), testGroupId)
+  val keptTag = ProjectTag(ProjectTagId.random, SafeString.trust("ОЧЕНЬ КРУТОЙ И КЛАССНЫЙ ТЕГ 987"), testGroupId)
 
   val javaSkill = Skill(SkillId.random, SafeString.trust("Java Spring"))
   val scalaSkill = Skill(SkillId.random, SafeString.trust("Scala Cats Effect"))

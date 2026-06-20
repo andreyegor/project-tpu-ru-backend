@@ -28,6 +28,7 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
+import ru.tpu.project.core.domain.project.tag.TagGroupId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoAudienceSegmentUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
@@ -198,14 +199,14 @@ object ProjectDoobie:
                      (SELECT type_name FROM project_types_catalog WHERE type_id = p.type_id),
                      (SELECT status_name FROM project_statuses_catalog WHERE status_id = p.status_id),
                      p.checkpoint_id, p.created_at, p.edited_at, p.approved_at, p.is_promoted,
-                     p.primary_tag_id, t.tag_name
+                     p.primary_tag_id, t.tag_name, t.group_id
               FROM projects p
               JOIN tags t ON p.primary_tag_id = t.tag_id
               WHERE""" ++ Fragments.in(fr"p.project_id", idStrs))
-              .query[(String, String, String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant], Boolean, String, String)]
+              .query[(String, String, String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant], Boolean, String, String, String)]
               .to[List]
 
-            partnersEither = baseRows.traverse { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _, _, _, _) =>
+            partnersEither = baseRows.traverse { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _, _, _, _, _) =>
               realPartId match
                 case Some(rId) => Right(pId -> ProjectPartnerId.unsafe(rId))
                 case None => Left(new IllegalStateException(s"Project $pId has no partner!"))
@@ -213,8 +214,8 @@ object ProjectDoobie:
             partners <- partnersEither.liftTo[ConnectionIO]
             partnerByProject = partners.toMap
 
-            primaryTagByProject = baseRows.map { case (pId, _, _, _, _, _, _, _, _, _, _, _, _, ptId, ptName) =>
-              pId -> ProjectTag(ProjectTagId.unsafe(ptId), SafeString.trust(ptName))
+            primaryTagByProject = baseRows.map { case (pId, _, _, _, _, _, _, _, _, _, _, _, _, ptId, ptName, ptGroupId) =>
+              pId -> ProjectTag(ProjectTagId.unsafe(ptId), SafeString.trust(ptName), TagGroupId.unsafe(ptGroupId))
             }.toMap
 
             checkpointIdNel = NonEmptyList.fromList(baseRows.map(_._9).distinct)
@@ -273,12 +274,12 @@ object ProjectDoobie:
             rolesByProject = roles.groupMap(_._1)(_._2)
 
             tagsRows <- (fr"""
-              SELECT pt.project_id, pt.tag_id, t.tag_name
+              SELECT pt.project_id, pt.tag_id, t.tag_name, t.group_id
               FROM project_tags pt
               JOIN tags t ON pt.tag_id = t.tag_id
               WHERE""" ++ Fragments.in(fr"pt.project_id", idStrs))
-              .query[(String, String, String)].to[List]
-            tagsByProject = tagsRows.groupMap(_._1)(t => ProjectTag(ProjectTagId.unsafe(t._2), SafeString.trust(t._3)))
+              .query[(String, String, String, String)].to[List]
+            tagsByProject = tagsRows.groupMap(_._1)(t => ProjectTag(ProjectTagId.unsafe(t._2), SafeString.trust(t._3), TagGroupId.unsafe(t._4)))
 
             byType = baseRows.groupBy(_._7)
 
@@ -318,7 +319,7 @@ object ProjectDoobie:
                   .map(_.groupMap(_._1)(r => AudienceSegment(SafeString.trust(r._2), r._3, r._4, SafeString.trust(r._5))))
 
             projectsEither = baseRows.traverse:
-              case (pId, title, desc, oId, _, _, typeName, statusName, checkId, createdAt, editedAt, approvedAt, isPromoted, _, _) =>
+              case (pId, title, desc, oId, _, _, typeName, statusName, checkId, createdAt, editedAt, approvedAt, isPromoted, _, _, _) =>
                 val id = ProjectId.unsafe(pId)
                 val partner = partnerByProject(pId)
                 val status = ProjectStatus.valueOf(statusName)

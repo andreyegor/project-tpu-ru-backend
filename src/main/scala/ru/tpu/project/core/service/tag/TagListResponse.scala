@@ -7,15 +7,15 @@ import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.project.tag.ProjectTag
+import ru.tpu.project.core.domain.project.tag.TagGroupId
 
-case class TagListResponse(
-  tags: List[ProjectTag],
-  total: Long,
-  offset: Int,
-  limit: Int
+case class TagGroupWithTagsResponse(
+  groupId: TagGroupId,
+  groupName: String,
+  tags: List[ProjectTag]
 )
 
-object TagListResponse:
-  given Encoder[TagListResponse] = deriveEncoder
-  given Decoder[TagListResponse] = deriveDecoder
-  given Schema[TagListResponse] = Schema.derived[TagListResponse]
+object TagGroupWithTagsResponse:
+  given Encoder[TagGroupWithTagsResponse] = deriveEncoder
+  given Decoder[TagGroupWithTagsResponse] = deriveDecoder
+  given Schema[TagGroupWithTagsResponse] = Schema.derived
