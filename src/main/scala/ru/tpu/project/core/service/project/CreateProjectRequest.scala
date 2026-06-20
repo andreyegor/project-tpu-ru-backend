@@ -31,6 +31,7 @@ sealed trait CreateProjectRequest:
   def meta: ProjectMeta
   def roles: Set[CreateProjectRolePayload]
   def checkpoints: ProjectCheckpointId
+  def primaryTagId: ProjectTagId
   def tagIds: Set[ProjectTagId]
 
   def toCreateProjectPayload(ownerId: UserId)(using now: Instant): Either[AppError, CreateProjectPayload] =
@@ -61,6 +62,7 @@ object CreateProjectRequest:
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
     prdMeta: StudyPrdMeta,
+    primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 
@@ -82,6 +84,7 @@ object CreateProjectRequest:
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
     prdMeta: CasePrdMeta,
+    primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 
@@ -103,6 +106,7 @@ object CreateProjectRequest:
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
     prdMeta: RealPrdMeta,
+    primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 

@@ -135,7 +135,7 @@ object ProjectDoobie:
             sql"""
                       INSERT INTO projects (
                         project_id, title, description, type_id, owner_id, real_partner_id, user_partner_id,
-                        status_id, checkpoint_id, created_at, edited_at, approved_at
+                        primary_tag_id, status_id, checkpoint_id, created_at, edited_at, approved_at
                       ) VALUES (
                         ${p.id.value},
                         ${p.meta.title.value},
@@ -144,6 +144,7 @@ object ProjectDoobie:
                         ${p.ownerId.value},
                         $realPartnerId,
                         $userPartnerId,
+                        ${p.primaryTagId.value},
                         (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${p.status.toString}),
                         ${p.checkpoints.value},
                         ${p.createdAt},
@@ -196,18 +197,25 @@ object ProjectDoobie:
               SELECT p.project_id, p.title, p.description, p.owner_id, p.real_partner_id, p.user_partner_id,
                      (SELECT type_name FROM project_types_catalog WHERE type_id = p.type_id),
                      (SELECT status_name FROM project_statuses_catalog WHERE status_id = p.status_id),
-                     p.checkpoint_id, p.created_at, p.edited_at, p.approved_at, p.is_promoted
-              FROM projects p WHERE""" ++ Fragments.in(fr"p.project_id", idStrs))
-              .query[(String, String, String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant], Boolean)]
+                     p.checkpoint_id, p.created_at, p.edited_at, p.approved_at, p.is_promoted,
+                     p.primary_tag_id, t.tag_name
+              FROM projects p
+              JOIN tags t ON p.primary_tag_id = t.tag_id
+              WHERE""" ++ Fragments.in(fr"p.project_id", idStrs))
+              .query[(String, String, String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant], Boolean, String, String)]
               .to[List]
 
-            partnersEither = baseRows.traverse { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _, _) =>
+            partnersEither = baseRows.traverse { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _, _, _, _) =>
               realPartId match
                 case Some(rId) => Right(pId -> ProjectPartnerId.unsafe(rId))
                 case None => Left(new IllegalStateException(s"Project $pId has no partner!"))
             }
             partners <- partnersEither.liftTo[ConnectionIO]
             partnerByProject = partners.toMap
+
+            primaryTagByProject = baseRows.map { case (pId, _, _, _, _, _, _, _, _, _, _, _, _, ptId, ptName) =>
+              pId -> ProjectTag(ProjectTagId.unsafe(ptId), SafeString.trust(ptName))
+            }.toMap
 
             checkpointIdNel = NonEmptyList.fromList(baseRows.map(_._9).distinct)
 
@@ -310,7 +318,7 @@ object ProjectDoobie:
                   .map(_.groupMap(_._1)(r => AudienceSegment(SafeString.trust(r._2), r._3, r._4, SafeString.trust(r._5))))
 
             projectsEither = baseRows.traverse:
-              case (pId, title, desc, oId, _, _, typeName, statusName, checkId, createdAt, editedAt, approvedAt, isPromoted) =>
+              case (pId, title, desc, oId, _, _, typeName, statusName, checkId, createdAt, editedAt, approvedAt, isPromoted, _, _) =>
                 val id = ProjectId.unsafe(pId)
                 val partner = partnerByProject(pId)
                 val status = ProjectStatus.valueOf(statusName)
@@ -318,6 +326,7 @@ object ProjectDoobie:
                 val checkItems = checkpointItemsById.getOrElse(checkId, List.empty)
                 val checkpoints = ProjectCheckpoints(ProjectCheckpointId.unsafe(checkId), SafeString.trust(checkName), checkItems)
                 val roles = rolesByProject.getOrElse(pId, List.empty).toSet
+                val primaryTag = primaryTagByProject(pId)
                 val tags = tagsByProject.getOrElse(pId, List.empty).toSet
                 val owner = UserId(oId)
                 val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
@@ -327,7 +336,7 @@ object ProjectDoobie:
                     studyDetailById.get(pId)
                       .toRight(new IllegalStateException(s"Missing study details for $pId"))
                       .map { case (prereq, goal, keyFunc) =>
-                        StudyProject(id, owner, partner, status, checkpoints, roles, tags, meta,
+                        StudyProject(id, owner, partner, status, checkpoints, roles, primaryTag, tags, meta,
                           StudyPrdMeta(SafeString.trust(prereq), SafeString.trust(goal),
                             LimitedList.trust(keyFunc.map(SafeString.trust))),
                           createdAt, editedAt, approvedAt, isPromoted)
@@ -337,7 +346,7 @@ object ProjectDoobie:
                       .toRight(new IllegalStateException(s"Missing case details for $pId"))
                       .map { case (prereq, goal, functional, problemStatement) =>
                         val audience = LimitedList.trust[1, 3, AudienceSegment](audienceByProject.getOrElse(pId, List.empty))
-                        CaseProject(id, owner, partner, status, checkpoints, roles, tags, meta,
+                        CaseProject(id, owner, partner, status, checkpoints, roles, primaryTag, tags, meta,
                           CasePrdMeta(SafeString.trust(prereq), audience, SafeString.trust(goal),
                             functional.map(SafeString.trust), SafeString.trust(problemStatement)),
                           createdAt, editedAt, approvedAt, isPromoted)
@@ -347,7 +356,7 @@ object ProjectDoobie:
                       .toRight(new IllegalStateException(s"Missing real details for $pId"))
                       .map { case (pv, pg, bg, functional, nonFunctional, businessMetrics, projectPlan) =>
                         val audience = LimitedList.trust[1, 3, AudienceSegment](audienceByProject.getOrElse(pId, List.empty))
-                        RealProject(id, owner, partner, status, checkpoints, roles, tags, meta,
+                        RealProject(id, owner, partner, status, checkpoints, roles, primaryTag, tags, meta,
                           RealPrdMeta(SafeString.trust(pv), audience, SafeString.trust(pg), SafeString.trust(bg),
                             functional.map(SafeString.trust), nonFunctional.map(SafeString.trust),
                             businessMetrics.map(SafeString.trust), projectPlan.map(SafeString.trust)),
@@ -383,7 +392,7 @@ object ProjectDoobie:
 
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] =
         val transaction: ConnectionIO[Unit] = for {
-          _ <- sql"UPDATE projects SET title = ${updateDto.details.title}, description = ${updateDto.details.description}, edited_at = NOW() WHERE project_id = ${projectId.value}".update.run.void
+          _ <- sql"UPDATE projects SET title = ${updateDto.details.title}, description = ${updateDto.details.description}, primary_tag_id = ${updateDto.primaryTagId.value}, edited_at = NOW() WHERE project_id = ${projectId.value}".update.run.void
 
           _ <- updateDto.details match
             case s: DtoProjectDetailsUpdate.Study =>

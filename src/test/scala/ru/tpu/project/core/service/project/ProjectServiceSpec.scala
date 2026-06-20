@@ -81,6 +81,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     prdMeta = reqPrdMeta,
     checkpoints = ProjectCheckpointId.unsafe("1234567890123456"),
     roles = Set(CreateProjectRolePayload(roleTypeId = ProjectRoleTypeId.random, placesCount = 1, minPlacesCount = 1, meta = ProjectRoleMeta(SafeString.unsafe[4, 512]("Управляет проектом")), skills = Set.empty)),
+    primaryTagId = ProjectTagId.random,
     tagIds = Set(ProjectTagId.random)
   )
 
@@ -119,7 +120,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         ProjectRoleMeta(SafeString.unsafe[4, 512]("........"))
       ).toOption.get
     ),
-    tags = Set(oldTag, keptTag),
+    primaryTag = keptTag,
+    tags = Set(oldTag),
     meta = reqMeta,
     prdMeta = reqPrdMeta,
     createdAt = Instant.now(),
@@ -196,7 +198,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       roles = List(
         RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1, metaDescription = SafeString.trust("meta..."))
       ),
-      tagIds = Set(keptTag.tagId)
+      primaryTagId = keptTag.tagId,
+      tagIds = Set.empty
     )
 
     val repoMock = new ProjectRepository[IO]:

@@ -25,6 +25,7 @@ sealed trait UpdateProjectRequest:
   def title: SafeString[35, 100]
   def description: SafeString[100, 500]
   def roles: List[RoleUpdateDto]
+  def primaryTagId: ProjectTagId
   def tagIds: Set[ProjectTagId]
 
   def toDetailsUpdate: DtoProjectDetailsUpdate
@@ -36,6 +37,7 @@ object UpdateProjectRequest:
     title: SafeString[35, 100],
     description: SafeString[100, 500],
     roles: List[RoleUpdateDto],
+    primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId],
     prdMeta: UpdateStudyPrdMeta
   ) extends UpdateProjectRequest:
@@ -47,6 +49,7 @@ object UpdateProjectRequest:
     title: SafeString[35, 100],
     description: SafeString[100, 500],
     roles: List[RoleUpdateDto],
+    primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId],
     prdMeta: UpdateCasePrdMeta
   ) extends UpdateProjectRequest:
@@ -58,6 +61,7 @@ object UpdateProjectRequest:
     title: SafeString[35, 100],
     description: SafeString[100, 500],
     roles: List[RoleUpdateDto],
+    primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId],
     prdMeta: UpdateRealPrdMeta
   ) extends UpdateProjectRequest:

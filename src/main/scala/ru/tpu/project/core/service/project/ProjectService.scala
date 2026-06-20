@@ -148,6 +148,7 @@ object ProjectService:
             rolesToUpdate = req.roles.filter(_.roleId.isDefined).map(r =>
               (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId, r.metaDescription))
             ),
+            primaryTagId = req.primaryTagId,
             tagsToInsert = incomingTagIds -- existingTagIds,
             tagsToDelete = existingTagIds -- incomingTagIds
           )
