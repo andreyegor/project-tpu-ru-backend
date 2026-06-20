@@ -12,6 +12,12 @@ paths:
       tags:
       - auth
       operationId: postAuthLogin
+      parameters:
+      - name: Referer
+        in: header
+        required: false
+        schema:
+          type: string
       requestBody:
         content:
           application/json:

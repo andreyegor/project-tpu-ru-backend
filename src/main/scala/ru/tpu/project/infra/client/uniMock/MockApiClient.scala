@@ -19,7 +19,8 @@ object MockAPIClient:
   def impl[F[_]: Clock: Monad](): UniversityApi[F] = new UniversityApi[F]:
     override def login(
       code: String,
-      codeVerifier: String
+      codeVerifier: String,
+      redirectUri: Option[String]
     ): EitherT[F, ClientError, OauthShortTermSession] =
       for {
         now <- EitherT.liftF(Clock[F].realTimeInstant)

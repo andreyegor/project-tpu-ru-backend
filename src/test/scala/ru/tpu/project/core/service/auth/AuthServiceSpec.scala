@@ -65,7 +65,7 @@ class AuthServiceSpec extends CatsEffectSuite:
       OAuthRefreshToken(encrypted.value.replaceFirst("encrypted-mock-", ""))
 
   def mockOAuthSuccess: UniversityApi[IO] = new UniversityApi[IO]:
-    override def login(code: String, codeVerifier: String): EitherT[IO, ClientError, OauthShortTermSession] =
+    override def login(code: String, codeVerifier: String, redirectUri: Option[String]): EitherT[IO, ClientError, OauthShortTermSession] =
       val now = Instant.now()
       EitherT.pure(OauthShortTermSession(
         OAuthAccessToken("access-token-123"),
@@ -103,7 +103,7 @@ class AuthServiceSpec extends CatsEffectSuite:
       )))
 
   def mockOAuthFailure: UniversityApi[IO] = new UniversityApi[IO]:
-    override def login(code: String, codeVerifier: String): EitherT[IO, ClientError, OauthShortTermSession] =
+    override def login(code: String, codeVerifier: String, redirectUri: Option[String]): EitherT[IO, ClientError, OauthShortTermSession] =
       EitherT.leftT(ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked login failure"))
     override def refresh(session: OauthLongTermSession): EitherT[IO, ClientError, OauthShortTermSession] =
       EitherT.leftT(ClientError.AuthFailed("MOCK_AUTH_FAILED", "Mocked refresh failure"))
@@ -177,7 +177,7 @@ class AuthServiceSpec extends CatsEffectSuite:
       mockTokenEncryptor
     )
 
-    authService.login("auth-code-123", "code-verifier-456").value.map { result =>
+    authService.login("auth-code-123", "code-verifier-456", Some("redirect-uri-789")).value.map { result =>
       val (accessToken, refreshToken) = expectRight(result)
       assertEquals(accessToken.value, "mock-access-token")
       assertEquals(refreshToken.value, "mock-refresh-token")
@@ -193,7 +193,7 @@ class AuthServiceSpec extends CatsEffectSuite:
       mockTokenEncryptor
     )
 
-    authService.login("invalid-code", "invalid-verifier").value.map { result =>
+    authService.login("invalid-code", "invalid-verifier", None).value.map { result =>
       assert(result.isLeft)
     }
 
