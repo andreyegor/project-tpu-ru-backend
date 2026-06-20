@@ -4,7 +4,6 @@ import cats.data.EitherT
 import cats.effect.Clock
 import cats.effect.Sync
 import cats.syntax.all.*
-
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
@@ -23,7 +22,8 @@ import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 trait AuthService[F[_]]:
   def login(
     code: String,
-    codeVerifier: String
+    codeVerifier: String,
+    redirectUri: Option[String]
   ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)]
   def logout(refreshToken: SessionRefreshToken): EitherT[F, AppError, Unit]
   def refresh(
@@ -43,10 +43,11 @@ object AuthService:
     new AuthService[F]:
       override def login(
         code: String,
-        codeVerifier: String
+        codeVerifier: String,
+        redirectUri: Option[String]
       ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)] = for {
         shortTermSession <- uniApi
-          .login(code, codeVerifier)
+          .login(code, codeVerifier, redirectUri)
         now <- EitherT.liftF(Clock[F].realTimeInstant)
 
         userData <- uniApi.getUserData(shortTermSession)

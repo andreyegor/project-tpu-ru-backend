@@ -40,7 +40,8 @@ object TPUAPIClient:
   ): UniversityApi[F] = new UniversityApi[F]:
     override def login(
       code: String,
-      codeVerifier: String
+      codeVerifier: String,
+      redirectUri: Option[String]
     ): EitherT[F, ClientError, OauthShortTermSession] =
       val uri = config.oauthDomain
         .withPath(Uri.Path.unsafeFromString("/access_token"))
@@ -51,11 +52,16 @@ object TPUAPIClient:
             "code" -> code,
             "grant_type" -> "authorization_code",
             "code_verifier" -> codeVerifier,
-            "redirect_uri" -> config.oAuthRedirectUri.renderString
+            "redirect_uri" -> redirectUri.getOrElse(config.oAuthRedirectUri.renderString)
           )
         )
       val req = Request[F](Method.GET, uri)
       for {
+        _ <- EitherT.liftF(
+          Async[F].whenA(redirectUri.isEmpty)(
+            logger.warn("Can't get redirect uri, fallback to default.")
+          )
+        )
         tokens <- autoRun[OAuthSessionLoginResp](req).map(_.toOAuthTokens)
         now <- EitherT.liftF(Clock[F].realTimeInstant)
       } yield
