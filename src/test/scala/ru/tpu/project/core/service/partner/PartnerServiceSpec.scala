@@ -4,8 +4,7 @@ import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
-
-import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
+import ru.tpu.project.core.algebra.repository.partner.{FindAllPartnersResult, PartnerRepository}
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
@@ -46,6 +45,8 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
 
       override def find(id: ProjectPartnerId): EitherT[IO, RepositoryError, Option[ProjectPartner]] = ???
 
+      override def findAll(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, FindAllPartnersResult] = ???
+
     val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
     val result = service.createPartner(adminId, createReq).value.unsafeRunSync()
 
@@ -62,6 +63,8 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
 
       override def find(id: ProjectPartnerId): EitherT[IO, RepositoryError, Option[ProjectPartner]] = ???
 
+      override def findAll(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, FindAllPartnersResult] = ???
+
     val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
     val result = service.createPartner(hackerId, createReq).value.unsafeRunSync()
 
@@ -76,6 +79,8 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
       override def find(id: ProjectPartnerId): EitherT[IO, RepositoryError, Option[ProjectPartner]] =
         if (id == testPartnerId) EitherT.pure(Some(dbPartner))
         else EitherT.pure(None)
+
+      override def findAll(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, FindAllPartnersResult] = ???
 
     val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
     val result = service.getPartner(testPartnerId).value.unsafeRunSync()
@@ -93,6 +98,8 @@ class PartnerServiceSpec extends CatsEffectSuite, Stubs:
       override def create(p: ProjectPartner): EitherT[IO, RepositoryError, ProjectPartner] = ???
 
       override def find(id: ProjectPartnerId): EitherT[IO, RepositoryError, Option[ProjectPartner]] = EitherT.pure(None)
+
+      override def findAll(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, FindAllPartnersResult] = ???
 
     val service = PartnerService.impl[IO](mockPartnerRepo, mockCheckCapabilities)
     val fakeId = ProjectPartnerId.unsafe("00000000")
