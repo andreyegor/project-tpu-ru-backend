@@ -109,7 +109,7 @@ class TpuApiClientSpec extends CatsEffectSuite:
     val encryptor = mockTokenEncryptor
     val apiClient = TPUAPIClient.impl(config, client, encryptor)
 
-    apiClient.login("auth-code", "verifier").value.map { result =>
+    apiClient.login("auth-code", "verifier", Some("redirect")).value.map { result =>
       val session = expectRight(result)
       assertEquals(session.accessToken.value, "access-123")
       assertEquals(session.refreshToken.value, "refresh-456")
@@ -121,7 +121,7 @@ class TpuApiClientSpec extends CatsEffectSuite:
     val encryptor = mockTokenEncryptor
     val apiClient = TPUAPIClient.impl(config, client, encryptor)
 
-    apiClient.login("bad-code", "bad-verifier").value.map { result =>
+    apiClient.login("bad-code", "bad-verifier", Some("bad-redirect")).value.map { result =>
       assertLeftAs[ClientError.AuthFailed](result)
     }
 
@@ -185,7 +185,7 @@ class TpuApiClientSpec extends CatsEffectSuite:
     val encryptor = mockTokenEncryptor
     val apiClient = TPUAPIClient.impl(config, client, encryptor)
 
-    apiClient.login("code", "verifier").value.map { result =>
+    apiClient.login("code", "verifier", Some("redirect")).value.map { result =>
       assertLeftAs[ClientError.BadRequest](result)
     }
 
