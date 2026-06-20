@@ -2,9 +2,12 @@ package ru.tpu.project.infra.repository
 
 import cats.data.EitherT
 import cats.effect.Async
-import doobie.{ConnectionIO, Transactor}
+import doobie.ConnectionIO
+import doobie.Transactor
 import doobie.implicits.*
-import ru.tpu.project.core.algebra.repository.partner.{FindAllPartnersResult, PartnerRepository}
+
+import ru.tpu.project.core.algebra.repository.partner.FindAllPartnersResult
+import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
 import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError

@@ -50,9 +50,10 @@ object PartnerService:
     override def findPartners(query: String, offset: Int, limit: Int): EitherT[F, AppError, PartnerListResponse] =
       for {
         result <- partnerRepo.findAll(query, offset, limit).leftWiden[AppError]
-      } yield PartnerListResponse(
-        partners = result.partners.map(fromPartner),
-        total = result.total,
-        offset = result.offset,
-        limit = result.limit
-      )
+      } yield
+        PartnerListResponse(
+          partners = result.partners.map(fromPartner),
+          total = result.total,
+          offset = result.offset,
+          limit = result.limit
+        )

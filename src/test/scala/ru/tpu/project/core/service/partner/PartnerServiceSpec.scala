@@ -4,7 +4,9 @@ import cats.data.EitherT
 import cats.effect.IO
 import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
-import ru.tpu.project.core.algebra.repository.partner.{FindAllPartnersResult, PartnerRepository}
+
+import ru.tpu.project.core.algebra.repository.partner.FindAllPartnersResult
+import ru.tpu.project.core.algebra.repository.partner.PartnerRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
