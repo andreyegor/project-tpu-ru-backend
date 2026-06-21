@@ -41,11 +41,20 @@ object PartnerRoutes:
     .out(jsonBody[CreatePartnerResponse].description("Созданный партнер"))
     .errorOut(createPartnerErrorOutput)
 
+  // GET /api/partners
+  private val findPartnersEndpoint = endpoint.get
+    .in("partners")
+    .in(query[String]("query").description("Поисковый запрос").default(""))
+    .in(query[Int]("offset").description("Смещение").default(0).validate(Validator.min(0)))
+    .in(query[Int]("limit").description("Лимит результатов").default(10).validate(Validator.inRange(1, 100)))
+    .out(jsonBody[PartnerListResponse])
+    .errorOut(getPartnerErrorOutput)
+
   def publicEndpoints: List[AnyEndpoint] =
-    List(getPartnerEndpoint)
+    List(findPartnersEndpoint, getPartnerEndpoint).map(_.tag("partners"))
 
   def authedEndpoints: List[AnyEndpoint] =
-    List(createPartnerEndpoint)
+    List(createPartnerEndpoint).map(_.tag("partners"))
 
   def routes[F[_]: Async](
     partnerService: PartnerService[F],
@@ -53,6 +62,13 @@ object PartnerRoutes:
   ): HttpRoutes[F] =
     val getPartnerServer = getPartnerEndpoint.serverLogic { partnerId =>
       partnerService.getPartner(partnerId).value.map(_.leftMap(_.toTapir))
+    }
+
+    val findPartnersServer = findPartnersEndpoint.serverLogic { case (query, offset, limit) =>
+      partnerService
+        .findPartners(query, offset, limit)
+        .value
+        .map(_.leftMap(_.toTapir))
     }
 
     val postPartnerServer = createPartnerEndpoint
@@ -65,4 +81,4 @@ object PartnerRoutes:
           .map(_.leftMap(_.toTapir))
       }
 
-    serverInterpreter[F].toRoutes(List(getPartnerServer, postPartnerServer))
+    serverInterpreter[F].toRoutes(List(getPartnerServer, postPartnerServer, findPartnersServer))
