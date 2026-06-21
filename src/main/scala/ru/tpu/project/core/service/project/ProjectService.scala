@@ -211,7 +211,7 @@ object ProjectService:
         } yield
           ProjectSearchResponse(
             hits = projects.map(p =>
-              ProjectResponse.fromProject(p, callerId.map(_=>likedIds.contains(p.id)))
+              ProjectResponse.fromProject(p, callerId.map(_ => likedIds.contains(p.id)))
             ),
             total = result.total,
             offset = query.offset,
