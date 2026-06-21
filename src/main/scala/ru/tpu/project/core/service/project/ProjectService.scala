@@ -12,6 +12,7 @@ import org.typelevel.log4cats.Logger
 
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
+import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.error.AccessError
@@ -37,13 +38,18 @@ trait ProjectService[F[_]]:
   def promoteProject(adminId: UserId, projectId: ProjectId, isPromoted: Boolean): EitherT[F, AppError, Unit]
   def likeProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
   def unlikeProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
+  def getMyLikedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
+  def getMyManagedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
+  def getMyParticipatingProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
+  def getMyAppliedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
 
 object ProjectService:
   def impl[F[_]: Async](
     projectRepo: ProjectRepository[F],
     checkCapabilities: CheckCapabilities[F],
     searchClient: ProjectSearchClient[F],
-    likeRepo: LikeRepository[F]
+    likeRepo: LikeRepository[F],
+    applicationRepo: ApplicationRepository[F]
   )(using Logger[F]
   ): ProjectService[F] =
     new ProjectService[F]:
@@ -275,3 +281,43 @@ object ProjectService:
 
       override def unlikeProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =
         likeRepo.unlike(projectId, userId).leftWiden[AppError]
+
+      private def loadWithLikes(userId: UserId, ids: List[ProjectId], total: Long, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse] =
+        for {
+          projects <- projectRepo.findMany(ids).leftWiden[AppError]
+          likedIds <- likeRepo.likedProjectIds(userId, projects.map(_.id)).leftWiden[AppError]
+        } yield ProjectSearchResponse(
+          hits = projects.map(p => ProjectResponse.fromProject(p, Some(likedIds.contains(p.id)))),
+          total = total,
+          offset = offset,
+          limit = limit
+        )
+
+      override def getMyLikedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse] =
+        for {
+          (ids, total) <- likeRepo.findAllLikedIds(userId, offset, limit).leftWiden[AppError]
+          projects <- projectRepo.findMany(ids).leftWiden[AppError]
+        } yield ProjectSearchResponse(
+          hits = projects.map(p => ProjectResponse.fromProject(p, Some(true))),
+          total = total,
+          offset = offset,
+          limit = limit
+        )
+
+      override def getMyManagedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse] =
+        for {
+          (ids, total) <- projectRepo.findIdsByOwnerId(userId, offset, limit).leftWiden[AppError]
+          result <- loadWithLikes(userId, ids, total, offset, limit)
+        } yield result
+
+      override def getMyParticipatingProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse] =
+        for {
+          (ids, total) <- projectRepo.findIdsByParticipantId(userId, offset, limit).leftWiden[AppError]
+          result <- loadWithLikes(userId, ids, total, offset, limit)
+        } yield result
+
+      override def getMyAppliedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse] =
+        for {
+          (ids, total) <- applicationRepo.findProjectIdsByApplicant(userId, offset, limit).leftWiden[AppError]
+          result <- loadWithLikes(userId, ids, total, offset, limit)
+        } yield result

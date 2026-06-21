@@ -6,12 +6,12 @@ import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
-import ru.tpu.project.core.domain.skill.Skill
+import ru.tpu.project.core.domain.skill.SkillId
 
 case class CreateProjectRolePayload(
   roleTypeId: ProjectRoleTypeId,
   placesCount: Int,
   minPlacesCount: Int,
   meta: ProjectRoleMeta,
-  skills: Set[Skill] = Set.empty
+  skillIds: Set[SkillId] = Set.empty
 ) derives Encoder, Decoder, Schema

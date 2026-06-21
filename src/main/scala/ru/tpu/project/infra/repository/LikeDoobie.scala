@@ -47,3 +47,16 @@ object LikeDoobie:
               .to[List]
               .map(_.map(ProjectId.unsafe).toSet)
           )
+
+      override def findAllLikedIds(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)] =
+        val query: ConnectionIO[(List[ProjectId], Long)] = for {
+          total <- sql"SELECT COUNT(*) FROM project_likes WHERE user_id = ${userId.value}"
+            .query[Long].unique
+          ids <- sql"""
+            SELECT project_id FROM project_likes
+            WHERE user_id = ${userId.value}
+            ORDER BY liked_at DESC
+            LIMIT $limit OFFSET $offset
+          """.query[String].to[List].map(_.map(ProjectId.unsafe))
+        } yield (ids, total)
+        runDoobie(query)
