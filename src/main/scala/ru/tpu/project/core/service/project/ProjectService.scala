@@ -217,7 +217,7 @@ object ProjectService:
         } yield
           ProjectSearchResponse(
             hits = projects.map(p =>
-              ProjectResponse.fromProject(p, callerId.map(_=>likedIds.contains(p.id)))
+              ProjectResponse.fromProject(p, callerId.map(_ => likedIds.contains(p.id)))
             ),
             total = result.total,
             offset = query.offset,
@@ -286,23 +286,25 @@ object ProjectService:
         for {
           projects <- projectRepo.findMany(ids).leftWiden[AppError]
           likedIds <- likeRepo.likedProjectIds(userId, projects.map(_.id)).leftWiden[AppError]
-        } yield ProjectSearchResponse(
-          hits = projects.map(p => ProjectResponse.fromProject(p, Some(likedIds.contains(p.id)))),
-          total = total,
-          offset = offset,
-          limit = limit
-        )
+        } yield
+          ProjectSearchResponse(
+            hits = projects.map(p => ProjectResponse.fromProject(p, Some(likedIds.contains(p.id)))),
+            total = total,
+            offset = offset,
+            limit = limit
+          )
 
       override def getMyLikedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse] =
         for {
           (ids, total) <- likeRepo.findAllLikedIds(userId, offset, limit).leftWiden[AppError]
           projects <- projectRepo.findMany(ids).leftWiden[AppError]
-        } yield ProjectSearchResponse(
-          hits = projects.map(p => ProjectResponse.fromProject(p, Some(true))),
-          total = total,
-          offset = offset,
-          limit = limit
-        )
+        } yield
+          ProjectSearchResponse(
+            hits = projects.map(p => ProjectResponse.fromProject(p, Some(true))),
+            total = total,
+            offset = offset,
+            limit = limit
+          )
 
       override def getMyManagedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse] =
         for {
