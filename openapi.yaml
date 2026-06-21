@@ -2748,12 +2748,6 @@ paths:
         required: false
         schema:
           type: string
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ImageUploadForm'
-        required: true
       responses:
         '200':
           description: URL загруженного изображения
@@ -2761,12 +2755,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UploadResponse'
-        '400':
-          description: 'Invalid value for: body'
-          content:
-            text/plain:
-              schema:
-                type: string
         default:
           description: ''
           content:
@@ -3228,15 +3216,6 @@ components:
         limit:
           type: integer
           format: int32
-    ImageUploadForm:
-      title: ImageUploadForm
-      type: object
-      required:
-      - image
-      properties:
-        image:
-          type: string
-          format: binary
     ListApplicationsResponse:
       title: ListApplicationsResponse
       type: object
