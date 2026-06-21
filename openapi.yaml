@@ -1944,6 +1944,91 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/likes:
+    post:
+      tags:
+      - project
+      operationId: postProjectsProjectidLikes
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Лайк поставлен
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - project
+      operationId: deleteProjectsProjectidLikes
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Лайк убран
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /role-types/{roleTypeId}:
     put:
       tags:
@@ -2543,6 +2628,8 @@ components:
         prdMeta:
           $ref: '#/components/schemas/CasePrdMeta'
         isPromoted:
+          type: boolean
+        isLikedByMe:
           type: boolean
     CheckpointListResponse:
       title: CheckpointListResponse
@@ -3211,6 +3298,8 @@ components:
           $ref: '#/components/schemas/RealPrdMeta'
         isPromoted:
           type: boolean
+        isLikedByMe:
+          type: boolean
     RoleResponseUpdate:
       title: RoleResponseUpdate
       oneOf:
@@ -3415,6 +3504,8 @@ components:
         prdMeta:
           $ref: '#/components/schemas/StudyPrdMeta'
         isPromoted:
+          type: boolean
+        isLikedByMe:
           type: boolean
     TagGroup:
       title: TagGroup
