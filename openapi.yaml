@@ -2737,6 +2737,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /files/upload:
+    post:
+      tags:
+      - files
+      operationId: postFilesUpload
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: URL загруженного изображения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadResponse'
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
 components:
   schemas:
     AdminUseCase:
@@ -4005,6 +4029,14 @@ components:
         tagName:
           type: string
         groupId:
+          type: string
+    UploadResponse:
+      title: UploadResponse
+      type: object
+      required:
+      - url
+      properties:
+        url:
           type: string
     UserCard:
       title: UserCard

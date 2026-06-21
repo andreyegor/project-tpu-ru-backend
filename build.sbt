@@ -93,5 +93,7 @@ Compile / run / envVars := Map(
   "TPU_OAUTH_CLIENT_SECRET" -> sys.env.getOrElse("TPU_OAUTH_CLIENT_SECRET", ""),
   "TPU_API_DOMAIN" -> sys.env.getOrElse("TPU_API_DOMAIN", ""),
   "TPU_OAUTH_DOMAIN" -> sys.env.getOrElse("TPU_OAUTH_DOMAIN", ""),
-  "TPU_OAUTH_REDIRECT_URI" -> sys.env.getOrElse("TPU_OAUTH_REDIRECT_URI", "")
+  "TPU_OAUTH_REDIRECT_URI" -> sys.env.getOrElse("TPU_OAUTH_REDIRECT_URI", ""),
+  "UPLOAD_DIR" -> sys.env.getOrElse("UPLOAD_DIR", ""),
+  "PUBLIC_BASE_URL" -> sys.env.getOrElse("PUBLIC_BASE_URL", "")
 )

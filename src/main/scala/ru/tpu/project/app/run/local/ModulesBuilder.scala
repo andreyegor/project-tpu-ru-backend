@@ -78,6 +78,8 @@ object ModulesBuilder:
       checkpointServiceAlg = service.checkpoint.CheckpointService.impl(checkpointRepo, checkCapabilities)
       projectRoleTypeServiceAlg = service.projectRoleType.ProjectRoleTypeService.impl(roleTypeRepo, checkCapabilities)
 
+      fileStorage = infra.storage.LocalFileStorage.impl[F](secrets.uploadDir)
+
       modules = Modules[F](
         tokensBuilder,
         authServiseAlg,
@@ -97,7 +99,9 @@ object ModulesBuilder:
         uniApiClient,
         tokenEncryptor,
         searchClient,
-        projectRepo
+        projectRepo,
+        fileStorage,
+        secrets.publicBaseUrl
       )
     } yield modules
 
@@ -105,5 +109,7 @@ object ModulesBuilder:
     tokensBuilderKey: String,
     tokensEncryptionKey: String,
     apiConfig: TPUAPIConfig,
-    meilisearchConfig: MeilisearchConfig
+    meilisearchConfig: MeilisearchConfig,
+    uploadDir: String,
+    publicBaseUrl: String
   )

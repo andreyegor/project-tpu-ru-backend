@@ -126,8 +126,10 @@ object ShowcasebackendServer:
       meiliHost <- envOrFail("MEILISEARCH_HOST").map(Uri.unsafeFromString(_))
       meiliKey <- envOrFail("MEILISEARCH_API_KEY")
       meiliConfig = MeilisearchConfig(meiliHost, meiliKey)
+      uploadDir <- envOrFail("UPLOAD_DIR")
+      publicBaseUrl <- envOrFail("PUBLIC_BASE_URL")
     } yield
       (
         Repository.Secrets(jdbc),
-        ModulesBuilder.Secrets(tokensKey, tokensEncryptionKey, apiConfig, meiliConfig)
+        ModulesBuilder.Secrets(tokensKey, tokensEncryptionKey, apiConfig, meiliConfig, uploadDir, publicBaseUrl)
       )
