@@ -51,15 +51,15 @@ object ProjectRoutes:
     .out(jsonBody[ProjectResponse])
     .errorOut(getProjectErrorOutput)
 
-  // POST /api/projects/{projectId}/likes
+  // POST /api/projects/{projectId}/like
   private val likeProjectEndpoint = endpoint.post
-    .in("projects" / path[ProjectId]("projectId") / "likes")
+    .in("projects" / path[ProjectId]("projectId") / "like")
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Лайк поставлен"))
     .errorOut(createProjectErrorOutput)
 
-  // DELETE /api/projects/{projectId}/likes
+  // DELETE /api/projects/{projectId}/like
   private val unlikeProjectEndpoint = endpoint.delete
-    .in("projects" / path[ProjectId]("projectId") / "likes")
+    .in("projects" / path[ProjectId]("projectId") / "like")
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Лайк убран"))
     .errorOut(createProjectErrorOutput)
 
