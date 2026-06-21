@@ -24,5 +24,7 @@ final case class Modules[F[_]](
   uniApiClient: algebra.client.university.UniversityApi[F],
   tokenEncryptor: algebra.crypto.TokenEncryptor,
   projectSearchClient: algebra.client.search.ProjectSearchClient[F],
-  projectRepo: algebra.repository.project.ProjectRepository[F]
+  projectRepo: algebra.repository.project.ProjectRepository[F],
+  fileStorage: algebra.storage.FileStorage[F],
+  publicBaseUrl: String
 )
