@@ -15,6 +15,7 @@ import ru.tpu.project.core.algebra.client.search.IndexStats
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
+import ru.tpu.project.core.algebra.repository.like.LikeRepository
 import ru.tpu.project.core.algebra.repository.project.CreateProjectPayload
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.lists.LimitedList
@@ -54,6 +55,11 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def search(query: ProjectSearchQuery) = EitherT.pure(ProjectSearchResult(List.empty, 0))
     override def getIndexStats = EitherT.pure(IndexStats(0, None))
     override def getAllIds = EitherT.pure(List.empty)
+
+  val noopLikeRepo: LikeRepository[IO] = new LikeRepository[IO]:
+    override def like(projectId: ProjectId, userId: UserId, likedAt: java.time.Instant) = EitherT.pure(())
+    override def unlike(projectId: ProjectId, userId: UserId) = EitherT.pure(())
+    override def likedProjectIds(userId: UserId, projectIds: List[ProjectId]) = EitherT.pure(Set.empty[ProjectId])
 
   val managerId: UserId = UserId(1)
   val hackerId: UserId = UserId(2)
@@ -155,7 +161,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
-    val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities, noopSearchClient)
+    val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo)
     val result = service.createProject(managerId, createReq).value.unsafeRunSync()
 
     result match
@@ -178,8 +184,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
-    val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities, noopSearchClient)
-    val result = service.getProject(testProjectId).value.unsafeRunSync()
+    val service = ProjectService.impl[IO](mockProjectRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo)
+    val result = service.getProject(None, testProjectId).value.unsafeRunSync()
 
     assert(result.isLeft)
     result match
@@ -217,7 +223,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
-    val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities, noopSearchClient)
+    val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities, noopSearchClient, noopLikeRepo)
 
     val result = service.updateProject(managerId, testProjectId, updateReq).value.unsafeRunSync()
 
@@ -253,7 +259,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
-    val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient)
+    val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient, noopLikeRepo)
     val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Approved).value.unsafeRunSync()
 
     assert(result.isRight)
@@ -283,7 +289,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
-    val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient)
+    val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient, noopLikeRepo)
     val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Approved).value.unsafeRunSync()
 
     assert(result.isLeft)
@@ -316,7 +322,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
-    val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient)
+    val service = ProjectService.impl[IO](repoMock, mockCaps, noopSearchClient, noopLikeRepo)
     val result = service.promoteProject(adminId, testProjectId, isPromoted = true).value.unsafeRunSync()
 
     assert(result.isRight)
@@ -337,7 +343,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[IO, RepositoryError, (ownerId: UserId, status: ProjectStatus)] = ???
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[IO, RepositoryError, Boolean] = ???
 
-    val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities, noopSearchClient)
+    val service = ProjectService.impl[IO](repoMock, mockCheckCapabilities, noopSearchClient, noopLikeRepo)
     val result = service.promoteProject(hackerId, testProjectId, isPromoted = true).value.unsafeRunSync()
 
     assert(result.isLeft)

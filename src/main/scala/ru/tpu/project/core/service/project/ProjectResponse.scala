@@ -34,6 +34,7 @@ sealed trait ProjectResponse:
   def tags: Set[ProjectTag]
   def meta: ProjectMeta
   def isPromoted: Boolean
+  def isLikedByMe: Option[Boolean]
 
 object ProjectResponse:
   case class StudyProjectResponse(
@@ -47,7 +48,8 @@ object ProjectResponse:
     primaryTag: ProjectTag,
     tags: Set[ProjectTag],
     prdMeta: StudyPrdMeta,
-    isPromoted: Boolean
+    isPromoted: Boolean,
+    isLikedByMe: Option[Boolean]
   ) extends ProjectResponse
   case class CaseProjectResponse(
     id: ProjectId,
@@ -60,7 +62,8 @@ object ProjectResponse:
     primaryTag: ProjectTag,
     tags: Set[ProjectTag],
     prdMeta: CasePrdMeta,
-    isPromoted: Boolean
+    isPromoted: Boolean,
+    isLikedByMe: Option[Boolean]
   ) extends ProjectResponse
   case class RealProjectResponse(
     id: ProjectId,
@@ -73,7 +76,8 @@ object ProjectResponse:
     primaryTag: ProjectTag,
     tags: Set[ProjectTag],
     prdMeta: RealPrdMeta,
-    isPromoted: Boolean
+    isPromoted: Boolean,
+    isLikedByMe: Option[Boolean]
   ) extends ProjectResponse
   given Encoder[StudyProjectResponse] = deriveEncoder
   given Decoder[StudyProjectResponse] = deriveDecoder
@@ -95,14 +99,14 @@ object ProjectResponse:
       summon[Encoder[RealProjectResponse]].apply(r)
         .deepMerge(Json.obj("type" -> Json.fromString("Real")))
 
-  def fromProject(p: Project): ProjectResponse =
+  def fromProject(p: Project, isLikedByMe: Option[Boolean] = None): ProjectResponse =
     p match
       case s: StudyProject =>
-        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.primaryTag, s.tags, s.prdMeta, s.isPromoted)
+        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.primaryTag, s.tags, s.prdMeta, s.isPromoted, isLikedByMe)
       case c: CaseProject =>
-        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles, c.primaryTag, c.tags, c.prdMeta, c.isPromoted)
+        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles, c.primaryTag, c.tags, c.prdMeta, c.isPromoted, isLikedByMe)
       case r: RealProject =>
-        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles, r.primaryTag, r.tags, r.prdMeta, r.isPromoted)
+        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles, r.primaryTag, r.tags, r.prdMeta, r.isPromoted, isLikedByMe)
 
   given Decoder[ProjectResponse] =
     summon[Decoder[StudyProjectResponse]].map(identity[ProjectResponse])

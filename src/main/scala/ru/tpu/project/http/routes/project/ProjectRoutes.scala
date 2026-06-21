@@ -51,6 +51,18 @@ object ProjectRoutes:
     .out(jsonBody[ProjectResponse])
     .errorOut(getProjectErrorOutput)
 
+  // POST /api/projects/{projectId}/like
+  private val likeProjectEndpoint = endpoint.post
+    .in("projects" / path[ProjectId]("projectId") / "like")
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Лайк поставлен"))
+    .errorOut(createProjectErrorOutput)
+
+  // DELETE /api/projects/{projectId}/like
+  private val unlikeProjectEndpoint = endpoint.delete
+    .in("projects" / path[ProjectId]("projectId") / "like")
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Лайк убран"))
+    .errorOut(createProjectErrorOutput)
+
   // GET /api/projects?q=...&status=...&tagId=...&roleTypeId=...&userId=...&managerId=...&sort=relevance&offset=0&limit=20
   private val searchProjectsEndpoint = endpoint.get
     .in("projects")
@@ -95,18 +107,21 @@ object ProjectRoutes:
     List(getProjectEndpoint, searchProjectsEndpoint).map(_.tag("project"))
 
   def authedEndpoints: List[AnyEndpoint] =
-    List(createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint, updateProjectStatusEndpoint, promoteProjectEndpoint).map(_.tag("project"))
+    List(createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint, updateProjectStatusEndpoint, promoteProjectEndpoint, likeProjectEndpoint, unlikeProjectEndpoint).map(_.tag("project"))
 
   def routes[F[_]: Async](
     projectService: ProjectService[F],
     tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
-    val getProjectServer = getProjectEndpoint.serverLogic { projectId =>
-      projectService
-        .getProject(projectId)
-        .value
-        .map(_.leftMap(_.toTapir))
-    }
+    val getProjectServer = getProjectEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.optionalSecurityLogic(tokensBuilder))
+      .serverLogic { (callerId: Option[UserId]) => projectId =>
+        projectService
+          .getProject(callerId, projectId)
+          .value
+          .map(_.leftMap(_.toTapir))
+      }
 
     val boundedQuery = (q: ProjectSearchQuery) =>
       q.copy(offset = q.offset.max(0), limit = q.limit.min(100).max(1))
@@ -182,6 +197,26 @@ object ProjectRoutes:
           .map(_.leftMap(appErrorToTapir))
       }
 
+    val likeProjectServer = likeProjectEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => projectId =>
+        projectService
+          .likeProject(userId, projectId)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
+    val unlikeProjectServer = unlikeProjectEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => projectId =>
+        projectService
+          .unlikeProject(userId, projectId)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
     serverInterpreter[F].toRoutes(List(
       getProjectServer,
       searchProjectsServer,
@@ -189,5 +224,7 @@ object ProjectRoutes:
       updateProjectServer,
       deleteProjectServer,
       updateProjectStatusServer,
-      promoteProjectServer
+      promoteProjectServer,
+      likeProjectServer,
+      unlikeProjectServer
     ))
