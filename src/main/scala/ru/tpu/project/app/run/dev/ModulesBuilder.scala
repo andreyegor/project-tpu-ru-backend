@@ -69,7 +69,7 @@ object ModulesBuilder:
 
       userServiceAlg = service.user.UserService.impl(userRepo, checkCapabilities)
 
-      projectServiceAlg = service.project.ProjectService.impl(projectRepo, checkCapabilities, searchClient, likeRepo)
+      projectServiceAlg = service.project.ProjectService.impl(projectRepo, checkCapabilities, searchClient, likeRepo, applicationRepo)
       applicationServiceAlg = service.application.ApplicationService.impl(applicationRepo, projectRepo, checkCapabilities)
       partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, checkCapabilities)
       skillsServiceAlg = service.skill.SkillsService.impl(skillsRepo, checkCapabilities)
