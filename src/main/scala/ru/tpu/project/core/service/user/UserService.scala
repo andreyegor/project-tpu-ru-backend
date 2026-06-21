@@ -70,7 +70,7 @@ object UserService:
             email = None,
             meta = Some(DtoUserUpdateMeta(
               bio = updateReq.bio,
-              skillIds = updateReq.skillIds
+              skillIds = updateReq.skills
             ))
           )
 

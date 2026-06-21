@@ -66,12 +66,6 @@ VALUES
     ('Rejected');
 
 CREATE TABLE
-    project_role_types_catalog (
-        role_type_id VARCHAR(16) PRIMARY KEY,
-        name VARCHAR(64) UNIQUE NOT NULL
-    );
-
-CREATE TABLE
     projects (
         project_id VARCHAR(8) PRIMARY KEY,
         title VARCHAR(100) NOT NULL,

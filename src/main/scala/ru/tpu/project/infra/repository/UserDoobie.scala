@@ -13,8 +13,9 @@ import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.skill.Skill
-import ru.tpu.project.core.domain.skill.SkillId
+import ru.tpu.project.core.domain.user.UserRoleTypeSkills
 import ru.tpu.project.core.domain.user.*
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
@@ -94,13 +95,14 @@ object UserDoobie:
               .map(_.toMap)
 
             skillsByUser <- (fr"""
-              SELECT us.user_id, s.skill_id, s.skill_name
+              SELECT us.user_id, prt.role_type_id, prt.name, s.skill_id, s.skill_name
               FROM user_skills us
               JOIN skills s ON us.skill_id = s.skill_id
+              JOIN project_role_types_catalog prt ON us.role_type_id = prt.role_type_id
               WHERE """ ++ Fragments.in(fr"us.user_id", nel))
-              .query[(Int, Skill)]
+              .query[(Int, String, String, Skill)]
               .to[List]
-              .map(_.groupMap(_._1)(_._2))
+              .map(_.groupMap(_._1)(r => (r._2, r._3, r._4)))
 
           } yield
             rows.map { row =>
@@ -135,6 +137,18 @@ object UserDoobie:
                 case _ => None
               }.toSet
 
+              val skills: List[UserRoleTypeSkills] = skillsByUser
+                .getOrElse(userId, List.empty)
+                .groupBy(r => (r._1, r._2))
+                .map { case ((roleTypeId, roleTypeName), entries) =>
+                  UserRoleTypeSkills(
+                    roleTypeId = ProjectRoleTypeId.unsafe(roleTypeId),
+                    roleTypeName = SafeString.from[2, 64](roleTypeName).fold(_ => SafeString.trust[2, 64]("xx"), identity),
+                    skills = entries.map(_._3)
+                  )
+                }
+                .toList
+
               User(
                 userId = UserId(userId),
                 email = Email.from(email).fold(_ => Email.from("corrupted@b.c").toOption.get, identity),
@@ -145,7 +159,7 @@ object UserDoobie:
                   firstName = LimitedString.from[1, 255](firstName).fold(_ => LimitedString.trust[1, 255]("Corrupted"), identity),
                   lastName = LimitedString.from[1, 255](lastName).fold(_ => LimitedString.trust[1, 255]("Corrupted"), identity),
                   bio = SafeString.from[0, 511](bio).fold(_ => SafeString.trust[0, 511](""), identity),
-                  skills = skillsByUser.getOrElse(userId, List.empty)
+                  skills = skills
                 )
               )
             }
@@ -190,16 +204,18 @@ object UserDoobie:
               bio = CASE WHEN $bio IS NOT NULL THEN $bio ELSE users.bio END
           """.update.run
 
-        val updateSkills: Option[ConnectionIO[Unit]] = skillIds.map { ids =>
+        val updateSkills: Option[ConnectionIO[Unit]] = skillIds.map { roleTypeSkillIdsList =>
           for {
             _ <- sql"DELETE FROM user_skills WHERE user_id = ${u.userID.value}".update.run
-            _ <- ids.traverse_(id =>
-              sql"""
-                INSERT INTO user_skills (user_id, skill_id)
-                VALUES (${u.userID.value}, ${id.value})
-                ON CONFLICT DO NOTHING
-              """.update.run
-            )
+            _ <- roleTypeSkillIdsList.traverse_ { rts =>
+              rts.skillIds.traverse_(skillId =>
+                sql"""
+                  INSERT INTO user_skills (user_id, role_type_id, skill_id)
+                  VALUES (${u.userID.value}, ${rts.roleTypeId.value}, ${skillId.value})
+                  ON CONFLICT DO NOTHING
+                """.update.run
+              )
+            }
           } yield ()
         }
 

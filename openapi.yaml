@@ -3912,13 +3912,10 @@ components:
       properties:
         bio:
           type: string
-        skillIds:
+        skills:
           type: array
           items:
-            description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
-              "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
-            type: string
-            format: nanoid
+            $ref: '#/components/schemas/UserRoleTypeSkillIds'
     UpdateProjectRequest:
       title: UpdateProjectRequest
       oneOf:
@@ -4097,7 +4094,7 @@ components:
         skills:
           type: array
           items:
-            $ref: '#/components/schemas/Skill'
+            $ref: '#/components/schemas/UserRoleTypeSkills'
     UserResponse:
       title: UserResponse
       type: object
@@ -4123,3 +4120,33 @@ components:
           $ref: '#/components/schemas/Map_RoleResponseUpdate'
         meta:
           $ref: '#/components/schemas/UserMeta'
+    UserRoleTypeSkillIds:
+      title: UserRoleTypeSkillIds
+      type: object
+      required:
+      - roleTypeId
+      properties:
+        roleTypeId:
+          type: string
+        skillIds:
+          type: array
+          items:
+            description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
+              "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+            type: string
+            format: nanoid
+    UserRoleTypeSkills:
+      title: UserRoleTypeSkills
+      type: object
+      required:
+      - roleTypeId
+      - roleTypeName
+      properties:
+        roleTypeId:
+          type: string
+        roleTypeName:
+          type: string
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'

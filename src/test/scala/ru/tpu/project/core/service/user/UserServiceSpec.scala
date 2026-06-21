@@ -11,7 +11,9 @@ import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.skill.SkillId
+import ru.tpu.project.core.domain.user.usecase.dto.UserRoleTypeSkillIds
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
@@ -163,7 +165,7 @@ class UserServiceSpec extends CatsEffectSuite:
   test("updateProfileMeta should update ONLY provided fields and keep old ones (PATCH semantics)"):
     val env = new Env
     val newBio = SafeString.unsafe[0, 512]("Новая биография тестового пользователя! 12345")
-    val updateReq = UpdateProfileMetaRequest(bio = Some(newBio), skillIds = None)
+    val updateReq = UpdateProfileMetaRequest(bio = Some(newBio), skills = None)
 
     env.userRepo.findByIdResult = _ => repoOk(Some(mockUser))
 
@@ -181,11 +183,16 @@ class UserServiceSpec extends CatsEffectSuite:
   test("updateProfileMeta should update ALL fields if provided"):
     val env = new Env
     val newBio = SafeString.unsafe[0, 512]("Новое био")
-    val newSkillIds = List(SkillId.unsafe("abc123def456789a"), SkillId.unsafe("xyz098zyx654321b"))
+    val newSkillIds = List(
+      UserRoleTypeSkillIds(
+        roleTypeId = ProjectRoleTypeId.unsafe("abc123def456789a"),
+        skillIds = List(SkillId.unsafe("abc123def456789a"), SkillId.unsafe("xyz098zyx654321b"))
+      )
+    )
 
     val updateReq = UpdateProfileMetaRequest(
       bio = Some(newBio),
-      skillIds = Some(newSkillIds)
+      skills = Some(newSkillIds)
     )
 
     env.userRepo.findByIdResult = _ => repoOk(Some(mockUser))

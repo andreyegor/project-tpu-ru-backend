@@ -67,12 +67,18 @@ CREATE TABLE
     );
 
 CREATE TABLE
-    user_skills (
-        user_id INT NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
-        skill_id VARCHAR(16) NOT NULL REFERENCES skills (skill_id) ON DELETE CASCADE,
-        PRIMARY KEY (user_id, skill_id)
+    project_role_types_catalog (
+        role_type_id VARCHAR(16) PRIMARY KEY,
+        name VARCHAR(64) UNIQUE NOT NULL
     );
 
+CREATE TABLE
+    user_skills (
+        user_id INT NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+        role_type_id VARCHAR(16) NOT NULL REFERENCES project_role_types_catalog (role_type_id) ON DELETE CASCADE,
+        skill_id VARCHAR(16) NOT NULL REFERENCES skills (skill_id) ON DELETE CASCADE,
+        PRIMARY KEY (user_id, role_type_id, skill_id)
+    );
 CREATE INDEX IF NOT EXISTS users_search_trgm_idx ON users USING GIN (
     lower(email || ' ' || first_name || ' ' || last_name) gin_trgm_ops
 );
