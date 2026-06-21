@@ -6,11 +6,11 @@ import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 
 import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.skill.SkillId
 
 case class UpdateProfileMetaRequest(
   bio: Option[SafeString[0, 512]] = None,
-  skills: Option[SafeString[0, 256]] = None,
-  experience: Option[SafeString[0, 256]] = None
+  skillIds: Option[List[SkillId]] = None
 )
 object UpdateProfileMetaRequest:
   given Encoder[UpdateProfileMetaRequest] = deriveEncoder

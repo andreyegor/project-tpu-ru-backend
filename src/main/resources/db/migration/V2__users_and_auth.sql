@@ -63,9 +63,14 @@ CREATE TABLE
         first_name VARCHAR(255) NOT NULL,
         last_name VARCHAR(255) NOT NULL,
         bio VARCHAR(511) NOT NULL,
-        skills VARCHAR(255) NOT NULL,
-        experience VARCHAR(255) NOT NULL,
         excluded_capabilities TEXT[] NOT NULL DEFAULT '{}'::text[]
+    );
+
+CREATE TABLE
+    user_skills (
+        user_id INT NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+        skill_id VARCHAR(16) NOT NULL REFERENCES skills (skill_id) ON DELETE CASCADE,
+        PRIMARY KEY (user_id, skill_id)
     );
 
 CREATE INDEX IF NOT EXISTS users_search_trgm_idx ON users USING GIN (
