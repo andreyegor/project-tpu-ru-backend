@@ -22,6 +22,7 @@ import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
+import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.user.UserId
 
 import CreateProjectRequest.given_Configuration
@@ -42,7 +43,7 @@ sealed trait CreateProjectRequest:
         placesCount = payload.placesCount,
         minPlacesCount = payload.minPlacesCount,
         places = Set.empty,
-        skills = payload.skills,
+        skills = payload.skillIds.map(id => Skill(id, SafeString.trust(""))),
         meta = payload.meta
       )
     }.map(_.toSet)

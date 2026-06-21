@@ -3,6 +3,7 @@ package ru.tpu.project.core.algebra.repository.application
 import cats.data.EitherT
 
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
@@ -42,3 +43,5 @@ trait ApplicationRepository[F[_]]:
   def closePendingForRole(
     roleId: ProjectRoleId
   ): EitherT[F, RepositoryError, Unit]
+
+  def findProjectIdsByApplicant(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)]

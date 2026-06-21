@@ -523,3 +523,37 @@ object ProjectDoobie:
         runDoobie(query).subflatMap(
           _.toRight(RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found"))
         )
+
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)] =
+        val query: ConnectionIO[(List[ProjectId], Long)] = for {
+          total <- sql"SELECT COUNT(*) FROM projects WHERE owner_id = ${userId.value}"
+            .query[Long].unique
+          ids <- sql"""
+            SELECT project_id FROM projects
+            WHERE owner_id = ${userId.value}
+            ORDER BY created_at DESC
+            LIMIT $limit OFFSET $offset
+          """.query[String].to[List].map(_.map(ProjectId.unsafe))
+        } yield (ids, total)
+        runDoobie(query)
+
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)] =
+        val query: ConnectionIO[(List[ProjectId], Long)] = for {
+          total <- sql"""
+            SELECT COUNT(DISTINCT pr.project_id)
+            FROM project_role_places p
+            JOIN project_roles pr ON p.role_id = pr.role_id
+            WHERE p.user_id = ${userId.value}
+          """.query[Long].unique
+          ids <- sql"""
+            SELECT pr.project_id
+            FROM project_role_places p
+            JOIN project_roles pr ON p.role_id = pr.role_id
+            JOIN projects proj ON pr.project_id = proj.project_id
+            WHERE p.user_id = ${userId.value}
+            GROUP BY pr.project_id, proj.created_at
+            ORDER BY proj.created_at DESC
+            LIMIT $limit OFFSET $offset
+          """.query[String].to[List].map(_.map(ProjectId.unsafe))
+        } yield (ids, total)
+        runDoobie(query)

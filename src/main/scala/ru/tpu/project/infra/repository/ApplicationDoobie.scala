@@ -14,6 +14,7 @@ import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.application.FindUserApplicationsResult
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
@@ -196,6 +197,26 @@ object ApplicationDoobie:
             .to[List]
         } yield FindUserApplicationsResult(applications, total, offset, limit)
 
+        runDoobie(query)
+
+      override def findProjectIdsByApplicant(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)] =
+        val query: ConnectionIO[(List[ProjectId], Long)] = for {
+          total <- sql"""
+            SELECT COUNT(DISTINCT pr.project_id)
+            FROM project_role_applications a
+            JOIN project_roles pr ON a.role_id = pr.role_id
+            WHERE a.user_id = ${userId.value}
+          """.query[Long].unique
+          ids <- sql"""
+            SELECT pr.project_id
+            FROM project_role_applications a
+            JOIN project_roles pr ON a.role_id = pr.role_id
+            WHERE a.user_id = ${userId.value}
+            GROUP BY pr.project_id
+            ORDER BY MAX(a.created_at) DESC
+            LIMIT $limit OFFSET $offset
+          """.query[String].to[List].map(_.map(ProjectId.unsafe))
+        } yield (ids, total)
         runDoobie(query)
 
       override def findAsOwner(

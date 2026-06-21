@@ -40,3 +40,7 @@ trait ProjectRepository[F[_]]:
   def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[F, RepositoryError, (ownerId: UserId, status: ProjectStatus)]
 
   def hasFreeSpots(roleId: ProjectRoleId): EitherT[F, RepositoryError, Boolean]
+
+  def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)]
+
+  def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)]
