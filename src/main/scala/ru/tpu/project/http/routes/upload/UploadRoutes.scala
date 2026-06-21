@@ -27,7 +27,7 @@ case class UploadResponse(url: String)
 object UploadResponse:
   given Encoder[UploadResponse] = deriveEncoder
   given Decoder[UploadResponse] = deriveDecoder
-  given Schema[UploadResponse]  = Schema.derived
+  given Schema[UploadResponse] = Schema.derived
 
 object UploadRoutes:
   val uploadEndpoint: AnyEndpoint = endpoint.post

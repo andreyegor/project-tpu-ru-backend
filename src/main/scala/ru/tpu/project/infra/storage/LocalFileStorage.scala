@@ -1,7 +1,10 @@
 package ru.tpu.project.infra.storage
 
 import cats.effect.Async
-import java.nio.file.{Files => JFiles, Paths, StandardOpenOption}
+
+import java.nio.file.Files as JFiles
+import java.nio.file.Paths
+import java.nio.file.StandardOpenOption
 
 import ru.tpu.project.core.algebra.storage.FileStorage
 import ru.tpu.project.core.domain.common.id.NanoId
@@ -24,10 +27,10 @@ private class LocalFileStorage[F[_]: Async](uploadDir: String) extends FileStora
 
   private def contentTypeToExt(ct: String): String = ct match
     case "image/jpeg" => "jpg"
-    case "image/png"  => "png"
-    case "image/gif"  => "gif"
+    case "image/png" => "png"
+    case "image/gif" => "gif"
     case "image/webp" => "webp"
-    case _            => "bin"
+    case _ => "bin"
 
 object LocalFileStorage:
   def impl[F[_]: Async](uploadDir: String): FileStorage[F] =

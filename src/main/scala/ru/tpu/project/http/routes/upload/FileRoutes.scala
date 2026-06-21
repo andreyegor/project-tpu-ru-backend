@@ -28,8 +28,8 @@ object FileRoutes:
 
   private def detectMediaType(filename: String): MediaType =
     filename.split("\\.").lastOption match
-      case Some("jpg")  => MediaType.image.jpeg
-      case Some("png")  => MediaType.image.png
-      case Some("gif")  => MediaType.image.gif
+      case Some("jpg") => MediaType.image.jpeg
+      case Some("png") => MediaType.image.png
+      case Some("gif") => MediaType.image.gif
       case Some("webp") => new MediaType("image", "webp")
-      case _            => MediaType.application.`octet-stream`
+      case _ => MediaType.application.`octet-stream`
