@@ -33,8 +33,8 @@ CREATE TABLE
 CREATE TABLE
     tags (
         tag_id VARCHAR(16) PRIMARY KEY,
-        tag_name VARCHAR(64) UNIQUE NOT NULL
-        group_id VARCHAR(16) NOT NULL REFERENCES tag_groups (group_id) ON DELETE RESTRICT;
+        tag_name VARCHAR(64) UNIQUE NOT NULL,
+        group_id VARCHAR(16) NOT NULL REFERENCES tag_groups (group_id) ON DELETE RESTRICT
     );
 
 CREATE TABLE

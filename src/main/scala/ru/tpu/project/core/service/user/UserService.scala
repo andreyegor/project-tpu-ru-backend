@@ -5,7 +5,6 @@ import cats.effect.Sync
 import cats.implicits.toBifunctorOps
 
 import ru.tpu.project.core.algebra.repository.user.UserRepository
-import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
@@ -63,19 +62,15 @@ object UserService:
 
       override def updateProfileMeta(userId: UserId, updateReq: UpdateProfileMetaRequest): EitherT[F, AppError, Unit] =
         for {
-          user <- ensureUserExists(userId)
+          _ <- ensureUserExists(userId)
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanUpdateProfileDescription))
 
           updateDto = DtoUserUpdate(
             userID = userId,
             email = None,
             meta = Some(DtoUserUpdateMeta(
-              firstName = None,
-              lastName = None,
-
-              bio = updateReq.bio.orElse(Option(SafeString.trust[0, 512](user.meta.bio.value))),
-              skills = updateReq.skills.orElse(Option(SafeString.trust[0, 256](user.meta.skills.value))),
-              experience = updateReq.experience.orElse(Option(SafeString.trust[0, 256](user.meta.experience.value)))
+              bio = updateReq.bio,
+              skillIds = updateReq.skillIds
             ))
           )
 

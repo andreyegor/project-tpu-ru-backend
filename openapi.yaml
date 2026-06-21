@@ -2008,11 +2008,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
-  /projects/{projectId}/likes:
+  /projects/{projectId}/like:
     post:
       tags:
       - project
-      operationId: postProjectsProjectidLikes
+      operationId: postProjectsProjectidLike
       parameters:
       - name: projectId
         in: path
@@ -2054,7 +2054,7 @@ paths:
     delete:
       tags:
       - project
-      operationId: deleteProjectsProjectidLikes
+      operationId: deleteProjectsProjectidLike
       parameters:
       - name: projectId
         in: path
@@ -3661,10 +3661,13 @@ components:
       properties:
         bio:
           type: string
-        skills:
-          type: string
-        experience:
-          type: string
+        skillIds:
+          type: array
+          items:
+            description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
+              "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+            type: string
+            format: nanoid
     UpdateProjectRequest:
       title: UpdateProjectRequest
       oneOf:
@@ -3825,8 +3828,6 @@ components:
       - firstName
       - lastName
       - bio
-      - skills
-      - experience
       properties:
         firstName:
           type: string
@@ -3835,9 +3836,9 @@ components:
         bio:
           type: string
         skills:
-          type: string
-        experience:
-          type: string
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
     UserResponse:
       title: UserResponse
       type: object
