@@ -6,10 +6,10 @@ import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.project.tag.TagGroupId
-import ru.tpu.project.core.domain.common.strings.SafeString
 
 case class UpdateTagRequest(
   tagId: ProjectTagId,

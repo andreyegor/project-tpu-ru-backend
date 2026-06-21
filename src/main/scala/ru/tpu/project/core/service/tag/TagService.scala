@@ -42,13 +42,14 @@ object TagService:
         groups <- tagGroupRepo.findAll.leftWiden[AppError]
         tags <- tagRepo.findAll.leftWiden[AppError]
         tagsByGroup = tags.groupBy(_.groupId)
-      } yield groups.map { group =>
-        TagGroupWithTagsResponse(
-          groupId = group.groupId,
-          groupName = group.groupName.value,
-          tags = tagsByGroup.getOrElse(group.groupId, Nil)
-        )
-      }
+      } yield
+        groups.map { group =>
+          TagGroupWithTagsResponse(
+            groupId = group.groupId,
+            groupName = group.groupName.value,
+            tags = tagsByGroup.getOrElse(group.groupId, Nil)
+          )
+        }
 
     override def findTag(id: ProjectTagId): EitherT[F, AppError, ProjectTag] =
       for {
