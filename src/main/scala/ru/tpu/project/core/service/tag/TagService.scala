@@ -4,6 +4,7 @@ import cats.data.EitherT
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
 
+import ru.tpu.project.core.algebra.repository.tag.TagGroupRepository
 import ru.tpu.project.core.algebra.repository.tag.TagRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
@@ -15,7 +16,7 @@ import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 trait TagService[F[_]]:
-  def findTags(query: String, offset: Int, limit: Int): EitherT[F, AppError, TagListResponse]
+  def findTags: EitherT[F, AppError, List[TagGroupWithTagsResponse]]
   def findTag(id: ProjectTagId): EitherT[F, AppError, ProjectTag]
   def createTag(adminId: UserId, payload: CreateTagRequest): EitherT[F, AppError, CreateTagResponse]
   def updateTag(adminId: UserId, payload: UpdateTagRequest): EitherT[F, AppError, Unit]
@@ -24,29 +25,31 @@ trait TagService[F[_]]:
 object TagService:
   def impl[F[_]: Sync](
     tagRepo: TagRepository[F],
+    tagGroupRepo: TagGroupRepository[F],
     checkCapabilities: CheckCapabilities[F]
   ): TagService[F] = new TagService[F]:
 
     override def createTag(adminId: UserId, payload: CreateTagRequest): EitherT[F, AppError, CreateTagResponse] =
       for {
         _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanEditTags))
-
         newId = ProjectTagId.random
-        newTag = ProjectTag(newId, SafeString.trust(payload.tagName))
-
+        newTag = ProjectTag(newId, SafeString.trust(payload.tagName), payload.groupId)
         _ <- tagRepo.create(newTag).leftWiden[AppError]
       } yield CreateTagResponse.fromTag(newTag)
 
-    override def findTags(query: String, offset: Int, limit: Int): EitherT[F, AppError, TagListResponse] =
+    override def findTags: EitherT[F, AppError, List[TagGroupWithTagsResponse]] =
       for {
-        result <- tagRepo.findAll(query, offset, limit).leftWiden[AppError]
+        groups <- tagGroupRepo.findAll.leftWiden[AppError]
+        tags <- tagRepo.findAll.leftWiden[AppError]
+        tagsByGroup = tags.groupBy(_.groupId)
       } yield
-        TagListResponse(
-          tags = result.tags,
-          total = result.total,
-          offset = result.offset,
-          limit = result.limit
-        )
+        groups.map { group =>
+          TagGroupWithTagsResponse(
+            groupId = group.groupId,
+            groupName = group.groupName.value,
+            tags = tagsByGroup.getOrElse(group.groupId, Nil)
+          )
+        }
 
     override def findTag(id: ProjectTagId): EitherT[F, AppError, ProjectTag] =
       for {

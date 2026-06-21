@@ -6,8 +6,11 @@ import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
+import ru.tpu.project.core.domain.project.tag.TagGroupId
+
 case class CreateTagRequest(
-  tagName: String
+  tagName: String,
+  groupId: TagGroupId
 )
 
 object CreateTagRequest:

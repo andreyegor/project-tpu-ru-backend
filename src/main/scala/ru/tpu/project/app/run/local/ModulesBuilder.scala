@@ -50,6 +50,7 @@ object ModulesBuilder:
       partnerRepo = infra.repository.PartnerDoobie.impl(xa)
       skillsRepo = infra.repository.SkillsDoobie.impl(xa)
       tagRepo = infra.repository.TagDoobie.impl(xa)
+      tagGroupRepo = infra.repository.TagGroupDoobie.impl(xa)
       checkpointRepo = infra.repository.CheckpointDoobie.impl(xa)
       roleTypeRepo = infra.repository.RoleTypeDoobie.impl(xa)
       applicationRepo = infra.repository.ApplicationDoobie.impl(xa)
@@ -71,7 +72,8 @@ object ModulesBuilder:
       applicationServiceAlg = service.application.ApplicationService.impl(applicationRepo, projectRepo, checkCapabilities)
       partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, checkCapabilities)
       skillsServiceAlg = service.skill.SkillsService.impl(skillsRepo, checkCapabilities)
-      tagServiceAlg = service.tag.TagService.impl(tagRepo, checkCapabilities)
+      tagGroupServiceAlg = service.tag.TagGroupService.impl(tagGroupRepo, checkCapabilities)
+      tagServiceAlg = service.tag.TagService.impl(tagRepo, tagGroupRepo, checkCapabilities)
       checkpointServiceAlg = service.checkpoint.CheckpointService.impl(checkpointRepo, checkCapabilities)
       projectRoleTypeServiceAlg = service.projectRoleType.ProjectRoleTypeService.impl(roleTypeRepo, checkCapabilities)
 
@@ -85,6 +87,7 @@ object ModulesBuilder:
         skillsServiceAlg,
         checkpointServiceAlg,
         tagServiceAlg,
+        tagGroupServiceAlg,
         projectRoleTypeServiceAlg,
         securityCookiesProvider,
         oauthSessionRepo,

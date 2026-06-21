@@ -15,6 +15,7 @@ trait Project:
   def status: ProjectStatus
   def checkpoints: ProjectCheckpoints
   def roles: Set[ProjectRole]
+  def primaryTag: ProjectTag
   def tags: Set[ProjectTag]
   def meta: ProjectMeta
   def prdMeta: ProjectPrdMeta
@@ -30,6 +31,7 @@ case class StudyProject(
   status: ProjectStatus,
   checkpoints: ProjectCheckpoints,
   roles: Set[ProjectRole],
+  primaryTag: ProjectTag,
   tags: Set[ProjectTag],
   meta: ProjectMeta,
   prdMeta: StudyPrdMeta,
@@ -46,6 +48,7 @@ case class CaseProject(
   status: ProjectStatus,
   checkpoints: ProjectCheckpoints,
   roles: Set[ProjectRole],
+  primaryTag: ProjectTag,
   tags: Set[ProjectTag],
   meta: ProjectMeta,
   prdMeta: CasePrdMeta,
@@ -62,6 +65,7 @@ case class RealProject(
   status: ProjectStatus,
   checkpoints: ProjectCheckpoints,
   roles: Set[ProjectRole],
+  primaryTag: ProjectTag,
   tags: Set[ProjectTag],
   meta: ProjectMeta,
   prdMeta: RealPrdMeta,

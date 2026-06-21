@@ -4,19 +4,20 @@ import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
-import io.scalaland.chimney.dsl.into
 import sttp.tapir.Schema
 
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
+import ru.tpu.project.core.domain.project.tag.TagGroupId
 
-// Для PUT /api/tags/{tagId}
 case class UpdateTagRequest(
   tagId: ProjectTagId,
-  tagName: String
+  tagName: String,
+  groupId: TagGroupId
 ):
   def toTag: ProjectTag =
-    this.into[ProjectTag].transform
+    ProjectTag(tagId, SafeString.trust(tagName), groupId)
 
 object UpdateTagRequest:
   given Encoder[UpdateTagRequest] = deriveEncoder

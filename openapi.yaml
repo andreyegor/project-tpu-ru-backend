@@ -935,44 +935,15 @@ paths:
       tags:
       - tags
       operationId: getTags
-      parameters:
-      - name: query
-        in: query
-        description: Поисковый запрос
-        required: false
-        schema:
-          default: ''
-          type: string
-      - name: offset
-        in: query
-        description: Смещение
-        required: false
-        schema:
-          default: 0
-          type: integer
-          format: int32
-      - name: limit
-        in: query
-        description: Лимит результатов
-        required: false
-        schema:
-          default: 10
-          type: integer
-          format: int32
       responses:
         '200':
           description: ''
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TagListResponse'
-        '400':
-          description: 'Invalid value for: query parameter offset, Invalid value for:
-            query parameter limit'
-          content:
-            text/plain:
-              schema:
-                type: string
+                type: array
+                items:
+                  $ref: '#/components/schemas/TagGroupWithTagsResponse'
         '422':
           description: Тег не найден.
           content:
@@ -1142,6 +1113,234 @@ paths:
       operationId: deleteTagsTagid
       parameters:
       - name: tagId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление тегами. Нужна роль с CanEditTags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit tags
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /tag-groups:
+    get:
+      tags:
+      - tag-groups
+      operationId: getTag-groups
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TagGroup'
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - tag-groups
+      operationId: postTag-groups
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания группы тегов
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTagGroupRequest'
+        required: true
+      responses:
+        '200':
+          description: Созданная группа тегов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateTagGroupResponse'
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление тегами. Нужна роль с CanEditTags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit tags
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /tag-groups/{groupId}:
+    get:
+      tags:
+      - tag-groups
+      operationId: getTag-groupsGroupid
+      parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagGroup'
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    put:
+      tags:
+      - tag-groups
+      operationId: putTag-groupsGroupid
+      parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для обновления группы тегов
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTagGroupRequest'
+        required: true
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление тегами. Нужна роль с CanEditTags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit tags
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - tag-groups
+      operationId: deleteTag-groupsGroupid
+      parameters:
+      - name: groupId
         in: path
         required: true
         schema:
@@ -2276,6 +2475,7 @@ components:
       - meta
       - checkpoints
       - prdMeta
+      - primaryTagId
       - type
       properties:
         partnerId:
@@ -2297,6 +2497,8 @@ components:
           format: nanoid
         prdMeta:
           $ref: '#/components/schemas/CasePrdMeta'
+        primaryTagId:
+          type: string
         tagIds:
           type: array
           uniqueItems: true
@@ -2311,6 +2513,7 @@ components:
       required:
       - title
       - description
+      - primaryTagId
       - prdMeta
       - type
       properties:
@@ -2322,6 +2525,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RoleUpdateDto'
+        primaryTagId:
+          type: string
         tagIds:
           type: array
           uniqueItems: true
@@ -2364,6 +2569,7 @@ components:
       - status
       - meta
       - checkpoints
+      - primaryTag
       - prdMeta
       - isPromoted
       properties:
@@ -2391,6 +2597,8 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/ProjectRole'
+        primaryTag:
+          $ref: '#/components/schemas/ProjectTag'
         tags:
           type: array
           uniqueItems: true
@@ -2580,13 +2788,32 @@ components:
       properties:
         skillName:
           type: string
+    CreateTagGroupRequest:
+      title: CreateTagGroupRequest
+      type: object
+      required:
+      - groupName
+      properties:
+        groupName:
+          type: string
+    CreateTagGroupResponse:
+      title: CreateTagGroupResponse
+      type: object
+      required:
+      - groupId
+      properties:
+        groupId:
+          type: string
     CreateTagRequest:
       title: CreateTagRequest
       type: object
       required:
       - tagName
+      - groupId
       properties:
         tagName:
+          type: string
+        groupId:
           type: string
     CreateTagResponse:
       title: CreateTagResponse
@@ -2900,10 +3127,13 @@ components:
       required:
       - tagId
       - tagName
+      - groupId
       properties:
         tagId:
           type: string
         tagName:
+          type: string
+        groupId:
           type: string
     PromoteProjectRequest:
       title: PromoteProjectRequest
@@ -2921,6 +3151,7 @@ components:
       - meta
       - checkpoints
       - prdMeta
+      - primaryTagId
       - type
       properties:
         partnerId:
@@ -2942,6 +3173,8 @@ components:
           format: nanoid
         prdMeta:
           $ref: '#/components/schemas/RealPrdMeta'
+        primaryTagId:
+          type: string
         tagIds:
           type: array
           uniqueItems: true
@@ -2956,6 +3189,7 @@ components:
       required:
       - title
       - description
+      - primaryTagId
       - prdMeta
       - type
       properties:
@@ -2967,6 +3201,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RoleUpdateDto'
+        primaryTagId:
+          type: string
         tagIds:
           type: array
           uniqueItems: true
@@ -3021,6 +3257,7 @@ components:
       - status
       - meta
       - checkpoints
+      - primaryTag
       - prdMeta
       - isPromoted
       properties:
@@ -3048,6 +3285,8 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/ProjectRole'
+        primaryTag:
+          $ref: '#/components/schemas/ProjectTag'
         tags:
           type: array
           uniqueItems: true
@@ -3136,6 +3375,7 @@ components:
       - meta
       - checkpoints
       - prdMeta
+      - primaryTagId
       - type
       properties:
         partnerId:
@@ -3157,6 +3397,8 @@ components:
           format: nanoid
         prdMeta:
           $ref: '#/components/schemas/StudyPrdMeta'
+        primaryTagId:
+          type: string
         tagIds:
           type: array
           uniqueItems: true
@@ -3171,6 +3413,7 @@ components:
       required:
       - title
       - description
+      - primaryTagId
       - prdMeta
       - type
       properties:
@@ -3182,6 +3425,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RoleUpdateDto'
+        primaryTagId:
+          type: string
         tagIds:
           type: array
           uniqueItems: true
@@ -3217,6 +3462,7 @@ components:
       - status
       - meta
       - checkpoints
+      - primaryTag
       - prdMeta
       - isPromoted
       properties:
@@ -3244,6 +3490,8 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/ProjectRole'
+        primaryTag:
+          $ref: '#/components/schemas/ProjectTag'
         tags:
           type: array
           uniqueItems: true
@@ -3253,27 +3501,32 @@ components:
           $ref: '#/components/schemas/StudyPrdMeta'
         isPromoted:
           type: boolean
-    TagListResponse:
-      title: TagListResponse
+    TagGroup:
+      title: TagGroup
       type: object
       required:
-      - total
-      - offset
-      - limit
+      - groupId
+      - groupName
       properties:
+        groupId:
+          type: string
+        groupName:
+          type: string
+    TagGroupWithTagsResponse:
+      title: TagGroupWithTagsResponse
+      type: object
+      required:
+      - groupId
+      - groupName
+      properties:
+        groupId:
+          type: string
+        groupName:
+          type: string
         tags:
           type: array
           items:
             $ref: '#/components/schemas/ProjectTag'
-        total:
-          type: integer
-          format: int64
-        offset:
-          type: integer
-          format: int32
-        limit:
-          type: integer
-          format: int32
     TeacherUseCase:
       title: TeacherUseCase
       type: object
@@ -3407,16 +3660,30 @@ components:
           type: array
           items:
             type: string
+    UpdateTagGroupRequest:
+      title: UpdateTagGroupRequest
+      type: object
+      required:
+      - groupId
+      - groupName
+      properties:
+        groupId:
+          type: string
+        groupName:
+          type: string
     UpdateTagRequest:
       title: UpdateTagRequest
       type: object
       required:
       - tagId
       - tagName
+      - groupId
       properties:
         tagId:
           type: string
         tagName:
+          type: string
+        groupId:
           type: string
     UserCard:
       title: UserCard

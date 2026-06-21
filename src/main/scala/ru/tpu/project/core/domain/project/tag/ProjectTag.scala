@@ -10,7 +10,8 @@ import ru.tpu.project.core.domain.common.strings.SafeString
 
 case class ProjectTag(
   tagId: ProjectTagId,
-  tagName: SafeString[1, 64]
+  tagName: SafeString[1, 64],
+  groupId: TagGroupId
 )
 
 object ProjectTag:

@@ -53,8 +53,8 @@ object MeilisearchProjectClient:
       segs.flatMap(a => List(a.title.value, a.description.value))
 
     def from(p: Project): ProjectDocument =
-      val tagIds = p.tags.toList.map(_.tagId.value)
-      val tagNames = p.tags.toList.map(_.tagName.value)
+      val tagIds = (p.primaryTag :: p.tags.toList).map(_.tagId.value)
+      val tagNames = (p.primaryTag :: p.tags.toList).map(_.tagName.value)
       val roleTypeIds = p.roles.toList.map(_.roleType.id.value)
       val userIds = p.roles.toList.flatMap(_.places.toList).map(_.value)
       val managerId = p.ownerId.value
