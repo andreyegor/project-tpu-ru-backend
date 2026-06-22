@@ -3916,6 +3916,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/UserRoleTypeSkillIds'
+        messengers:
+          $ref: '#/components/schemas/UserMessengers'
     UpdateProjectRequest:
       title: UpdateProjectRequest
       oneOf:
@@ -4077,6 +4079,16 @@ components:
         userID:
           type: integer
           format: int32
+    UserMessengers:
+      title: UserMessengers
+      type: object
+      properties:
+        telegram:
+          type: string
+        vk:
+          type: string
+        element:
+          type: string
     UserMeta:
       title: UserMeta
       type: object
@@ -4084,6 +4096,7 @@ components:
       - firstName
       - lastName
       - bio
+      - messengers
       properties:
         firstName:
           type: string
@@ -4095,6 +4108,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/UserRoleTypeSkills'
+        messengers:
+          $ref: '#/components/schemas/UserMessengers'
     UserResponse:
       title: UserResponse
       type: object

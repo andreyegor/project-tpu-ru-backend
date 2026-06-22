@@ -17,6 +17,7 @@ import ru.tpu.project.core.domain.user.usecase.dto.UserRoleTypeSkillIds
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
+import ru.tpu.project.core.domain.user.UserMessengers
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
@@ -45,7 +46,8 @@ class UserServiceSpec extends CatsEffectSuite:
       firstName = LimitedString.unsafe[1, 255]("Иван"),
       lastName = LimitedString.unsafe[1, 255]("Иванов"),
       bio = SafeString.unsafe[0, 511]("БИО"),
-      skills = List.empty
+      skills = List.empty,
+      messengers = UserMessengers.empty
     )
   )
 

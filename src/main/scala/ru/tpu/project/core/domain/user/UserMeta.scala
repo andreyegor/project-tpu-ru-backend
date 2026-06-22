@@ -10,7 +10,8 @@ case class UserMeta(
   firstName: LimitedString[1, 255],
   lastName: LimitedString[1, 255],
   bio: SafeString[0, 511],
-  skills: List[UserRoleTypeSkills]
+  skills: List[UserRoleTypeSkills],
+  messengers: UserMessengers
 )
 
 object UserMeta:

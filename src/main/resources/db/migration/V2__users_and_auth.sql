@@ -63,7 +63,10 @@ CREATE TABLE
         first_name VARCHAR(255) NOT NULL,
         last_name VARCHAR(255) NOT NULL,
         bio VARCHAR(511) NOT NULL,
-        excluded_capabilities TEXT[] NOT NULL DEFAULT '{}'::text[]
+        excluded_capabilities TEXT[] NOT NULL DEFAULT '{}'::text[],
+        messenger_telegram VARCHAR(255),
+        messenger_vk VARCHAR(255),
+        messenger_element VARCHAR(255)
     );
 
 CREATE TABLE
