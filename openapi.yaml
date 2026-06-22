@@ -238,7 +238,7 @@ paths:
           maximum: 50
       - name: query
         in: query
-        required: true
+        required: false
         schema:
           type: string
       responses:
@@ -250,7 +250,7 @@ paths:
                 $ref: '#/components/schemas/FindUserCardResponse'
         '400':
           description: 'Invalid value for: query parameter offset, Invalid value for:
-            query parameter limit, Invalid value for: query parameter query'
+            query parameter limit'
           content:
             text/plain:
               schema:

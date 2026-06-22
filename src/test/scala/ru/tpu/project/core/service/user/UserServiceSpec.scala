@@ -156,7 +156,7 @@ class UserServiceSpec extends CatsEffectSuite:
     val env = new Env
     env.userRepo.findByQueryResult = (_, offset, limit) => repoOk(FindUserPayload(List(mockUser), 1, offset, limit))
 
-    env.service.findUsersCards("Иван", 0, 10).value.map { result =>
+    env.service.findUsersCards(Some("Иван"), 0, 10).value.map { result =>
       val cards = expectRight(result)
       assertEquals(cards.users.size, 1)
       assertEquals(cards.users.head.userId, mockUserId)

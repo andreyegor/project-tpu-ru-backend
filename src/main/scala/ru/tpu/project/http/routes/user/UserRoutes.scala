@@ -44,7 +44,7 @@ object UserRoutes:
     .in("users")
     .in(query[Int]("offset").default(0).validate(Validator.min(0)))
     .in(query[Int]("limit").default(20).validate(Validator.inRange(1, 50)))
-    .in(query[String]("query"))
+    .in(query[Option[String]]("query"))
     .out(jsonBody[ru.tpu.project.core.service.user.FindUserCardResponse].description("Список карточек пользователей"))
     .errorOut(getUserErrorOutput)
 
@@ -155,7 +155,7 @@ object UserRoutes:
 
       }
 
-    val searchUserPublicServer = searchUserPublicEndpoint.serverLogic: (offset: Int, limit: Int, query: String) =>
+    val searchUserPublicServer = searchUserPublicEndpoint.serverLogic: (offset: Int, limit: Int, query: Option[String]) =>
       userService
         .findUsersCards(query, offset, limit)
         .value
