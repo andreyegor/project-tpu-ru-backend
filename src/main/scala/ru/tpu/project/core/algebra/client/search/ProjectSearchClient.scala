@@ -13,6 +13,7 @@ import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.project.ProjectType
 
 enum SearchSort:
   case Relevance
@@ -42,6 +43,7 @@ object SearchSort:
 
 case class ProjectSearchQuery(
   q: String,
+  projectTypes: List[ProjectType],
   statuses: List[ProjectStatus],
   tagIds: List[ProjectTagId],
   roleTypeIds: List[ProjectRoleTypeId],
@@ -51,6 +53,7 @@ case class ProjectSearchQuery(
   offset: Int,
   limit: Int
 )
+
 
 case class ProjectSearchResult(
   ids: List[ProjectId],

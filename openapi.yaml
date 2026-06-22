@@ -568,6 +568,15 @@ paths:
         schema:
           default: ''
           type: string
+      - name: projectType
+        in: query
+        description: 'Фильтр по типу проекта: Study | Case | Real'
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: string
       - name: status
         in: query
         description: Фильтр по статусу (можно несколько). Для статусов кроме Active/Completed
