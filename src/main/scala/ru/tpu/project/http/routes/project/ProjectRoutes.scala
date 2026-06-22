@@ -51,6 +51,18 @@ object ProjectRoutes:
     .out(jsonBody[ProjectResponse])
     .errorOut(getProjectErrorOutput)
 
+  // POST /api/projects/{projectId}/like
+  private val likeProjectEndpoint = endpoint.post
+    .in("projects" / path[ProjectId]("projectId") / "like")
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Лайк поставлен"))
+    .errorOut(createProjectErrorOutput)
+
+  // DELETE /api/projects/{projectId}/like
+  private val unlikeProjectEndpoint = endpoint.delete
+    .in("projects" / path[ProjectId]("projectId") / "like")
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Лайк убран"))
+    .errorOut(createProjectErrorOutput)
+
   // GET /api/projects?q=...&status=...&tagId=...&roleTypeId=...&userId=...&managerId=...&sort=relevance&offset=0&limit=20
   private val searchProjectsEndpoint = endpoint.get
     .in("projects")
@@ -91,22 +103,63 @@ object ProjectRoutes:
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Статус продвижения успешно обновлен"))
     .errorOut(createProjectErrorOutput)
 
+  // GET /api/me/projects/liked?offset=0&limit=20
+  private val myLikedProjectsEndpoint = endpoint.get
+    .in("me" / "projects" / "liked")
+    .in(query[Int]("offset").description("Смещение").default(0))
+    .in(query[Int]("limit").description("Лимит (макс. 100)").default(20))
+    .out(jsonBody[ProjectSearchResponse].description("Лайкнутые проекты текущего пользователя"))
+    .errorOut(getProjectErrorOutput)
+
+  // GET /api/me/projects/managed?offset=0&limit=20
+  private val myManagedProjectsEndpoint = endpoint.get
+    .in("me" / "projects" / "managed")
+    .in(query[Int]("offset").description("Смещение").default(0))
+    .in(query[Int]("limit").description("Лимит (макс. 100)").default(20))
+    .out(jsonBody[ProjectSearchResponse].description("Проекты, которыми управляет текущий пользователь"))
+    .errorOut(getProjectErrorOutput)
+
+  // GET /api/me/projects/participating?offset=0&limit=20
+  private val myParticipatingProjectsEndpoint = endpoint.get
+    .in("me" / "projects" / "participating")
+    .in(query[Int]("offset").description("Смещение").default(0))
+    .in(query[Int]("limit").description("Лимит (макс. 100)").default(20))
+    .out(jsonBody[ProjectSearchResponse].description("Проекты, в которых участвует текущий пользователь"))
+    .errorOut(getProjectErrorOutput)
+
+  // GET /api/me/projects/applied?offset=0&limit=20
+  private val myAppliedProjectsEndpoint = endpoint.get
+    .in("me" / "projects" / "applied")
+    .in(query[Int]("offset").description("Смещение").default(0))
+    .in(query[Int]("limit").description("Лимит (макс. 100)").default(20))
+    .out(jsonBody[ProjectSearchResponse].description("Проекты, на которые текущий пользователь подал заявку"))
+    .errorOut(getProjectErrorOutput)
+
   def publicEndpoints: List[AnyEndpoint] =
     List(getProjectEndpoint, searchProjectsEndpoint).map(_.tag("project"))
 
   def authedEndpoints: List[AnyEndpoint] =
-    List(createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint, updateProjectStatusEndpoint, promoteProjectEndpoint).map(_.tag("project"))
+    List(
+      createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint,
+      updateProjectStatusEndpoint, promoteProjectEndpoint,
+      likeProjectEndpoint, unlikeProjectEndpoint,
+      myLikedProjectsEndpoint, myManagedProjectsEndpoint,
+      myParticipatingProjectsEndpoint, myAppliedProjectsEndpoint
+    ).map(_.tag("project"))
 
   def routes[F[_]: Async](
     projectService: ProjectService[F],
     tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
-    val getProjectServer = getProjectEndpoint.serverLogic { projectId =>
-      projectService
-        .getProject(projectId)
-        .value
-        .map(_.leftMap(_.toTapir))
-    }
+    val getProjectServer = getProjectEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.optionalSecurityLogic(tokensBuilder))
+      .serverLogic { (callerId: Option[UserId]) => projectId =>
+        projectService
+          .getProject(callerId, projectId)
+          .value
+          .map(_.leftMap(_.toTapir))
+      }
 
     val boundedQuery = (q: ProjectSearchQuery) =>
       q.copy(offset = q.offset.max(0), limit = q.limit.min(100).max(1))
@@ -182,6 +235,60 @@ object ProjectRoutes:
           .map(_.leftMap(appErrorToTapir))
       }
 
+    val likeProjectServer = likeProjectEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => projectId =>
+        projectService
+          .likeProject(userId, projectId)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
+    val unlikeProjectServer = unlikeProjectEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => projectId =>
+        projectService
+          .unlikeProject(userId, projectId)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
+    val boundedPage = (offset: Int, limit: Int) => (offset.max(0), limit.min(100).max(1))
+
+    val myLikedServer = myLikedProjectsEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => (offset, limit) =>
+        val (o, l) = boundedPage(offset, limit)
+        projectService.getMyLikedProjects(userId, o, l).value.map(_.leftMap(appErrorToTapir))
+      }
+
+    val myManagedServer = myManagedProjectsEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => (offset, limit) =>
+        val (o, l) = boundedPage(offset, limit)
+        projectService.getMyManagedProjects(userId, o, l).value.map(_.leftMap(appErrorToTapir))
+      }
+
+    val myParticipatingServer = myParticipatingProjectsEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => (offset, limit) =>
+        val (o, l) = boundedPage(offset, limit)
+        projectService.getMyParticipatingProjects(userId, o, l).value.map(_.leftMap(appErrorToTapir))
+      }
+
+    val myAppliedServer = myAppliedProjectsEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => (offset, limit) =>
+        val (o, l) = boundedPage(offset, limit)
+        projectService.getMyAppliedProjects(userId, o, l).value.map(_.leftMap(appErrorToTapir))
+      }
+
     serverInterpreter[F].toRoutes(List(
       getProjectServer,
       searchProjectsServer,
@@ -189,5 +296,11 @@ object ProjectRoutes:
       updateProjectServer,
       deleteProjectServer,
       updateProjectStatusServer,
-      promoteProjectServer
+      promoteProjectServer,
+      likeProjectServer,
+      unlikeProjectServer,
+      myLikedServer,
+      myManagedServer,
+      myParticipatingServer,
+      myAppliedServer
     ))

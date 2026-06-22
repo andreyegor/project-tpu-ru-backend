@@ -7,6 +7,7 @@ import org.http4s.HttpApp
 import org.http4s.headers.Origin
 import org.http4s.server.Router
 import org.http4s.server.middleware.CORS
+import org.http4s.server.middleware.EntityLimiter
 import org.http4s.server.middleware.ErrorAction
 import org.http4s.server.middleware.Logger as Http4sLogger
 import org.http4s.server.middleware.RequestId
@@ -15,6 +16,7 @@ import org.typelevel.log4cats.Logger
 import scala.concurrent.duration.*
 
 import ru.tpu.project.app.domain.Modules
+import ru.tpu.project.core.domain.error.ErrorPayload
 
 object HttpAppBuilder:
   def build[F[_]: Async](
@@ -46,7 +48,16 @@ object HttpAppBuilder:
     val baseApp = corsMiddleware(httpApp)
     val withLogger: HttpApp[F] = makeLoggedApp(baseApp)
 
-    withLogger.pure[F]
+    val limited = EntityLimiter.httpApp(withLogger, maxUploadBytes)
+    HttpApp[F] { req =>
+      limited.run(req).handleErrorWith:
+        case EntityLimiter.EntityTooLarge(_) =>
+          Response[F](Status.PayloadTooLarge)
+            .withEntity(ErrorPayload("FILE_TOO_LARGE", s"File exceeds ${maxUploadBytes / 1024 / 1024} MB limit"))
+            .pure[F]
+    }.pure[F]
+
+  private val maxUploadBytes = 6L * 1024 * 1024
 
   private def makeLoggedApp[F[_]: Async](
     baseApp: HttpApp[F]

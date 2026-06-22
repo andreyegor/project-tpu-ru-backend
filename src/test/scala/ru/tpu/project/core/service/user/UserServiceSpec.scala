@@ -11,9 +11,13 @@ import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
+import ru.tpu.project.core.domain.skill.SkillId
+import ru.tpu.project.core.domain.user.usecase.dto.UserRoleTypeSkillIds
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
+import ru.tpu.project.core.domain.user.UserMessengers
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
@@ -42,8 +46,8 @@ class UserServiceSpec extends CatsEffectSuite:
       firstName = LimitedString.unsafe[1, 255]("Иван"),
       lastName = LimitedString.unsafe[1, 255]("Иванов"),
       bio = SafeString.unsafe[0, 511]("БИО"),
-      skills = SafeString.unsafe[0, 255]("Scala"),
-      experience = SafeString.unsafe[0, 255]("Нет")
+      skills = List.empty,
+      messengers = UserMessengers.empty
     )
   )
 
@@ -163,7 +167,7 @@ class UserServiceSpec extends CatsEffectSuite:
   test("updateProfileMeta should update ONLY provided fields and keep old ones (PATCH semantics)"):
     val env = new Env
     val newBio = SafeString.unsafe[0, 512]("Новая биография тестового пользователя! 12345")
-    val updateReq = UpdateProfileMetaRequest(bio = Some(newBio), skills = None, experience = None)
+    val updateReq = UpdateProfileMetaRequest(bio = Some(newBio), skills = None)
 
     env.userRepo.findByIdResult = _ => repoOk(Some(mockUser))
 
@@ -175,20 +179,22 @@ class UserServiceSpec extends CatsEffectSuite:
         .getOrElse(fail("Expected update payload to be sent to repository"))
 
       assertEquals(savedMeta.bio, Some(newBio))
-      assertEquals(savedMeta.skills, Option(SafeString.trust[0, 256](mockUser.meta.skills.value)))
-      assertEquals(savedMeta.experience, Option(SafeString.trust[0, 256](mockUser.meta.experience.value)))
+      assertEquals(savedMeta.skillIds, None)
     }
 
   test("updateProfileMeta should update ALL fields if provided"):
     val env = new Env
     val newBio = SafeString.unsafe[0, 512]("Новое био")
-    val newSkills = SafeString.unsafe[0, 256]("Новые скиллы")
-    val newExp = SafeString.unsafe[0, 256]("Новый очень классный опыт")
+    val newSkillIds = List(
+      UserRoleTypeSkillIds(
+        roleTypeId = ProjectRoleTypeId.unsafe("abc123def456789a"),
+        skillIds = List(SkillId.unsafe("abc123def456789a"), SkillId.unsafe("xyz098zyx654321b"))
+      )
+    )
 
     val updateReq = UpdateProfileMetaRequest(
       bio = Some(newBio),
-      skills = Some(newSkills),
-      experience = Some(newExp)
+      skills = Some(newSkillIds)
     )
 
     env.userRepo.findByIdResult = _ => repoOk(Some(mockUser))
@@ -201,8 +207,7 @@ class UserServiceSpec extends CatsEffectSuite:
         .getOrElse(fail("Expected update payload to be sent to repository"))
 
       assertEquals(savedMeta.bio, Some(newBio))
-      assertEquals(savedMeta.skills, Some(newSkills))
-      assertEquals(savedMeta.experience, Some(newExp))
+      assertEquals(savedMeta.skillIds, Some(newSkillIds))
     }
 
   test("updateProfileMeta should fail with NotFound if user doesn't exist"):

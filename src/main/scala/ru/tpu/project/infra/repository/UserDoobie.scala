@@ -13,6 +13,9 @@ import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
+import ru.tpu.project.core.domain.skill.Skill
+import ru.tpu.project.core.domain.user.UserRoleTypeSkills
 import ru.tpu.project.core.domain.user.*
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
@@ -54,7 +57,7 @@ object UserDoobie:
     val runDoobie = RunDoobie.impl[F](xa)
     new UserRepository[F]:
 
-      private type UserRow = (Int, String, Option[String], String, String, String, String, String, Array[String])
+      private type UserRow = (Int, String, Option[String], String, String, String, Array[String], Option[String], Option[String], Option[String])
 
       private def loadUsersBatch(rows: List[UserRow]): ConnectionIO[List[User]] =
         if rows.isEmpty then List.empty.pure[ConnectionIO]
@@ -91,9 +94,19 @@ object UserDoobie:
               .to[List]
               .map(_.toMap)
 
+            skillsByUser <- (fr"""
+              SELECT us.user_id, prt.role_type_id, prt.name, s.skill_id, s.skill_name
+              FROM user_skills us
+              JOIN skills s ON us.skill_id = s.skill_id
+              JOIN project_role_types_catalog prt ON us.role_type_id = prt.role_type_id
+              WHERE """ ++ Fragments.in(fr"us.user_id", nel))
+              .query[(Int, String, String, Skill)]
+              .to[List]
+              .map(_.groupMap(_._1)(r => (r._2, r._3, r._4)))
+
           } yield
             rows.map { row =>
-              val (userId, email, profilePic, firstName, lastName, bio, skills, experience, excludedCaps) = row
+              val (userId, email, profilePic, firstName, lastName, bio, excludedCaps, tg, vk, element) = row
               val roleNames = rolesByUser.getOrElse(userId, List.empty)
 
               val excludedSet = excludedCaps
@@ -124,6 +137,18 @@ object UserDoobie:
                 case _ => None
               }.toSet
 
+              val skills: List[UserRoleTypeSkills] = skillsByUser
+                .getOrElse(userId, List.empty)
+                .groupBy(r => (r._1, r._2))
+                .map { case ((roleTypeId, roleTypeName), entries) =>
+                  UserRoleTypeSkills(
+                    roleTypeId = ProjectRoleTypeId.unsafe(roleTypeId),
+                    roleTypeName = SafeString.from[2, 64](roleTypeName).fold(_ => SafeString.trust[2, 64]("xx"), identity),
+                    skills = entries.map(_._3)
+                  )
+                }
+                .toList
+
               User(
                 userId = UserId(userId),
                 email = Email.from(email).fold(_ => Email.from("corrupted@b.c").toOption.get, identity),
@@ -134,15 +159,20 @@ object UserDoobie:
                   firstName = LimitedString.from[1, 255](firstName).fold(_ => LimitedString.trust[1, 255]("Corrupted"), identity),
                   lastName = LimitedString.from[1, 255](lastName).fold(_ => LimitedString.trust[1, 255]("Corrupted"), identity),
                   bio = SafeString.from[0, 511](bio).fold(_ => SafeString.trust[0, 511](""), identity),
-                  skills = SafeString.from[0, 255](skills).fold(_ => SafeString.trust[0, 255](""), identity),
-                  experience = SafeString.from[0, 255](experience).fold(_ => SafeString.trust[0, 255](""), identity)
+                  skills = skills,
+                  messengers = UserMessengers(
+                    telegram = tg.flatMap(v => LimitedString.from[1, 255](v).toOption),
+                    vk = vk.flatMap(v => LimitedString.from[1, 255](v).toOption),
+                    element = element.flatMap(v => LimitedString.from[1, 255](v).toOption)
+                  )
                 )
               )
             }
 
       private def loadUserById(userId: Int): ConnectionIO[Option[User]] =
         sql"""
-          SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
+          SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
+                 messenger_telegram, messenger_vk, messenger_element
           FROM users
           WHERE user_id = $userId
         """.query[UserRow].option.flatMap:
@@ -156,34 +186,57 @@ object UserDoobie:
         val firstName = u.meta.flatMap(_.firstName).map(_.value)
         val lastName = u.meta.flatMap(_.lastName).map(_.value)
         val bio = u.meta.flatMap(_.bio).map(_.value)
-        val skills = u.meta.flatMap(_.skills).map(_.value)
-        val experience = u.meta.flatMap(_.experience).map(_.value)
+        val skillIds = u.meta.flatMap(_.skillIds)
+        val messengersProvided = u.meta.flatMap(_.messengers).isDefined
+        val telegramValue = u.meta.flatMap(_.messengers).flatMap(_.telegram).map(_.value)
+        val vkValue = u.meta.flatMap(_.messengers).flatMap(_.vk).map(_.value)
+        val elementValue = u.meta.flatMap(_.messengers).flatMap(_.element).map(_.value)
 
-        runDoobie(
+        val upsertUser: ConnectionIO[Int] =
           sql"""
             INSERT INTO users (
-              user_id, email, profile_picture, first_name, last_name, bio, skills, experience
-            ) 
+              user_id, email, profile_picture, first_name, last_name, bio
+            )
             VALUES (
-              ${u.userID.value}, 
+              ${u.userID.value},
               COALESCE($email, ''),
               CASE WHEN $profilePictureProvided THEN $profilePictureValue ELSE NULL END,
               COALESCE($firstName, ''),
               COALESCE($lastName, ''),
-              COALESCE($bio, ''),
-              COALESCE($skills, ''),
-              COALESCE($experience, '')
+              COALESCE($bio, '')
             )
-            ON CONFLICT (user_id) 
+            ON CONFLICT (user_id)
             DO UPDATE SET
               email = CASE WHEN $email IS NOT NULL THEN $email ELSE users.email END,
               profile_picture = CASE WHEN $profilePictureProvided THEN $profilePictureValue ELSE users.profile_picture END,
               first_name = CASE WHEN $firstName IS NOT NULL THEN $firstName ELSE users.first_name END,
               last_name = CASE WHEN $lastName IS NOT NULL THEN $lastName ELSE users.last_name END,
               bio = CASE WHEN $bio IS NOT NULL THEN $bio ELSE users.bio END,
-              skills = CASE WHEN $skills IS NOT NULL THEN $skills ELSE users.skills END,
-              experience = CASE WHEN $experience IS NOT NULL THEN $experience ELSE users.experience END
+              messenger_telegram = CASE WHEN $messengersProvided THEN $telegramValue ELSE users.messenger_telegram END,
+              messenger_vk = CASE WHEN $messengersProvided THEN $vkValue ELSE users.messenger_vk END,
+              messenger_element = CASE WHEN $messengersProvided THEN $elementValue ELSE users.messenger_element END
           """.update.run
+
+        val updateSkills: Option[ConnectionIO[Unit]] = skillIds.map { roleTypeSkillIdsList =>
+          for {
+            _ <- sql"DELETE FROM user_skills WHERE user_id = ${u.userID.value}".update.run
+            _ <- roleTypeSkillIdsList.traverse_ { rts =>
+              rts.skillIds.traverse_(skillId =>
+                sql"""
+                  INSERT INTO user_skills (user_id, role_type_id, skill_id)
+                  VALUES (${u.userID.value}, ${rts.roleTypeId.value}, ${skillId.value})
+                  ON CONFLICT DO NOTHING
+                """.update.run
+              )
+            }
+          } yield ()
+        }
+
+        runDoobie(
+          for {
+            result <- upsertUser
+            _ <- updateSkills.getOrElse(().pure[ConnectionIO])
+          } yield result
         )
 
       override def find(u: UserId): EitherT[F, RepositoryError, Option[User]] =
@@ -198,7 +251,8 @@ object UserDoobie:
                 SELECT COUNT(*) FROM users
               """.query[Int].unique
               rows <- sql"""
-                SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
+                SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
+                       messenger_telegram, messenger_vk, messenger_element
                 FROM users
                 ORDER BY user_id
                 LIMIT $limit
@@ -214,7 +268,8 @@ object UserDoobie:
                 WHERE lower($normalizedQuery) <% lower(email || ' ' || first_name || ' ' || last_name)
               """.query[Int].unique
               rows <- sql"""
-                SELECT user_id, email, profile_picture, first_name, last_name, bio, skills, experience, excluded_capabilities
+                SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
+                       messenger_telegram, messenger_vk, messenger_element
                 FROM users
                 WHERE lower($normalizedQuery) <% lower(email || ' ' || first_name || ' ' || last_name)
                 ORDER BY word_similarity(

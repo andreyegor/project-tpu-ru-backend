@@ -50,9 +50,11 @@ object ModulesBuilder:
       partnerRepo = infra.repository.PartnerDoobie.impl(xa)
       skillsRepo = infra.repository.SkillsDoobie.impl(xa)
       tagRepo = infra.repository.TagDoobie.impl(xa)
+      tagGroupRepo = infra.repository.TagGroupDoobie.impl(xa)
       checkpointRepo = infra.repository.CheckpointDoobie.impl(xa)
       roleTypeRepo = infra.repository.RoleTypeDoobie.impl(xa)
       applicationRepo = infra.repository.ApplicationDoobie.impl(xa)
+      likeRepo = infra.repository.LikeDoobie.impl(xa)
 
       authServiseAlg = auth.AuthService.impl(
         tokensBuilder,
@@ -67,13 +69,16 @@ object ModulesBuilder:
 
       userServiceAlg = service.user.UserService.impl(userRepo, checkCapabilities)
 
-      projectServiceAlg = service.project.ProjectService.impl(projectRepo, checkCapabilities, searchClient)
+      projectServiceAlg = service.project.ProjectService.impl(projectRepo, checkCapabilities, searchClient, likeRepo, applicationRepo)
       applicationServiceAlg = service.application.ApplicationService.impl(applicationRepo, projectRepo, checkCapabilities)
       partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, checkCapabilities)
       skillsServiceAlg = service.skill.SkillsService.impl(skillsRepo, checkCapabilities)
-      tagServiceAlg = service.tag.TagService.impl(tagRepo, checkCapabilities)
+      tagGroupServiceAlg = service.tag.TagGroupService.impl(tagGroupRepo, checkCapabilities)
+      tagServiceAlg = service.tag.TagService.impl(tagRepo, tagGroupRepo, checkCapabilities)
       checkpointServiceAlg = service.checkpoint.CheckpointService.impl(checkpointRepo, checkCapabilities)
       projectRoleTypeServiceAlg = service.projectRoleType.ProjectRoleTypeService.impl(roleTypeRepo, checkCapabilities)
+
+      fileStorage = infra.storage.LocalFileStorage.impl[F](secrets.uploadDir)
 
       modules = Modules[F](
         tokensBuilder,
@@ -85,6 +90,7 @@ object ModulesBuilder:
         skillsServiceAlg,
         checkpointServiceAlg,
         tagServiceAlg,
+        tagGroupServiceAlg,
         projectRoleTypeServiceAlg,
         securityCookiesProvider,
         oauthSessionRepo,
@@ -93,7 +99,9 @@ object ModulesBuilder:
         uniApiClient,
         tokenEncryptor,
         searchClient,
-        projectRepo
+        projectRepo,
+        fileStorage,
+        secrets.publicBaseUrl
       )
     } yield modules
 
@@ -101,5 +109,7 @@ object ModulesBuilder:
     tokensBuilderKey: String,
     tokensEncryptionKey: String,
     apiConfig: TPUAPIConfig,
-    meilisearchConfig: MeilisearchConfig
+    meilisearchConfig: MeilisearchConfig,
+    uploadDir: String,
+    publicBaseUrl: String
   )

@@ -27,8 +27,8 @@ object ProjectPartnerId:
     Encoder.encodeString.contramap(_.value)
 
   given Schema[ProjectPartnerId] = Schema.string
-    .description("Уникальный идентификатор проекта (NanoId, 16 символов, " +
-      "алфавит: \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-\")\")")
+    .description("Уникальный идентификатор партнера (NanoId, 8 символов, " +
+      "алфавит: \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-\")")
     .format("nanoid")
 
   given Meta[ProjectPartnerId] = Meta[String].imap(unsafe)(_.value)

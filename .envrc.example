@@ -9,3 +9,5 @@ export TPU_OAUTH_DOMAIN="https://oauth.tpu.ru"
 export TPU_OAUTH_REDIRECT_URI="https://example.invalid"
 export MEILISEARCH_HOST="http://localhost:7700"
 export MEILISEARCH_API_KEY=["Произвольная строка-ключ"]
+export UPLOAD_DIR=["Путь к папке для загрузки файлов"]
+export PUBLIC_BASE_URL=["Публичный URL сайта"]

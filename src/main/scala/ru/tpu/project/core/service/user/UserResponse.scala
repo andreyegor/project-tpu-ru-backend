@@ -10,7 +10,7 @@ import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserMeta
 import ru.tpu.project.core.domain.user.roles.UserCapability
-// DTO для ответа клиенту, содержит основную информацию о пользователе.
+
 case class UserResponse(
   userId: UserId,
   email: Email,

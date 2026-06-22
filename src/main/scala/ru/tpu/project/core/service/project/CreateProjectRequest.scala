@@ -22,6 +22,7 @@ import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
+import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.user.UserId
 
 import CreateProjectRequest.given_Configuration
@@ -31,6 +32,7 @@ sealed trait CreateProjectRequest:
   def meta: ProjectMeta
   def roles: Set[CreateProjectRolePayload]
   def checkpoints: ProjectCheckpointId
+  def primaryTagId: ProjectTagId
   def tagIds: Set[ProjectTagId]
 
   def toCreateProjectPayload(ownerId: UserId)(using now: Instant): Either[AppError, CreateProjectPayload] =
@@ -41,7 +43,7 @@ sealed trait CreateProjectRequest:
         placesCount = payload.placesCount,
         minPlacesCount = payload.minPlacesCount,
         places = Set.empty,
-        skills = payload.skills,
+        skills = payload.skillIds.map(id => Skill(id, SafeString.trust(""))),
         meta = payload.meta
       )
     }.map(_.toSet)
@@ -61,6 +63,7 @@ object CreateProjectRequest:
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
     prdMeta: StudyPrdMeta,
+    primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 
@@ -82,6 +85,7 @@ object CreateProjectRequest:
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
     prdMeta: CasePrdMeta,
+    primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 
@@ -103,6 +107,7 @@ object CreateProjectRequest:
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
     prdMeta: RealPrdMeta,
+    primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId]
   ) extends CreateProjectRequest:
 

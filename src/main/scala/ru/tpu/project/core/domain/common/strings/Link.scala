@@ -11,7 +11,7 @@ opaque type Link = LimitedString[8, 2047]
 
 object Link:
   private val linkPattern: Regex =
-    """https:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)""".r
+    """https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)""".r
 
   def from(s: String): Either[ValidationError, Link] =
     for {

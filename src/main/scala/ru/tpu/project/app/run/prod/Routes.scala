@@ -12,7 +12,10 @@ import ru.tpu.project.http.routes.partner.PartnerRoutes
 import ru.tpu.project.http.routes.project.ProjectRoutes
 import ru.tpu.project.http.routes.projectRoleType.ProjectRoleTypeRoutes
 import ru.tpu.project.http.routes.skills.SkillsRoutes
+import ru.tpu.project.http.routes.tag.TagGroupRoutes
 import ru.tpu.project.http.routes.tag.TagRoutes
+import ru.tpu.project.http.routes.upload.FileRoutes
+import ru.tpu.project.http.routes.upload.UploadRoutes
 import ru.tpu.project.http.routes.user.UserRoutes
 
 object Routes:
@@ -28,5 +31,8 @@ object Routes:
       PartnerRoutes.routes(modules.partnerService, modules.tokensBuilder) <+>
       SkillsRoutes.routes(modules.skillsService, modules.tokensBuilder) <+>
       TagRoutes.routes(modules.tagsService, modules.tokensBuilder) <+>
+      TagGroupRoutes.routes(modules.tagGroupService, modules.tokensBuilder) <+>
       ProjectRoleTypeRoutes.routes(modules.projectRoleTypeService, modules.tokensBuilder) <+>
-      ApplicationRoutes.routes(modules.applicationService, modules.tokensBuilder)
+      ApplicationRoutes.routes(modules.applicationService, modules.tokensBuilder) <+>
+      UploadRoutes.routes(modules.fileStorage, modules.publicBaseUrl, modules.tokensBuilder) <+>
+      FileRoutes.routes(modules.fileStorage)

@@ -9,7 +9,6 @@ import sttp.tapir.AnyEndpoint
 import sttp.tapir.endpoint
 import sttp.tapir.json.circe.jsonBody
 import sttp.tapir.path
-import sttp.tapir.query
 import sttp.tapir.server.http4s.Http4sServerInterpreter
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
@@ -23,10 +22,7 @@ object TagRoutes:
 
   private val findTagsEndpoint = endpoint.get
     .in("tags")
-    .in(query[String]("query").description("Поисковый запрос").default(""))
-    .in(query[Int]("offset").description("Смещение").default(0))
-    .in(query[Int]("limit").description("Лимит результатов").default(10))
-    .out(jsonBody[TagListResponse])
+    .out(jsonBody[List[TagGroupWithTagsResponse]])
     .errorOut(TagErrors.getTagErrorOutput)
 
   private val findTagByIdEndpoint = endpoint.get
@@ -62,15 +58,13 @@ object TagRoutes:
     tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
 
-    // Публичный GET список
-    val findTagsServer = findTagsEndpoint.serverLogic { case (query, offset, limit) =>
+    val findTagsServer = findTagsEndpoint.serverLogic { _ =>
       tagService
-        .findTags(query, offset, limit)
+        .findTags
         .value
         .map(_.leftMap(_.toTapir))
     }
 
-    // Публичный GET по ID
     val findTagByIdServer = findTagByIdEndpoint.serverLogic { tagIdStr =>
       val tagId = ProjectTagId.unsafe(tagIdStr)
       tagService
@@ -83,9 +77,7 @@ object TagRoutes:
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
       .serverLogic { (userId: UserId) => payload =>
-        (for {
-          res <- tagService.createTag(userId, payload)
-        } yield res).value.map(_.leftMap(_.toTapir))
+        tagService.createTag(userId, payload).value.map(_.leftMap(_.toTapir))
       }
 
     val updateTagServer = updateTagEndpoint

@@ -15,6 +15,7 @@ final case class Modules[F[_]](
   skillsService: service.skill.SkillsService[F],
   checkpointService: service.checkpoint.CheckpointService[F],
   tagsService: service.tag.TagService[F],
+  tagGroupService: service.tag.TagGroupService[F],
   projectRoleTypeService: service.projectRoleType.ProjectRoleTypeService[F],
   securityCookiesProvider: algebra.http.SecurityCookiesProvider,
   oauthSessionRepo: algebra.repository.oauthSession.OauthSessionRepository[F],
@@ -23,5 +24,7 @@ final case class Modules[F[_]](
   uniApiClient: algebra.client.university.UniversityApi[F],
   tokenEncryptor: algebra.crypto.TokenEncryptor,
   projectSearchClient: algebra.client.search.ProjectSearchClient[F],
-  projectRepo: algebra.repository.project.ProjectRepository[F]
+  projectRepo: algebra.repository.project.ProjectRepository[F],
+  fileStorage: algebra.storage.FileStorage[F],
+  publicBaseUrl: String
 )
