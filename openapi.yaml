@@ -1804,11 +1804,9 @@ paths:
         schema:
           type: string
       requestBody:
-        description: 'Тело запроса зависит от роли (oneOf: Admin/Curator/Default/Mentor/Moderator/Roop/Student/Teacher).'
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RoleResponseUpdate'
+            schema: {}
         required: true
       responses:
         '204':

@@ -400,7 +400,7 @@ object UserDoobie:
               """.update.run
             } yield result
 
-          case _: Default =>
+          case _ =>
             1.pure[ConnectionIO]
 
       override def findCapabilities(u: UserId): EitherT[F, RepositoryError, Set[UserCapability]] =

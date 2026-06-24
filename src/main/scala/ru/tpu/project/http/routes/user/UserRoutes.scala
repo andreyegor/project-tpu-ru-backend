@@ -1,21 +1,28 @@
 package ru.tpu.project.http.routes.user
 
+import UserErrors.assignRoleAuthedErrorOutput
+import UserErrors.getMeErrorOutput
+import UserErrors.getUserErrorOutput
+import UserErrors.revokeRoleAuthedErrorOutput
+import UserErrors.updateProfileAuthedErrorOutput
 import cats.effect.Async
 import cats.syntax.all.*
 import io.circe.Decoder
 import io.circe.generic.auto.*
 import org.http4s.*
-import sttp.model.StatusCode
-import sttp.tapir.*
-import sttp.tapir.AnyEndpoint
-import sttp.tapir.generic.auto.*
-import sttp.tapir.json.circe.*
-
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.Role
+import ru.tpu.project.core.domain.user.roles.admin.Admin
+import ru.tpu.project.core.domain.user.roles.curator.Curator
+import ru.tpu.project.core.domain.user.roles.default.Default
+import ru.tpu.project.core.domain.user.roles.mentor.Mentor
+import ru.tpu.project.core.domain.user.roles.moderator.Moderator
+import ru.tpu.project.core.domain.user.roles.roop.Roop
+import ru.tpu.project.core.domain.user.roles.student.Student
+import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.service.user.RoleResponseUpdate
 import ru.tpu.project.core.service.user.RoleResponseUpdate.*
 import ru.tpu.project.core.service.user.UpdateProfileMetaRequest
@@ -23,12 +30,11 @@ import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService
 import ru.tpu.project.http.common.TapirCommon.*
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
-
-import UserErrors.assignRoleAuthedErrorOutput
-import UserErrors.getMeErrorOutput
-import UserErrors.getUserErrorOutput
-import UserErrors.revokeRoleAuthedErrorOutput
-import UserErrors.updateProfileAuthedErrorOutput
+import sttp.model.StatusCode
+import sttp.tapir.*
+import sttp.tapir.AnyEndpoint
+import sttp.tapir.generic.auto.*
+import sttp.tapir.json.circe.*
 
 object UserRoutes:
   private val accessCookieInput =
@@ -66,7 +72,7 @@ object UserRoutes:
     .in(path[Int]("targetId"))
     .in("roles")
     .in(path[String]("roleName"))
-    .in(jsonBody[RoleResponseUpdate].description("Тело запроса зависит от роли (oneOf: Admin/Curator/Default/Mentor/Moderator/Roop/Student/Teacher)."))
+    .in(jsonBody[io.circe.Json])
     .out(statusCode(StatusCode.NoContent).description("Роль назначена"))
     .errorOut(assignRoleAuthedErrorOutput)
 
@@ -124,19 +130,27 @@ object UserRoutes:
     val assignRoleServer = assignRoleAuthedEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { userId => (input: (Int, String, RoleResponseUpdate)) =>
-        val (targetId, roleNameStr, payload) = input
+      .serverLogic { userId => input =>
+        val (targetId, roleNameStr, rawJson) = input
         Role.fromName(roleNameStr) match
           case None =>
             Left(ValidationError.Invalid("UNKNOWN_ROLE", "Unknown role").toTapir).pure[F]
-          case Some(roleObj) if payload.role != roleObj =>
-            Left(ValidationError.Invalid("UNSUPPORTED_ROLE", "Unsupported role").toTapir).pure[F]
-          case Some(_) =>
-            userService
-              .assignRole(userId, payload.toRole(UserId(targetId)))
-              .value
-              .map(_.leftMap(_.toTapir))
-
+          case Some(roleObj) =>
+            val role: Either[ValidationError, Role] = roleObj match
+              case Mentor    => Right(Mentor(UserId(targetId)))
+              case Admin     => Right(Admin(UserId(targetId)))
+              case Curator   => Right(Curator(UserId(targetId)))
+              case Default   => Right(Default(UserId(targetId)))
+              case Moderator => Right(Moderator(UserId(targetId)))
+              case Roop      => Right(Roop(UserId(targetId)))
+              case Teacher   => Right(Teacher(UserId(targetId)))
+              case Student   =>
+                rawJson.as[StudentUseCase].leftMap(_ =>
+                  ValidationError.Invalid("INVALID_BODY", "Student requires course, school, meta")
+                ).map(s => Student(UserId(targetId), s.course, s.school, s.meta))
+            role match
+              case Left(err) => Left(err.toTapir).pure[F]
+              case Right(r)  => userService.assignRole(userId, r).value.map(_.leftMap(_.toTapir))
       }
 
     val revokeRoleServer = revokeRoleAuthedEndpoint
