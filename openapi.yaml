@@ -238,7 +238,7 @@ paths:
           maximum: 50
       - name: query
         in: query
-        required: true
+        required: false
         schema:
           type: string
       responses:
@@ -250,7 +250,7 @@ paths:
                 $ref: '#/components/schemas/FindUserCardResponse'
         '400':
           description: 'Invalid value for: query parameter offset, Invalid value for:
-            query parameter limit, Invalid value for: query parameter query'
+            query parameter limit'
           content:
             text/plain:
               schema:
@@ -568,6 +568,15 @@ paths:
         schema:
           default: ''
           type: string
+      - name: projectType
+        in: query
+        description: 'Фильтр по типу проекта: Study | Case | Real'
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: string
       - name: status
         in: query
         description: Фильтр по статусу (можно несколько). Для статусов кроме Active/Completed
@@ -1795,11 +1804,9 @@ paths:
         schema:
           type: string
       requestBody:
-        description: 'Тело запроса зависит от роли (oneOf: Admin/Curator/Default/Mentor/Moderator/Roop/Student/Teacher).'
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RoleResponseUpdate'
+            schema: {}
         required: true
       responses:
         '204':

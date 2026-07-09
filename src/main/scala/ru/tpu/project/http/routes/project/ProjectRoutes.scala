@@ -12,6 +12,7 @@ import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.ProjectType
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
@@ -35,6 +36,7 @@ object ProjectRoutes:
 
   private val searchQuery: EndpointInput[ProjectSearchQuery] =
     query[String]("q").description("Текстовый запрос").default("")
+      .and(query[List[ProjectType]]("projectType").description("Фильтр по типу проекта: Study | Case | Real").default(Nil))
       .and(query[List[ProjectStatus]]("status").description("Фильтр по статусу (можно несколько). Для статусов кроме Active/Completed нужна capability CanSearchAnyProjects").default(Nil))
       .and(query[List[ProjectTagId]]("tagId").description("Фильтр по ID тега (можно несколько)").default(Nil))
       .and(query[List[ProjectRoleTypeId]]("roleTypeId").description("Фильтр по ID типа роли (можно несколько)").default(Nil))

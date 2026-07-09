@@ -24,6 +24,7 @@ object MeilisearchProjectClient:
 
   private case class ProjectDocument(
     id: String,
+    projectType: String,
     status: String,
     tagIds: List[String],
     tagNames: List[String],
@@ -61,6 +62,7 @@ object MeilisearchProjectClient:
       p match
         case s: StudyProject => ProjectDocument(
             id = s.id.value, status = s.status.toString,
+            projectType = ProjectType.Study.toString(),
             tagIds = tagIds, tagNames = tagNames, roleTypeIds = roleTypeIds,
             userIds = userIds, managerId = managerId,
             createdAt = s.createdAt.toEpochMilli,
@@ -74,6 +76,7 @@ object MeilisearchProjectClient:
           )
         case c: CaseProject => ProjectDocument(
             id = c.id.value, status = c.status.toString,
+            projectType = ProjectType.Case.toString,
             tagIds = tagIds, tagNames = tagNames, roleTypeIds = roleTypeIds,
             userIds = userIds, managerId = managerId,
             createdAt = c.createdAt.toEpochMilli,
@@ -89,6 +92,7 @@ object MeilisearchProjectClient:
           )
         case r: RealProject => ProjectDocument(
             id = r.id.value, status = r.status.toString,
+            projectType = ProjectType.Real.toString,
             tagIds = tagIds, tagNames = tagNames, roleTypeIds = roleTypeIds,
             userIds = userIds, managerId = managerId,
             createdAt = r.createdAt.toEpochMilli,
@@ -142,7 +146,7 @@ object MeilisearchProjectClient:
     given Encoder[MeiliSettings] = deriveEncoder
 
   private val settings = MeiliSettings(
-    filterableAttributes = List("status", "tagIds", "roleTypeIds", "userIds", "managerId"),
+    filterableAttributes = List("status", "tagIds", "roleTypeIds", "userIds", "managerId", "projectType"),
     sortableAttributes = List("createdAt"),
     searchableAttributes = List(
       "title", "description", "tagNames",
@@ -242,6 +246,10 @@ object MeilisearchProjectClient:
         Option.when(query.managerIds.nonEmpty) {
           val vals = query.managerIds.map(m => m.value.toString).mkString(", ")
           s"managerId IN [$vals]"
+        }.toList,
+        Option.when(query.projectTypes.nonEmpty) {
+          val vals = query.projectTypes.map(t => t.toString).mkString(", ")
+          s"projectType IN [$vals]"
         }.toList
       )
       Option.when(parts.nonEmpty)(parts.mkString(" AND "))
