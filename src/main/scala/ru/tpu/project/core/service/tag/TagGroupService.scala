@@ -66,4 +66,3 @@ object TagGroupService:
         )
         _ <- tagGroupRepo.delete(groupId).leftWiden[AppError]
       } yield ()
-
