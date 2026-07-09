@@ -28,6 +28,11 @@ object TagErrors:
     "Invalid request body or validation failed"
   )
 
+  private val groupConflictExample = ErrorPayload(
+    "CONFLICT",
+    "A non-empty tag group cannot be deleted"
+  )
+
   // Ошибки для GET /tags/{id}
   val getTagErrorOutput: EndpointOutput[(StatusCode, ErrorPayload)] =
     oneOf[(StatusCode, ErrorPayload)](
@@ -45,6 +50,17 @@ object TagErrors:
   // для POST, PUT, DELETE
   val modifyTagErrorOutput: EndpointOutput[(StatusCode, ErrorPayload)] =
     oneOf[(StatusCode, ErrorPayload)](
+
+      oneOfVariantValueMatcher(fixedStatusError(
+        StatusCode.Conflict,
+        "A non-empty tag group cannot be deleted",
+        groupConflictExample
+      )) {
+        case (_, payload: ErrorPayload) => payload.code == "CONFLICT"
+        case _ => false
+      },
+
+
       oneOfVariantValueMatcher(fixedStatusError(
         StatusCode.Forbidden,
         "Недостаточно прав на управление тегами. Нужна роль с CanEditTags.",

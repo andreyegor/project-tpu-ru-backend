@@ -5,6 +5,7 @@ import cats.effect.Sync
 import cats.implicits.toBifunctorOps
 
 import ru.tpu.project.core.algebra.repository.tag.TagGroupRepository
+import ru.tpu.project.core.algebra.repository.tag.TagRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -24,6 +25,7 @@ trait TagGroupService[F[_]]:
 object TagGroupService:
   def impl[F[_]: Sync](
     tagGroupRepo: TagGroupRepository[F],
+    tagRepo: TagRepository[F],
     checkCapabilities: CheckCapabilities[F]
   ): TagGroupService[F] = new TagGroupService[F]:
 
@@ -56,5 +58,12 @@ object TagGroupService:
     override def deleteGroup(adminId: UserId, groupId: TagGroupId): EitherT[F, AppError, Unit] =
       for {
         _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanEditTags))
+        tags <- tagRepo.findAll.leftWiden[AppError]
+        _ <- EitherT.cond[F](
+          !tags.exists(_.groupId == groupId),
+          (),
+          RepositoryError.Conflict("CONFLICT", "The action cannot be completed. Please try modifying the related entities"): AppError
+        )
         _ <- tagGroupRepo.delete(groupId).leftWiden[AppError]
       } yield ()
+

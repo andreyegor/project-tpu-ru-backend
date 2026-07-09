@@ -73,7 +73,7 @@ object ModulesBuilder:
       applicationServiceAlg = service.application.ApplicationService.impl(applicationRepo, projectRepo, checkCapabilities)
       partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, checkCapabilities)
       skillsServiceAlg = service.skill.SkillsService.impl(skillsRepo, checkCapabilities)
-      tagGroupServiceAlg = service.tag.TagGroupService.impl(tagGroupRepo, checkCapabilities)
+      tagGroupServiceAlg = service.tag.TagGroupService.impl(tagGroupRepo, tagRepo, checkCapabilities)
       tagServiceAlg = service.tag.TagService.impl(tagRepo, tagGroupRepo, checkCapabilities)
       checkpointServiceAlg = service.checkpoint.CheckpointService.impl(checkpointRepo, checkCapabilities)
       projectRoleTypeServiceAlg = service.projectRoleType.ProjectRoleTypeService.impl(roleTypeRepo, checkCapabilities)
