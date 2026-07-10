@@ -1010,6 +1010,15 @@ paths:
               example:
                 code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to edit tags
+        '409':
+          description: A non-empty tag group cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A non-empty tag group cannot be deleted
         '422':
           description: Тег не найден.
           content:
@@ -1101,6 +1110,15 @@ paths:
               example:
                 code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to edit tags
+        '409':
+          description: A non-empty tag group cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A non-empty tag group cannot be deleted
         '422':
           description: Тег не найден.
           content:
@@ -1152,6 +1170,15 @@ paths:
               example:
                 code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to edit tags
+        '409':
+          description: A non-empty tag group cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A non-empty tag group cannot be deleted
         '422':
           description: Тег не найден.
           content:
@@ -1238,6 +1265,15 @@ paths:
               example:
                 code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to edit tags
+        '409':
+          description: A non-empty tag group cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A non-empty tag group cannot be deleted
         '422':
           description: Тег не найден.
           content:
@@ -1329,6 +1365,15 @@ paths:
               example:
                 code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to edit tags
+        '409':
+          description: A non-empty tag group cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A non-empty tag group cannot be deleted
         '422':
           description: Тег не найден.
           content:
@@ -1380,6 +1425,15 @@ paths:
               example:
                 code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to edit tags
+        '409':
+          description: A non-empty tag group cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A non-empty tag group cannot be deleted
         '422':
           description: Тег не найден.
           content:
