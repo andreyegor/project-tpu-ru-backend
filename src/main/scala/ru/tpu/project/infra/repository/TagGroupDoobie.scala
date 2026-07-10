@@ -74,5 +74,5 @@ object TagGroupDoobie:
               """.update.run.map(Right(_))
             }
           } yield res
-          
+
         ).flatMap(EitherT.fromEither(_))
