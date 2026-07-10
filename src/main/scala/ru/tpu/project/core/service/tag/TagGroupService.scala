@@ -58,4 +58,3 @@ object TagGroupService:
         _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanEditTags))
         _ <- tagGroupRepo.delete(groupId).leftWiden[AppError]
       } yield ()
-

@@ -50,7 +50,6 @@ object TagErrors:
   // для POST, PUT, DELETE
   val modifyTagErrorOutput: EndpointOutput[(StatusCode, ErrorPayload)] =
     oneOf[(StatusCode, ErrorPayload)](
-
       oneOfVariantValueMatcher(fixedStatusError(
         StatusCode.Conflict,
         "A non-empty tag group cannot be deleted",
@@ -59,7 +58,6 @@ object TagErrors:
         case (_, payload: ErrorPayload) => payload.code == "CONFLICT"
         case _ => false
       },
-
 
       oneOfVariantValueMatcher(fixedStatusError(
         StatusCode.Forbidden,
