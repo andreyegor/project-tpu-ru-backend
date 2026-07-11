@@ -7,14 +7,18 @@ import cats.effect.Clock
 import cats.implicits.catsSyntaxApplicativeError
 import cats.implicits.toBifunctorOps
 import cats.implicits.toFlatMapOps
+import cats.syntax.all.*
 import io.scalaland.chimney.dsl.*
 import org.typelevel.log4cats.Logger
 
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
+import ru.tpu.project.core.algebra.client.search.SearchSort
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
+import ru.tpu.project.core.algebra.repository.user.UserRepository
+import ru.tpu.project.core.domain.common.pgvector.PgVector
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -46,6 +50,7 @@ trait ProjectService[F[_]]:
 object ProjectService:
   def impl[F[_]: Async](
     projectRepo: ProjectRepository[F],
+    userRepo: UserRepository[F],
     checkCapabilities: CheckCapabilities[F],
     searchClient: ProjectSearchClient[F],
     likeRepo: LikeRepository[F],
@@ -209,7 +214,20 @@ object ProjectService:
                 AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError
               )
 
-          result <- searchClient.search(effectiveQuery).leftWiden[AppError]
+          result <-
+            if effectiveQuery.sort == SearchSort.Relevance && !callerId.isEmpty then
+              val windowOffset = effectiveQuery.offset / 500 * 500
+              val relevanceQuery = effectiveQuery
+                .into[ProjectSearchQuery]
+                .withFieldComputed(_.offset, _ => windowOffset)
+                .withFieldComputed(_.limit, _ => 500)
+                .transform
+              val res = searchClient.search(relevanceQuery).leftWiden[AppError]
+              val ids = res.map(p => orderByScore(p.ids, effectiveQuery.offset - windowOffset, effectiveQuery.limit, callerId.get)).flatten
+              res.flatMap(r => ids.map(i => (r, i))).map((res, ids) => (ids = ids, total = res.total))
+            else
+              val res = searchClient.search(effectiveQuery).leftWiden[AppError]
+              res.map(res => (ids = res.ids, total = res.total))
           projects <- projectRepo.findMany(result.ids).leftWiden[AppError]
           likedIds <- callerId match
             case None => EitherT.pure[F, AppError](Set.empty[ProjectId])
@@ -281,6 +299,23 @@ object ProjectService:
 
       override def unlikeProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =
         likeRepo.unlike(projectId, userId).leftWiden[AppError]
+
+      private def orderByScore(projects: List[ProjectId], offset: Int, limit: Int, callerId: UserId): EitherT[F, AppError, List[ProjectId]] =
+        val zero = PgVector(Array(0d))
+        for {
+          projectsVectors <- projectRepo.findVectors(projects).leftWiden[AppError]
+          userVectorsOpt  <- userRepo.findVectors(List(callerId)).leftWiden[AppError].map(_.headOption)
+          userTagsVec      = userVectorsOpt.flatMap(_.tagsVector).getOrElse(zero)
+          userTextVec      = userVectorsOpt.flatMap(_.textVector).getOrElse(zero)
+          res = projectsVectors
+            .map(p =>
+              (projectId = p.projectId,
+                score = (p.tagsVector.getOrElse(zero) similarity userTagsVec) * 0.5 +
+                  (p.textVector.getOrElse(zero) similarity userTextVec) * 0.5
+              )
+            )
+            .sortBy(-_.score).map(_.projectId).drop(offset).take(limit)
+        } yield res
 
       private def loadWithLikes(userId: UserId, ids: List[ProjectId], total: Long, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse] =
         for {

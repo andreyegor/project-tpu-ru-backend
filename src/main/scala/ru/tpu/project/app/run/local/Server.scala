@@ -16,6 +16,7 @@ import scala.concurrent.duration.*
 
 import ru.tpu.project.*
 import ru.tpu.project.core.job.*
+import ru.tpu.project.infra.client.infinity.InfinityConfig
 import ru.tpu.project.infra.client.meilisearch.MeilisearchConfig
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
 
@@ -59,6 +60,22 @@ object ShowcasebackendServer:
                 modules.projectSearchClient
               ).recoverWith { case e =>
                 Logger[F].error(e)("Error running SyncProjectSearchJob")
+              }
+            }
+            .compile
+            .drain
+        )
+      )(_ => Async[F].unit)
+      _ <- Resource.make(
+        Async[F].start(
+          (Stream.emit(()) ++ Stream.awakeEvery[F](5.minutes))
+            .evalMap { _ =>
+              UpdateVectorsJob.run(
+                modules.projectRepo,
+                modules.userRepo,
+                modules.embeddingClient
+              ).recoverWith { case e =>
+                Logger[F].error(e)("Error running UpdateVectorsJob")
               }
             }
             .compile
@@ -126,10 +143,12 @@ object ShowcasebackendServer:
       meiliHost <- envOrFail("MEILISEARCH_HOST").map(Uri.unsafeFromString(_))
       meiliKey <- envOrFail("MEILISEARCH_API_KEY")
       meiliConfig = MeilisearchConfig(meiliHost, meiliKey)
+      infinityHost <- envOrFail("INFINITY_HOST").map(Uri.unsafeFromString(_))
+      infinityConfig = InfinityConfig(infinityHost)
       uploadDir <- envOrFail("UPLOAD_DIR")
       publicBaseUrl <- envOrFail("PUBLIC_BASE_URL")
     } yield
       (
         Repository.Secrets(jdbc),
-        ModulesBuilder.Secrets(tokensKey, tokensEncryptionKey, apiConfig, meiliConfig, uploadDir, publicBaseUrl)
+        ModulesBuilder.Secrets(tokensKey, tokensEncryptionKey, apiConfig, meiliConfig, infinityConfig, uploadDir, publicBaseUrl)
       )

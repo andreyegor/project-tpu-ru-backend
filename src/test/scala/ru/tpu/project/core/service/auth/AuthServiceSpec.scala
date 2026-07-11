@@ -14,6 +14,7 @@ import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepositor
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
 import ru.tpu.project.core.algebra.repository.user.FindUserPayload
 import ru.tpu.project.core.algebra.repository.user.UserRepository
+import ru.tpu.project.core.domain.common.pgvector.PgVector
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.error.AppError
@@ -137,6 +138,18 @@ class AuthServiceSpec extends CatsEffectSuite:
 
     override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
       EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
+
+    override def findMany(ids: List[UserId]): EitherT[IO, RepositoryError, List[ru.tpu.project.core.domain.user.User]] =
+      EitherT.pure(List.empty)
+
+    override def findVectors(userIds: List[UserId]): EitherT[IO, RepositoryError, List[(userId: UserId, tagsVector: Option[PgVector], textVector: Option[PgVector])]] =
+      EitherT.pure(List.empty)
+
+    override def findOutdatedIds(limit: Int): EitherT[IO, RepositoryError, List[UserId]] =
+      EitherT.pure(List.empty)
+
+    override def updateVectors(userId: UserId, tagsVector: PgVector, textVector: PgVector): EitherT[IO, RepositoryError, Unit] =
+      EitherT.pure(())
 
   def mockSessionRepositorySuccess: SessionRepository[IO] = new SessionRepository[IO]:
     override def create(session: Session): EitherT[IO, RepositoryError, Int] =

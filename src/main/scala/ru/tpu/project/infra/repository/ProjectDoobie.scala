@@ -14,6 +14,7 @@ import java.time.LocalDate
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.lists.LimitedList
+import ru.tpu.project.core.domain.common.pgvector.PgVector
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
@@ -393,7 +394,7 @@ object ProjectDoobie:
 
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] =
         val transaction: ConnectionIO[Unit] = for {
-          _ <- sql"UPDATE projects SET title = ${updateDto.details.title}, description = ${updateDto.details.description}, primary_tag_id = ${updateDto.primaryTagId.value}, edited_at = NOW() WHERE project_id = ${projectId.value}".update.run.void
+          _ <- sql"UPDATE projects SET title = ${updateDto.details.title}, description = ${updateDto.details.description}, primary_tag_id = ${updateDto.primaryTagId.value}, edited_at = NOW(), vectors_outdated = TRUE WHERE project_id = ${projectId.value}".update.run.void
 
           _ <- updateDto.details match
             case s: DtoProjectDetailsUpdate.Study =>
@@ -557,3 +558,37 @@ object ProjectDoobie:
           """.query[String].to[List].map(_.map(ProjectId.unsafe))
         } yield (ids, total)
         runDoobie(query)
+      override def findVectors(
+        projectIds: List[ProjectId]
+      ): EitherT[F, RepositoryError, List[(projectId: ProjectId, tagsVector: Option[PgVector], textVector: Option[PgVector])]] =
+        if projectIds.isEmpty then EitherT.pure(List.empty)
+        else
+          val idStrs = NonEmptyList.fromListUnsafe(projectIds.map(_.value))
+          val query = (fr"""
+              SELECT project_id, tags_vector, text_vector
+              FROM projects
+              WHERE """ ++ Fragments.in(fr"project_id", idStrs))
+            .query[(String, Option[PgVector], Option[PgVector])]
+            .map((id, tagsVec, textVec) =>
+              (projectId = ProjectId.unsafe(id), tagsVector = tagsVec, textVector = textVec)
+            )
+            .to[List]
+
+          runDoobie(query)
+
+      override def findOutdatedIds(limit: Int): EitherT[F, RepositoryError, List[ProjectId]] =
+        runDoobie(
+          sql"SELECT project_id FROM projects WHERE vectors_outdated = TRUE LIMIT $limit"
+            .query[String]
+            .to[List]
+            .map(_.map(ProjectId.unsafe))
+        )
+
+      override def updateVectors(projectId: ProjectId, tagsVector: PgVector, textVector: PgVector): EitherT[F, RepositoryError, Unit] =
+        runDoobie(
+          sql"""
+            UPDATE projects
+            SET tags_vector = $tagsVector, text_vector = $textVector, vectors_outdated = FALSE
+            WHERE project_id = ${projectId.value}
+          """.update.run.void
+        )

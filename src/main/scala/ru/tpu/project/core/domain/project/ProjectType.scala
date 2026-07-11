@@ -5,7 +5,6 @@ import sttp.tapir.Codec
 import sttp.tapir.CodecFormat
 import sttp.tapir.DecodeResult
 
-
 enum ProjectType(val str: String):
   case Study extends ProjectType("Study")
   case Case extends ProjectType("Case")

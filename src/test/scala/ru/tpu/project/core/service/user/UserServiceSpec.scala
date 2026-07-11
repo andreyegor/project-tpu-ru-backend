@@ -6,6 +6,7 @@ import munit.CatsEffectSuite
 
 import ru.tpu.project.core.algebra.repository.user.FindUserPayload
 import ru.tpu.project.core.algebra.repository.user.UserRepository
+import ru.tpu.project.core.domain.common.pgvector.PgVector
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
@@ -13,11 +14,10 @@ import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.skill.SkillId
-import ru.tpu.project.core.domain.user.usecase.dto.UserRoleTypeSkillIds
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.UserMeta
 import ru.tpu.project.core.domain.user.UserMessengers
+import ru.tpu.project.core.domain.user.UserMeta
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
@@ -29,6 +29,7 @@ import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+import ru.tpu.project.core.domain.user.usecase.dto.UserRoleTypeSkillIds
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 class UserServiceSpec extends CatsEffectSuite:
@@ -118,6 +119,18 @@ class UserServiceSpec extends CatsEffectSuite:
 
       override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
         findCapabilitiesResult
+
+      override def findMany(ids: List[UserId]): EitherT[IO, RepositoryError, List[User]] =
+        repoOk(List.empty)
+
+      override def findVectors(userIds: List[UserId]): EitherT[IO, RepositoryError, List[(userId: UserId, tagsVector: Option[PgVector], textVector: Option[PgVector])]] =
+        repoOk(List.empty)
+
+      override def findOutdatedIds(limit: Int): EitherT[IO, RepositoryError, List[UserId]] =
+        repoOk(List.empty)
+
+      override def updateVectors(userId: UserId, tagsVector: PgVector, textVector: PgVector): EitherT[IO, RepositoryError, Unit] =
+        repoOk(())
 
     val userRepo = new FakeUserRepo
     val checkCapabilities: CheckCapabilities[IO] = CheckCapabilities.impl[IO](userRepo)

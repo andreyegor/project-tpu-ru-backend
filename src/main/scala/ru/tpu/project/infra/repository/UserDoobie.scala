@@ -9,14 +9,15 @@ import doobie.implicits.*
 import doobie.postgres.implicits.*
 
 import ru.tpu.project.core.algebra.repository.user.*
+import ru.tpu.project.core.domain.common.pgvector.PgVector
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.skill.Skill
-import ru.tpu.project.core.domain.user.UserRoleTypeSkills
 import ru.tpu.project.core.domain.user.*
+import ru.tpu.project.core.domain.user.UserRoleTypeSkills
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
@@ -214,7 +215,8 @@ object UserDoobie:
               bio = CASE WHEN $bio IS NOT NULL THEN $bio ELSE users.bio END,
               messenger_telegram = CASE WHEN $messengersProvided THEN $telegramValue ELSE users.messenger_telegram END,
               messenger_vk = CASE WHEN $messengersProvided THEN $vkValue ELSE users.messenger_vk END,
-              messenger_element = CASE WHEN $messengersProvided THEN $elementValue ELSE users.messenger_element END
+              messenger_element = CASE WHEN $messengersProvided THEN $elementValue ELSE users.messenger_element END,
+              vectors_outdated = TRUE
           """.update.run
 
         val updateSkills: Option[ConnectionIO[Unit]] = skillIds.map { roleTypeSkillIdsList =>
@@ -241,6 +243,21 @@ object UserDoobie:
 
       override def find(u: UserId): EitherT[F, RepositoryError, Option[User]] =
         runDoobie(loadUserById(u.value))
+
+      override def findMany(ids: List[UserId]): EitherT[F, RepositoryError, List[User]] =
+        if ids.isEmpty then EitherT.pure(List.empty)
+        else
+          val nel = NonEmptyList.fromListUnsafe(ids.map(_.value))
+          runDoobie(
+            (fr"""
+              SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
+                     messenger_telegram, messenger_vk, messenger_element
+              FROM users
+              WHERE """ ++ Fragments.in(fr"user_id", nel))
+              .query[UserRow]
+              .to[List]
+              .flatMap(loadUsersBatch)
+          )
 
       override def find(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, FindUserPayload] =
         val normalizedQuery = query.trim
@@ -421,3 +438,38 @@ object UserDoobie:
         } yield combineCapabilities(roleNames, excluded)
 
         runDoobie(query)
+
+      override def findVectors(
+        userIds: List[UserId]
+      ): EitherT[F, RepositoryError, List[(userId: UserId, tagsVector: Option[PgVector], textVector: Option[PgVector])]] =
+        if userIds.isEmpty then EitherT.pure(List.empty)
+        else
+          val idStrs = NonEmptyList.fromListUnsafe(userIds.map(_.value))
+          val query = (fr"""
+              SELECT user_id, tags_vector, text_vector
+              FROM users
+              WHERE """ ++ Fragments.in(fr"user_id", idStrs))
+            .query[(UserId, Option[PgVector], Option[PgVector])]
+            .map((id, tagsVec, textVec) =>
+              (userId = id, tagsVector = tagsVec, textVector = textVec)
+            )
+            .to[List]
+
+          runDoobie(query)
+
+      override def findOutdatedIds(limit: Int): EitherT[F, RepositoryError, List[UserId]] =
+        runDoobie(
+          sql"SELECT user_id FROM users WHERE vectors_outdated = TRUE LIMIT $limit"
+            .query[Int]
+            .to[List]
+            .map(_.map(UserId.apply))
+        )
+
+      override def updateVectors(userId: UserId, tagsVector: PgVector, textVector: PgVector): EitherT[F, RepositoryError, Unit] =
+        runDoobie(
+          sql"""
+            UPDATE users
+            SET tags_vector = $tagsVector, text_vector = $textVector, vectors_outdated = FALSE
+            WHERE user_id = ${userId.value}
+          """.update.run.void
+        )
