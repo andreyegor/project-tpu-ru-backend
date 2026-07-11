@@ -12,8 +12,8 @@ import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
-import ru.tpu.project.core.domain.project.ProjectType
 import ru.tpu.project.core.domain.project.ProjectStatus
+import ru.tpu.project.core.domain.project.ProjectType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.session.SessionAccessToken

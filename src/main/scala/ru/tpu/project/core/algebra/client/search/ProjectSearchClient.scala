@@ -10,10 +10,10 @@ import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
+import ru.tpu.project.core.domain.project.ProjectType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.project.ProjectType
 
 enum SearchSort:
   case Relevance
@@ -53,7 +53,6 @@ case class ProjectSearchQuery(
   offset: Int,
   limit: Int
 )
-
 
 case class ProjectSearchResult(
   ids: List[ProjectId],

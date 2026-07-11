@@ -13,11 +13,10 @@ import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.skill.SkillId
-import ru.tpu.project.core.domain.user.usecase.dto.UserRoleTypeSkillIds
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.UserMeta
 import ru.tpu.project.core.domain.user.UserMessengers
+import ru.tpu.project.core.domain.user.UserMeta
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
@@ -29,6 +28,7 @@ import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+import ru.tpu.project.core.domain.user.usecase.dto.UserRoleTypeSkillIds
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 class UserServiceSpec extends CatsEffectSuite:
