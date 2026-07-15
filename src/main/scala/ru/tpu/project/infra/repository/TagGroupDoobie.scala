@@ -58,8 +58,21 @@ object TagGroupDoobie:
 
       override def delete(id: TagGroupId): EitherT[F, RepositoryError, Int] =
         runDoobie(
-          sql"""
-            DELETE FROM tag_groups
-            WHERE group_id = ${id.value}
-          """.update.run
-        )
+          for {
+            _ <- sql"SELECT 1 FROM tag_groups WHERE group_id = ${id.value} FOR UPDATE".query[Int].option
+            hasTags <- sql"""
+              SELECT EXISTS(
+                SELECT 1 FROM tags WHERE group_id = ${id.value}
+              )
+            """.query[Boolean].unique
+            res <- if (hasTags) {
+              FC.pure(Left(RepositoryError.Conflict("CONFLICT", "A non-empty tag group cannot be deleted")))
+            } else {
+              sql"""
+                DELETE FROM tag_groups
+                WHERE group_id = ${id.value}
+              """.update.run.map(Right(_))
+            }
+          } yield res
+
+        ).flatMap(EitherT.fromEither(_))

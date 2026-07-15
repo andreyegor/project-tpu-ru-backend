@@ -65,6 +65,8 @@ services:
       - 8083:8080
     env_file:
       - ./.env
+    volumes:
+      - backend-uploads:/app/uploads
 
   scalar:
     image: scalarapi/api-reference:latest
@@ -79,3 +81,4 @@ volumes:
   dbgate-data:
   meili-data:
   infinity-cache:
+  backend-uploads:
