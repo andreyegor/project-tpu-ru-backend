@@ -61,7 +61,7 @@ object UpdateVectorsJob:
     embeddingClient: EmbeddingClient[F]
   ): EitherT[F, AppError, Int] =
     for {
-      ids   <- userRepo.findOutdatedIds(BatchSize).leftWiden[AppError]
+      ids <- userRepo.findOutdatedIds(BatchSize).leftWiden[AppError]
       users <- userRepo.findMany(ids).leftWiden[AppError]
       entries = users.map(u => (u, userTagsText(u), userContentText(u)))
       allTexts = entries.flatMap((_, tags, content) => List(tags, content))

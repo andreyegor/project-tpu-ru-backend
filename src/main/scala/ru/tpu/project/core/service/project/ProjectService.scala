@@ -304,9 +304,9 @@ object ProjectService:
         val zero = PgVector(Array(0d))
         for {
           projectsVectors <- projectRepo.findVectors(projects).leftWiden[AppError]
-          userVectorsOpt  <- userRepo.findVectors(List(callerId)).leftWiden[AppError].map(_.headOption)
-          userTagsVec      = userVectorsOpt.flatMap(_.tagsVector).getOrElse(zero)
-          userTextVec      = userVectorsOpt.flatMap(_.textVector).getOrElse(zero)
+          userVectorsOpt <- userRepo.findVectors(List(callerId)).leftWiden[AppError].map(_.headOption)
+          userTagsVec = userVectorsOpt.flatMap(_.tagsVector).getOrElse(zero)
+          userTextVec = userVectorsOpt.flatMap(_.textVector).getOrElse(zero)
           res = projectsVectors
             .map(p =>
               (projectId = p.projectId,
