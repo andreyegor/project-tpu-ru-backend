@@ -37,4 +37,3 @@ object ScoreAmount:
         case Right(sa) => sttp.tapir.DecodeResult.Value(sa)
         case Left(err) => sttp.tapir.DecodeResult.Error(s.toString, ValidationError.Invalid("INVALID_SCORE", err.msg))
     }(_.value)
-  given Meta[ScoreAmount] = Meta[Int].imap(s => fromInt(s).getOrElse(throw ValidationError.Invalid("INVALID_SCORE", s"Invalid ScoreAmount: $s")))(_.value)

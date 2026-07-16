@@ -2,15 +2,18 @@ package ru.tpu.project.core.domain.score
 
 import io.circe.Decoder
 import io.circe.Encoder
+import io.circe.derivation.{Configuration, ConfiguredCodec}
 import io.circe.generic.semiauto.*
+import ru.tpu.project.core.domain.project.ProjectId
 import sttp.tapir.Schema
-
 import ru.tpu.project.core.domain.project.sprint.SprintId
 import ru.tpu.project.core.domain.project.sprint.WeekNumber
 import ru.tpu.project.core.domain.user.UserId
 
-enum TransactionType:
-  case EarnedFromSprint(sprintId: SprintId, weekNumber: WeekNumber)
+given Configuration = Configuration.default.withDiscriminator("type")
+
+enum TransactionType derives ConfiguredCodec:
+  case EarnedFromSprint(sprintId: SprintId, projectId: ProjectId, weekNumber: WeekNumber)
 
   case AdminAdjustment(reason: String, adminId: UserId)
 

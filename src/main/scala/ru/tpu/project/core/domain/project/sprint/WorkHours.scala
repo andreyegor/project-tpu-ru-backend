@@ -28,4 +28,3 @@ object WorkHours:
         case Right(wh) => sttp.tapir.DecodeResult.Value(wh)
         case Left(err) => sttp.tapir.DecodeResult.Error(h.toString,  ValidationError.Invalid("INVALID_HOURS", err.msg))
     }(_.value)
-  given Meta[WorkHours] = Meta[Int].imap(h => fromInt(h).getOrElse(throw  ValidationError.Invalid("INVALID_HOURS", s"Invalid WorkHours: $h")))(_.value)

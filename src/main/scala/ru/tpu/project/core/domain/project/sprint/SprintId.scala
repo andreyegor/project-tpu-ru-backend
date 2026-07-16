@@ -36,5 +36,3 @@ object SprintId:
 
   given Codec[String, SprintId, CodecFormat.TextPlain] =
     Codec.string.map(SprintId.unsafe)(_.value)
-
-  given Meta[SprintId] = Meta[String].imap(unsafe)(_.value)

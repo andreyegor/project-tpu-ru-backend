@@ -1,20 +1,18 @@
 -- Спринты проектов
 CREATE TABLE sprints (
     sprint_id VARCHAR(16) PRIMARY KEY,
-    project_id VARCHAR(8) NOT NULL REFERENCES projects (project_id) ON DELETE CASCADE,
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
     CHECK (start_date <= end_date)
 );
 
-CREATE INDEX idx_sprints_project ON sprints (project_id);
-
 CREATE TABLE sprint_student_hours (
     sprint_id VARCHAR(16) NOT NULL REFERENCES sprints (sprint_id) ON DELETE CASCADE,
+    project_id VARCHAR(8) NOT NULL REFERENCES projects (project_id) ON DELETE CASCADE,
     student_id INT NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
     week_number INT NOT NULL CHECK (week_number IN (1, 2)),
     hours_worked INT NOT NULL CHECK (hours_worked >= 0 AND hours_worked <= 40),
-    PRIMARY KEY (sprint_id, student_id, week_number)
+    PRIMARY KEY (sprint_id, project_id, student_id, week_number)
 );
 
 CREATE INDEX idx_sprint_student_hours_student ON sprint_student_hours (student_id);

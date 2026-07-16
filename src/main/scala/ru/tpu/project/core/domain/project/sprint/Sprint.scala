@@ -14,7 +14,6 @@ import ru.tpu.project.core.domain.project.ProjectId
 
 case class Sprint private (
   sprintId: SprintId,
-  projectId: ProjectId,
   startDate: LocalDate,
   endDate: LocalDate
 )
@@ -27,7 +26,7 @@ object Sprint:
     endDate: LocalDate
   ): Either[AppError, Sprint] =
     if (!startDate.isAfter(endDate)) then
-      Right(new Sprint(sprintId, projectId, startDate, endDate))
+      Right(new Sprint(sprintId, startDate, endDate))
     else
       Left(ValidationError.Invalid("INVALID_SPRINT_DATES", "Дата начала спринта не может быть позже даты окончания"))
 

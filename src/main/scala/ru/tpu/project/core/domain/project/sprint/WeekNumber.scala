@@ -27,4 +27,3 @@ object WeekNumber:
         case Right(w) => sttp.tapir.DecodeResult.Value(w)
         case Left(err) => sttp.tapir.DecodeResult.Error(i.toString, ValidationError.Invalid("INVALID_WEEK", err.msg))
     }(_.value)
-  given Meta[WeekNumber] = Meta[Int].imap(i => fromInt(i).getOrElse(throw ValidationError.Invalid("INVALID_WEEK", s"Invalid WeekNumber: $i")))(_.value)
