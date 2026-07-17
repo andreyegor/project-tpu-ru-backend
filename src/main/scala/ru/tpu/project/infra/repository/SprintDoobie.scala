@@ -2,12 +2,12 @@ package ru.tpu.project.infra.repository
 
 import cats.data.EitherT
 import cats.effect.Async
+import cats.implicits.{toFunctorOps, toTraverseOps}
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
 
 import java.time.LocalDate
-
 import ru.tpu.project.core.algebra.repository.sprint.SprintRepository
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.sprint.Sprint
@@ -42,3 +42,15 @@ object SprintDoobie:
         """.query[Sprint].to[List]
 
         runDoobie(query)
+
+      override def save(sprints: List[Sprint]): EitherT[F, RepositoryError, Unit] =
+        if (sprints.isEmpty) EitherT.pure(())
+        else
+          val transaction = sprints.traverse { s =>
+            sql"""
+              INSERT INTO sprints (sprint_id, start_date, end_date)
+              VALUES (${s.sprintId.value}, ${s.startDate}, ${s.endDate})
+              ON CONFLICT (sprint_id) DO NOTHING
+            """.update.run
+          }.void
+          runDoobie(transaction)
