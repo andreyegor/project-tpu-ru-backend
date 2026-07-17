@@ -1,4 +1,3 @@
--- Спринты проектов
 CREATE TABLE sprints (
     sprint_id VARCHAR(16) PRIMARY KEY,
     start_date DATE NOT NULL,
@@ -29,7 +28,7 @@ CREATE TABLE score_transactions (
     id VARCHAR(16) PRIMARY KEY,
     student_id INT NOT NULL REFERENCES student_score_balances (student_id) ON DELETE CASCADE,
     amount INT NOT NULL CHECK (amount >= 0),
-    is_credit BOOLEAN NOT NULL, -- true для начислений, false для списаний
+    is_credit BOOLEAN NOT NULL, -- на будущее - true для начислений, false для списаний
     tx_type VARCHAR(50) NOT NULL CHECK (tx_type IN ('EarnedFromSprint', 'AdminAdjustment', 'StorePurchase')),
 
     -- Для EarnedFromSprint
