@@ -11,6 +11,13 @@ import ru.tpu.project.core.domain.error.AppError
 object SyncProjectSearchJob:
   private val BatchSize = 100
 
+  private def combineVectors(tags: Option[Array[Double]], text: Option[Array[Double]]): Option[Array[Double]] =
+    (tags, text) match
+      case (Some(t), Some(tx)) => Some(t.zip(tx).map((a, b) => (a + b) / 2))
+      case (Some(t), None)     => Some(t)
+      case (None, Some(tx))    => Some(tx)
+      case (None, None)        => None
+
   def run[F[_]: Async](
     projectRepo: ProjectRepository[F],
     searchClient: ProjectSearchClient[F]
@@ -25,7 +32,12 @@ object SyncProjectSearchJob:
       _ <- dbIds.grouped(BatchSize).toList.traverse_ { batch =>
         for {
           projects <- projectRepo.findMany(batch).leftWiden[AppError]
-          _ <- searchClient.indexMany(projects).leftWiden[AppError]
+          vectorRows <- projectRepo.findVectors(batch).leftWiden[AppError]
+          vectors = vectorRows.flatMap { row =>
+            combineVectors(row.tagsVector, row.textVector)
+              .map(row.projectId -> _)
+          }.toMap
+          _ <- searchClient.indexMany(projects, vectors).leftWiden[AppError]
         } yield ()
       }
 

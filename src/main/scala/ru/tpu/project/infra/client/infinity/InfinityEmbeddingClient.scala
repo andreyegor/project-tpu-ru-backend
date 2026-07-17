@@ -18,7 +18,6 @@ import java.net.SocketTimeoutException
 import java.util.concurrent.TimeoutException
 
 import ru.tpu.project.core.algebra.client.embedding.EmbeddingClient
-import ru.tpu.project.core.domain.common.pgvector.PgVector
 import ru.tpu.project.core.domain.error.ClientError
 
 object InfinityEmbeddingClient:
@@ -35,7 +34,7 @@ object InfinityEmbeddingClient:
 
     private val embedUri = config.host / "embeddings"
 
-    override def embed(texts: List[String]): EitherT[F, ClientError, List[PgVector]] =
+    override def embed(texts: List[String]): EitherT[F, ClientError, List[Array[Double]]] =
       val body: Json = EmbedRequest(texts, config.model).asJson
       EitherT(
         httpClient
@@ -47,7 +46,7 @@ object InfinityEmbeddingClient:
             if resp.status.isSuccess then
               resp
                 .as[EmbedResponse]
-                .map(r => Right(r.data.sortBy(_.index).map(d => PgVector(d.embedding.toArray))))
+                .map(r => Right(r.data.sortBy(_.index).map(d => d.embedding.toArray)))
             else
               val err = ClientError.UnexpectedStatus(
                 "INFINITY_ERROR",

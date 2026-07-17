@@ -14,7 +14,6 @@ import java.time.LocalDate
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.lists.LimitedList
-import ru.tpu.project.core.domain.common.pgvector.PgVector
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
@@ -560,7 +559,7 @@ object ProjectDoobie:
         runDoobie(query)
       override def findVectors(
         projectIds: List[ProjectId]
-      ): EitherT[F, RepositoryError, List[(projectId: ProjectId, tagsVector: Option[PgVector], textVector: Option[PgVector])]] =
+      ): EitherT[F, RepositoryError, List[(projectId: ProjectId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]] =
         if projectIds.isEmpty then EitherT.pure(List.empty)
         else
           val idStrs = NonEmptyList.fromListUnsafe(projectIds.map(_.value))
@@ -570,7 +569,7 @@ object ProjectDoobie:
               WHERE """ ++ Fragments.in(fr"project_id", idStrs))
             .query[(String, Option[PgVector], Option[PgVector])]
             .map((id, tagsVec, textVec) =>
-              (projectId = ProjectId.unsafe(id), tagsVector = tagsVec, textVector = textVec)
+              (projectId = ProjectId.unsafe(id), tagsVector = tagsVec.map(_.toArray), textVector = textVec.map(_.toArray))
             )
             .to[List]
 
@@ -584,11 +583,11 @@ object ProjectDoobie:
             .map(_.map(ProjectId.unsafe))
         )
 
-      override def updateVectors(projectId: ProjectId, tagsVector: PgVector, textVector: PgVector): EitherT[F, RepositoryError, Unit] =
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]): EitherT[F, RepositoryError, Unit] =
         runDoobie(
           sql"""
             UPDATE projects
-            SET tags_vector = $tagsVector, text_vector = $textVector, vectors_outdated = FALSE
+            SET tags_vector = ${PgVector(tagsVector)}, text_vector = ${PgVector(textVector)}, vectors_outdated = FALSE
             WHERE project_id = ${projectId.value}
           """.update.run.void
         )

@@ -6,9 +6,9 @@ import cats.syntax.all.*
 import org.typelevel.log4cats.Logger
 
 import ru.tpu.project.core.algebra.client.embedding.EmbeddingClient
+import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.algebra.repository.user.UserRepository
-import ru.tpu.project.core.domain.common.pgvector.PgVector
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.project.*
@@ -20,11 +20,12 @@ object UpdateVectorsJob:
   def run[F[_]: Async](
     projectRepo: ProjectRepository[F],
     userRepo: UserRepository[F],
-    embeddingClient: EmbeddingClient[F]
+    embeddingClient: EmbeddingClient[F],
+    searchClient: ProjectSearchClient[F]
   )(using logger: Logger[F]
   ): F[Unit] =
     val job = for {
-      updatedProjects <- processProjects(projectRepo, embeddingClient)
+      updatedProjects <- processProjects(projectRepo, embeddingClient, searchClient)
       updatedUsers <- processUsers(userRepo, embeddingClient)
       _ <- EitherT.liftF(logger.info(s"UpdateVectorsJob: updated $updatedProjects projects, $updatedUsers users"))
     } yield ()
@@ -35,14 +36,15 @@ object UpdateVectorsJob:
 
   private def processProjects[F[_]: Async](
     projectRepo: ProjectRepository[F],
-    embeddingClient: EmbeddingClient[F]
+    embeddingClient: EmbeddingClient[F],
+    searchClient: ProjectSearchClient[F]
   ): EitherT[F, AppError, Int] =
     for {
       ids <- projectRepo.findOutdatedIds(BatchSize).leftWiden[AppError]
       projects <- projectRepo.findMany(ids).leftWiden[AppError]
       entries = projects.map(p => (p, projectTagsText(p), projectContentText(p)))
       allTexts = entries.flatMap((_, tags, content) => List(tags, content))
-      vectors <- if allTexts.isEmpty then EitherT.pure[F, AppError](List.empty[PgVector])
+      vectors <- if allTexts.isEmpty then EitherT.pure[F, AppError](List.empty[Array[Double]])
       else embeddingClient.embed(allTexts).leftWiden[AppError]
       paired = entries.zip(vectors.grouped(2).toList)
       _ <- paired.traverse_ { case ((project, _, _), vecs) =>
@@ -54,7 +56,18 @@ object UpdateVectorsJob:
               ClientError.UnexpectedStatus("VECTOR_COUNT_MISMATCH", s"Expected 2 vectors for project ${project.id.value}, got ${vecs.size}")
             )
       }
+      searchVectors = paired.collect { case ((project, _, _), List(tagsVec, textVec)) =>
+        combineVectors(Some(tagsVec), Some(textVec)).map(project.id -> _)
+      }.flatten.toMap
+      _ <- searchClient.indexMany(projects, searchVectors).leftWiden[AppError]
     } yield entries.size
+
+  private def combineVectors(tags: Option[Array[Double]], text: Option[Array[Double]]): Option[Array[Double]] =
+    (tags, text) match
+      case (Some(t), Some(tx)) => Some(t.zip(tx).map((a, b) => (a + b) / 2))
+      case (Some(t), None)     => Some(t)
+      case (None, Some(tx))    => Some(tx)
+      case (None, None)        => None
 
   private def processUsers[F[_]: Async](
     userRepo: UserRepository[F],
@@ -65,7 +78,7 @@ object UpdateVectorsJob:
       users <- userRepo.findMany(ids).leftWiden[AppError]
       entries = users.map(u => (u, userTagsText(u), userContentText(u)))
       allTexts = entries.flatMap((_, tags, content) => List(tags, content))
-      vectors <- if allTexts.isEmpty then EitherT.pure[F, AppError](List.empty[PgVector])
+      vectors <- if allTexts.isEmpty then EitherT.pure[F, AppError](List.empty[Array[Double]])
       else embeddingClient.embed(allTexts).leftWiden[AppError]
       paired = entries.zip(vectors.grouped(2).toList)
       _ <- paired.traverse_ { case ((user, _, _), vecs) =>

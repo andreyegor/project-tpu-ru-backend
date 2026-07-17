@@ -3,7 +3,6 @@ package ru.tpu.project.core.algebra.repository.project
 import cats.data.EitherT
 import cats.data.NonEmptyList
 
-import ru.tpu.project.core.domain.common.pgvector.PgVector
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
@@ -46,8 +45,8 @@ trait ProjectRepository[F[_]]:
 
   def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)]
 
-  def findVectors(projectIds: List[ProjectId]): EitherT[F, RepositoryError, List[(projectId: ProjectId, tagsVector: Option[PgVector], textVector: Option[PgVector])]]
+  def findVectors(projectIds: List[ProjectId]): EitherT[F, RepositoryError, List[(projectId: ProjectId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]]
 
   def findOutdatedIds(limit: Int): EitherT[F, RepositoryError, List[ProjectId]]
 
-  def updateVectors(projectId: ProjectId, tagsVector: PgVector, textVector: PgVector): EitherT[F, RepositoryError, Unit]
+  def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]): EitherT[F, RepositoryError, Unit]

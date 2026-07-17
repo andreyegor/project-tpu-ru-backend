@@ -73,7 +73,8 @@ object ShowcasebackendServer:
               UpdateVectorsJob.run(
                 modules.projectRepo,
                 modules.userRepo,
-                modules.embeddingClient
+                modules.embeddingClient,
+                modules.projectSearchClient
               ).recoverWith { case e =>
                 Logger[F].error(e)("Error running UpdateVectorsJob")
               }

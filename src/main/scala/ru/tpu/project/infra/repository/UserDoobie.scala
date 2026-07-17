@@ -9,7 +9,6 @@ import doobie.implicits.*
 import doobie.postgres.implicits.*
 
 import ru.tpu.project.core.algebra.repository.user.*
-import ru.tpu.project.core.domain.common.pgvector.PgVector
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.SafeString
@@ -441,7 +440,7 @@ object UserDoobie:
 
       override def findVectors(
         userIds: List[UserId]
-      ): EitherT[F, RepositoryError, List[(userId: UserId, tagsVector: Option[PgVector], textVector: Option[PgVector])]] =
+      ): EitherT[F, RepositoryError, List[(userId: UserId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]] =
         if userIds.isEmpty then EitherT.pure(List.empty)
         else
           val idStrs = NonEmptyList.fromListUnsafe(userIds.map(_.value))
@@ -451,7 +450,7 @@ object UserDoobie:
               WHERE """ ++ Fragments.in(fr"user_id", idStrs))
             .query[(UserId, Option[PgVector], Option[PgVector])]
             .map((id, tagsVec, textVec) =>
-              (userId = id, tagsVector = tagsVec, textVector = textVec)
+              (userId = id, tagsVector = tagsVec.map(_.toArray), textVector = textVec.map(_.toArray))
             )
             .to[List]
 
@@ -465,11 +464,11 @@ object UserDoobie:
             .map(_.map(UserId.apply))
         )
 
-      override def updateVectors(userId: UserId, tagsVector: PgVector, textVector: PgVector): EitherT[F, RepositoryError, Unit] =
+      override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]): EitherT[F, RepositoryError, Unit] =
         runDoobie(
           sql"""
             UPDATE users
-            SET tags_vector = $tagsVector, text_vector = $textVector, vectors_outdated = FALSE
+            SET tags_vector = ${PgVector(tagsVector)}, text_vector = ${PgVector(textVector)}, vectors_outdated = FALSE
             WHERE user_id = ${userId.value}
           """.update.run.void
         )

@@ -16,7 +16,6 @@ import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepositor
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
 import ru.tpu.project.core.algebra.repository.user.FindUserPayload
 import ru.tpu.project.core.algebra.repository.user.UserRepository
-import ru.tpu.project.core.domain.common.pgvector.PgVector
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.error.ClientError
@@ -91,13 +90,13 @@ class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
     override def findMany(ids: List[UserId]): EitherT[IO, RepositoryError, List[ru.tpu.project.core.domain.user.User]] =
       repoOk(List.empty)
 
-    override def findVectors(userIds: List[UserId]): EitherT[IO, RepositoryError, List[(userId: UserId, tagsVector: Option[PgVector], textVector: Option[PgVector])]] =
+    override def findVectors(userIds: List[UserId]): EitherT[IO, RepositoryError, List[(userId: UserId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]] =
       repoOk(List.empty)
 
     override def findOutdatedIds(limit: Int): EitherT[IO, RepositoryError, List[UserId]] =
       repoOk(List.empty)
 
-    override def updateVectors(userId: UserId, tagsVector: PgVector, textVector: PgVector): EitherT[IO, RepositoryError, Unit] =
+    override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]): EitherT[IO, RepositoryError, Unit] =
       repoOk(())
 
   final private class Env(now: Instant, userId: UserId):
