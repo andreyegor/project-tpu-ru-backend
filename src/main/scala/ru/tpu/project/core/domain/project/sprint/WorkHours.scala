@@ -24,10 +24,9 @@ object WorkHours:
   given Schema[WorkHours] = Schema.schemaForInt.map(h => fromInt(h).toOption)(_.value)
   given Codec[String, WorkHours, CodecFormat.TextPlain] =
     Codec.int.mapDecode { h =>
-      fromInt(h) match {
+      fromInt(h) match
         case Right(wh) => sttp.tapir.DecodeResult.Value(wh)
         case Left(err) => sttp.tapir.DecodeResult.Error(h.toString, err)
-      }
     }(_.value)
   given Meta[WorkHours] = Meta[Int].imap(h =>
     fromInt(h).fold(err => throw err, identity)
