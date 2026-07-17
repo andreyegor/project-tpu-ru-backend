@@ -16,6 +16,7 @@ val JnanoidVersion = "2.0.0"
 val ChimneyVersion = "1.8.2"
 val ScalaMockVersion = "7.5.5"
 val TapirVersion = "1.13.15"
+val PgvectorVersion = "0.1.6"
 
 inThisBuild(
   List(
@@ -60,7 +61,8 @@ lazy val root = (project in file("."))
       "org.flywaydb" % "flyway-database-postgresql" % FlywayVersion,
       "org.postgresql" % "postgresql" % PostgresqlVersion,
       "com.aventrix.jnanoid" % "jnanoid" % JnanoidVersion,
-      "io.scalaland" %% "chimney" % ChimneyVersion
+      "io.scalaland" %% "chimney" % ChimneyVersion,
+      "com.pgvector" % "pgvector" % PgvectorVersion
     ),
     testFrameworks += new TestFramework("munit.Framework"),
     javaOptions += "-Dfile.encoding=UTF-8"

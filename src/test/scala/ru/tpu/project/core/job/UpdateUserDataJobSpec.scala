@@ -87,6 +87,18 @@ class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
     override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] =
       repoOk(0)
 
+    override def findMany(ids: List[UserId]): EitherT[IO, RepositoryError, List[ru.tpu.project.core.domain.user.User]] =
+      repoOk(List.empty)
+
+    override def findVectors(userIds: List[UserId]): EitherT[IO, RepositoryError, List[(userId: UserId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]] =
+      repoOk(List.empty)
+
+    override def findOutdatedIds(limit: Int): EitherT[IO, RepositoryError, List[UserId]] =
+      repoOk(List.empty)
+
+    override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]): EitherT[IO, RepositoryError, Unit] =
+      repoOk(())
+
   final private class Env(now: Instant, userId: UserId):
     val oldSession: OauthLongTermSession = OauthLongTermSession.create(userId, EncryptedOAuthRefreshToken("old"), now)
     val shortTerm: OauthShortTermSession = OauthShortTermSession.create(OAuthAccessToken("a"), OAuthRefreshToken("r"), now)

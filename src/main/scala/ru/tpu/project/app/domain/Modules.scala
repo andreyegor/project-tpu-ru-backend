@@ -26,5 +26,6 @@ final case class Modules[F[_]](
   projectSearchClient: algebra.client.search.ProjectSearchClient[F],
   projectRepo: algebra.repository.project.ProjectRepository[F],
   fileStorage: algebra.storage.FileStorage[F],
+  embeddingClient: algebra.client.embedding.EmbeddingClient[F],
   publicBaseUrl: String
 )

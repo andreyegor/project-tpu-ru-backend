@@ -44,3 +44,9 @@ trait ProjectRepository[F[_]]:
   def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)]
 
   def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)]
+
+  def findVectors(projectIds: List[ProjectId]): EitherT[F, RepositoryError, List[(projectId: ProjectId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]]
+
+  def findOutdatedIds(limit: Int): EitherT[F, RepositoryError, List[ProjectId]]
+
+  def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]): EitherT[F, RepositoryError, Unit]

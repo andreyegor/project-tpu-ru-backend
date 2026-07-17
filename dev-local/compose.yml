@@ -42,11 +42,21 @@ services:
       - MEILI_MASTER_KEY=localdevkey
       - MEILI_ENV=development
 
+  sentence-transformer:
+    image: michaelf34/infinity:latest-cpu
+    restart: always
+    command: ["v2", "--model-id", "sentence-transformers/all-mpnet-base-v2", "--port", "7997", "--engine", "torch", "--no-model-warmup"]
+    expose:
+      - 7997
+    volumes:
+      - infinity-cache:/app/.cache
+
   backend:
     image: sbtscala/scala-sbt:eclipse-temurin-alpine-25.0.1_8_1.12.9_2.13.18
     depends_on:
       - postgres
       - meilisearch
+      - sentence-transformer
     restart: always
     working_dir: /app
     volumes:
@@ -75,3 +85,4 @@ volumes:
   sbt-ivy:
   sbt-config:
   meili-data:
+  infinity-cache:

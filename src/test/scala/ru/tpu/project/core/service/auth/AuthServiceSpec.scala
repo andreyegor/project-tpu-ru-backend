@@ -138,6 +138,18 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
       EitherT.pure(Set(UserCapability.CanUpdateProfileDescription))
 
+    override def findMany(ids: List[UserId]): EitherT[IO, RepositoryError, List[ru.tpu.project.core.domain.user.User]] =
+      EitherT.pure(List.empty)
+
+    override def findVectors(userIds: List[UserId]): EitherT[IO, RepositoryError, List[(userId: UserId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]] =
+      EitherT.pure(List.empty)
+
+    override def findOutdatedIds(limit: Int): EitherT[IO, RepositoryError, List[UserId]] =
+      EitherT.pure(List.empty)
+
+    override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]): EitherT[IO, RepositoryError, Unit] =
+      EitherT.pure(())
+
   def mockSessionRepositorySuccess: SessionRepository[IO] = new SessionRepository[IO]:
     override def create(session: Session): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)

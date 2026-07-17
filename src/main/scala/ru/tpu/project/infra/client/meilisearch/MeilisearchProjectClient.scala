@@ -53,6 +53,12 @@ object MeilisearchProjectClient:
     private def audienceTexts(segs: List[AudienceSegment]): List[String] =
       segs.flatMap(a => List(a.title.value, a.description.value))
 
+    def toJson(p: Project, vector: Option[Array[Double]]): Json =
+      val base = from(p).asJson
+      vector.fold(base)(v =>
+        base.mapObject(_.add("_vectors", Json.obj("default" -> v.toList.asJson)))
+      )
+
     def from(p: Project): ProjectDocument =
       val tagIds = (p.primaryTag :: p.tags.toList).map(_.tagId.value)
       val tagNames = (p.primaryTag :: p.tags.toList).map(_.tagName.value)
@@ -126,24 +132,38 @@ object MeilisearchProjectClient:
   private object DocumentsResponse:
     given Decoder[DocumentsResponse] = deriveDecoder
 
+  private case class HybridConfig(semanticRatio: Double, embedder: String)
+  private object HybridConfig:
+    given Encoder[HybridConfig] = deriveEncoder
+
   private case class MeiliSearchRequest(
     q: String,
     filter: Option[String],
     sort: List[String],
     offset: Int,
     limit: Int,
-    attributesToRetrieve: List[String]
+    attributesToRetrieve: List[String],
+    vector: Option[List[Double]],
+    hybrid: Option[HybridConfig]
   )
   private object MeiliSearchRequest:
     given Encoder[MeiliSearchRequest] = deriveEncoder
 
+  private case class EmbedderConfig(source: String, dimensions: Int)
+  private object EmbedderConfig:
+    given Encoder[EmbedderConfig] = deriveEncoder
+
   private case class MeiliSettings(
     filterableAttributes: List[String],
     sortableAttributes: List[String],
-    searchableAttributes: List[String]
+    searchableAttributes: List[String],
+    embedders: Map[String, EmbedderConfig]
   )
   private object MeiliSettings:
     given Encoder[MeiliSettings] = deriveEncoder
+
+  private val VectorDimensions = 768
+  private val EmbedderName = "default"
 
   private val settings = MeiliSettings(
     filterableAttributes = List("status", "tagIds", "roleTypeIds", "userIds", "managerId", "projectType"),
@@ -153,7 +173,8 @@ object MeilisearchProjectClient:
       "prerequisites", "projectGoal", "keyFunctionality",
       "audience", "functional", "problemStatement",
       "productVision", "businessGoal", "nonFunctional", "businessMetrics", "projectPlan"
-    )
+    ),
+    embedders = Map(EmbedderName -> EmbedderConfig("userProvided", VectorDimensions))
   )
 
   def impl[F[_]: Async](
@@ -165,23 +186,26 @@ object MeilisearchProjectClient:
       raw.patchSettings(indexName, settings.asJson)
 
     override def index(project: Project): EitherT[F, ClientError, Unit] =
-      raw.postDocuments(indexName, List(ProjectDocument.from(project)).asJson, Some("id"))
+      raw.postDocuments(indexName, List(ProjectDocument.toJson(project, None)).asJson, Some("id"))
 
-    override def indexMany(projects: List[Project]): EitherT[F, ClientError, Unit] =
+    override def indexMany(projects: List[Project], vectors: Map[ProjectId, Array[Double]] = Map.empty): EitherT[F, ClientError, Unit] =
       if projects.isEmpty then EitherT.pure(())
-      else raw.postDocuments(indexName, projects.map(ProjectDocument.from).asJson, Some("id"))
+      else raw.postDocuments(indexName, projects.map(p => ProjectDocument.toJson(p, vectors.get(p.id))).asJson, Some("id"))
 
     override def delete(id: ProjectId): EitherT[F, ClientError, Unit] =
       raw.deleteDocument(indexName, id.value)
 
-    override def search(query: ProjectSearchQuery): EitherT[F, ClientError, ProjectSearchResult] =
+    override def search(query: ProjectSearchQuery, userVector: Option[Array[Double]] = None): EitherT[F, ClientError, ProjectSearchResult] =
+      val hybrid = userVector.map(_ => HybridConfig(semanticRatio = 0.5, embedder = EmbedderName))
       val body = MeiliSearchRequest(
         q = query.q,
         filter = buildFilter(query),
         sort = buildSort(query.sort),
         offset = query.offset,
         limit = query.limit,
-        attributesToRetrieve = List("id")
+        attributesToRetrieve = List("id"),
+        vector = userVector.map(_.toList),
+        hybrid = hybrid
       )
       raw.search(indexName, body.asJson).flatMap { json =>
         EitherT.fromEither[F](
