@@ -292,9 +292,9 @@ object ProjectService:
       private def combineVectors(tags: Option[Array[Double]], text: Option[Array[Double]]): Option[Array[Double]] =
         (tags, text) match
           case (Some(t), Some(tx)) => Some(t.zip(tx).map((a, b) => (a + b) / 2))
-          case (Some(t), None)     => Some(t)
-          case (None, Some(tx))    => Some(tx)
-          case (None, None)        => None
+          case (Some(t), None) => Some(t)
+          case (None, Some(tx)) => Some(tx)
+          case (None, None) => None
 
       private def loadWithLikes(userId: UserId, ids: List[ProjectId], total: Long, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse] =
         for {

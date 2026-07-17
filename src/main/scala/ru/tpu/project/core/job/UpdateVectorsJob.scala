@@ -65,9 +65,9 @@ object UpdateVectorsJob:
   private def combineVectors(tags: Option[Array[Double]], text: Option[Array[Double]]): Option[Array[Double]] =
     (tags, text) match
       case (Some(t), Some(tx)) => Some(t.zip(tx).map((a, b) => (a + b) / 2))
-      case (Some(t), None)     => Some(t)
-      case (None, Some(tx))    => Some(tx)
-      case (None, None)        => None
+      case (Some(t), None) => Some(t)
+      case (None, Some(tx)) => Some(tx)
+      case (None, None) => None
 
   private def processUsers[F[_]: Async](
     userRepo: UserRepository[F],
