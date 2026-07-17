@@ -23,7 +23,11 @@ object WeekNumber:
   given Schema[WeekNumber] = Schema.schemaForInt.map(i => fromInt(i).toOption)(_.value)
   given Codec[String, WeekNumber, CodecFormat.TextPlain] =
     Codec.int.mapDecode { i =>
-      fromInt(i) match
+      fromInt(i) match {
         case Right(w) => sttp.tapir.DecodeResult.Value(w)
-        case Left(err) => sttp.tapir.DecodeResult.Error(i.toString, ValidationError.Invalid("INVALID_WEEK", err.msg))
+        case Left(err) => sttp.tapir.DecodeResult.Error(i.toString, err)
+      }
     }(_.value)
+  given Meta[WeekNumber] = Meta[Int].imap(i =>
+    fromInt(i).fold(err => throw err, identity)
+  )(_.value)

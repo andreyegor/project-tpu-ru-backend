@@ -33,7 +33,11 @@ object ScoreAmount:
   given Schema[ScoreAmount] = Schema.schemaForInt.map(s => fromInt(s).toOption)(_.value)
   given Codec[String, ScoreAmount, CodecFormat.TextPlain] =
     Codec.int.mapDecode { s =>
-      fromInt(s) match
+      fromInt(s) match {
         case Right(sa) => sttp.tapir.DecodeResult.Value(sa)
-        case Left(err) => sttp.tapir.DecodeResult.Error(s.toString, ValidationError.Invalid("INVALID_SCORE", err.msg))
+        case Left(err) => sttp.tapir.DecodeResult.Error(s.toString, err)
+      }
     }(_.value)
+  given Meta[ScoreAmount] = Meta[Int].imap(s =>
+    fromInt(s).fold(err => throw err, identity)
+  )(_.value)
