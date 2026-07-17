@@ -2,10 +2,12 @@ package ru.tpu.project.core.domain.score
 
 import io.circe.Decoder
 import io.circe.Encoder
-import io.circe.derivation.{Configuration, ConfiguredCodec}
+import io.circe.derivation.Configuration
+import io.circe.derivation.ConfiguredCodec
 import io.circe.generic.semiauto.*
-import ru.tpu.project.core.domain.project.ProjectId
 import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.sprint.SprintId
 import ru.tpu.project.core.domain.project.sprint.WeekNumber
 import ru.tpu.project.core.domain.user.UserId

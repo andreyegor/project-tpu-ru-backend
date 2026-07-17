@@ -7,9 +7,9 @@ import sttp.tapir.Schema
 
 import java.time.LocalDate
 
+import ru.tpu.project.core.domain.common.time.given
 import ru.tpu.project.core.domain.project.sprint.Sprint
 import ru.tpu.project.core.domain.project.sprint.SprintId
-import ru.tpu.project.core.domain.common.time.given
 
 case class SprintResponse(
   id: SprintId,

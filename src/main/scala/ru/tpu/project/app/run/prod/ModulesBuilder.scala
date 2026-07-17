@@ -57,7 +57,6 @@ object ModulesBuilder:
       likeRepo = infra.repository.LikeDoobie.impl(xa)
       sprintRepo = infra.repository.SprintDoobie.impl(xa)
 
-
       authServiseAlg = auth.AuthService.impl(
         tokensBuilder,
         uniApiClient,

@@ -2,12 +2,14 @@ package ru.tpu.project.infra.repository
 
 import cats.data.EitherT
 import cats.effect.Async
-import cats.implicits.{toFunctorOps, toTraverseOps}
+import cats.implicits.toFunctorOps
+import cats.implicits.toTraverseOps
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
 
 import java.time.LocalDate
+
 import ru.tpu.project.core.algebra.repository.sprint.SprintRepository
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.sprint.Sprint
