@@ -194,7 +194,7 @@ object UserDoobie:
         val vkValue = u.meta.flatMap(_.messengers).flatMap(_.vk).map(_.value)
         val elementValue = u.meta.flatMap(_.messengers).flatMap(_.element).map(_.value)
         val portfolioLinkProvided = u.meta.flatMap(_.portfolioLink).isDefined
-        val portfolioLinkValue = u.meta.flatMap(_.portfolioLink).map(_.value)
+        val portfolioLinkValue = u.meta.flatMap(_.portfolioLink).flatten.map(_.value)
 
         val upsertUser: ConnectionIO[Int] =
           sql"""

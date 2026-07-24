@@ -12,7 +12,7 @@ case class UpdateProfileMetaRequest(
   bio: Option[SafeString[0, 512]] = None,
   skills: Option[List[UserRoleTypeSkillIds]] = None,
   messengers: Option[UserMessengers] = None,
-  portfolioLink: Option[Link] = None
+  portfolioLink: Option[Option[Link]] = None
 )
 object UpdateProfileMetaRequest:
   given Encoder[UpdateProfileMetaRequest] = deriveEncoder

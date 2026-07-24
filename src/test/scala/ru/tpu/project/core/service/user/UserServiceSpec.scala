@@ -210,7 +210,7 @@ class UserServiceSpec extends CatsEffectSuite:
     val updateReq = UpdateProfileMetaRequest(
       bio = Some(newBio),
       skills = Some(newSkillIds),
-      portfolioLink = Some(newPortfolioLink)
+      portfolioLink = Some(Some(newPortfolioLink))
     )
 
     env.userRepo.findByIdResult = _ => repoOk(Some(mockUser))
