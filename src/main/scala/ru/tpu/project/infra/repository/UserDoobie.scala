@@ -11,6 +11,7 @@ import doobie.postgres.implicits.*
 import ru.tpu.project.core.algebra.repository.user.*
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
+import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
@@ -57,7 +58,7 @@ object UserDoobie:
     val runDoobie = RunDoobie.impl[F](xa)
     new UserRepository[F]:
 
-      private type UserRow = (Int, String, Option[String], String, String, String, Array[String], Option[String], Option[String], Option[String])
+      private type UserRow = (Int, String, Option[String], String, String, String, Array[String], Option[String], Option[String], Option[String], Option[String])
 
       private def loadUsersBatch(rows: List[UserRow]): ConnectionIO[List[User]] =
         if rows.isEmpty then List.empty.pure[ConnectionIO]
@@ -106,7 +107,7 @@ object UserDoobie:
 
           } yield
             rows.map { row =>
-              val (userId, email, profilePic, firstName, lastName, bio, excludedCaps, tg, vk, element) = row
+              val (userId, email, profilePic, firstName, lastName, bio, excludedCaps, tg, vk, element, portfolioLink) = row
               val roleNames = rolesByUser.getOrElse(userId, List.empty)
 
               val excludedSet = excludedCaps
@@ -164,7 +165,8 @@ object UserDoobie:
                     telegram = tg.flatMap(v => LimitedString.from[1, 255](v).toOption),
                     vk = vk.flatMap(v => LimitedString.from[1, 255](v).toOption),
                     element = element.flatMap(v => LimitedString.from[1, 255](v).toOption)
-                  )
+                  ),
+                  portfolioLink = portfolioLink.flatMap(p => Link.from(p).toOption)
                 )
               )
             }
@@ -172,7 +174,7 @@ object UserDoobie:
       private def loadUserById(userId: Int): ConnectionIO[Option[User]] =
         sql"""
           SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
-                 messenger_telegram, messenger_vk, messenger_element
+                 messenger_telegram, messenger_vk, messenger_element, portfolio_link
           FROM users
           WHERE user_id = $userId
         """.query[UserRow].option.flatMap:
@@ -191,11 +193,13 @@ object UserDoobie:
         val telegramValue = u.meta.flatMap(_.messengers).flatMap(_.telegram).map(_.value)
         val vkValue = u.meta.flatMap(_.messengers).flatMap(_.vk).map(_.value)
         val elementValue = u.meta.flatMap(_.messengers).flatMap(_.element).map(_.value)
+        val portfolioLinkProvided = u.meta.flatMap(_.portfolioLink).isDefined
+        val portfolioLinkValue = u.meta.flatMap(_.portfolioLink).map(_.value)
 
         val upsertUser: ConnectionIO[Int] =
           sql"""
             INSERT INTO users (
-              user_id, email, profile_picture, first_name, last_name, bio
+              user_id, email, profile_picture, first_name, last_name, bio, portfolio_link
             )
             VALUES (
               ${u.userID.value},
@@ -203,7 +207,8 @@ object UserDoobie:
               CASE WHEN $profilePictureProvided THEN $profilePictureValue ELSE NULL END,
               COALESCE($firstName, ''),
               COALESCE($lastName, ''),
-              COALESCE($bio, '')
+              COALESCE($bio, ''),
+              CASE WHEN $portfolioLinkProvided THEN $portfolioLinkValue ELSE NULL END
             )
             ON CONFLICT (user_id)
             DO UPDATE SET
@@ -215,6 +220,7 @@ object UserDoobie:
               messenger_telegram = CASE WHEN $messengersProvided THEN $telegramValue ELSE users.messenger_telegram END,
               messenger_vk = CASE WHEN $messengersProvided THEN $vkValue ELSE users.messenger_vk END,
               messenger_element = CASE WHEN $messengersProvided THEN $elementValue ELSE users.messenger_element END,
+              portfolio_link = CASE WHEN $portfolioLinkProvided THEN $portfolioLinkValue ELSE users.portfolio_link END,
               vectors_outdated = TRUE
           """.update.run
 
@@ -250,7 +256,7 @@ object UserDoobie:
           runDoobie(
             (fr"""
               SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
-                     messenger_telegram, messenger_vk, messenger_element
+                     messenger_telegram, messenger_vk, messenger_element, portfolio_link
               FROM users
               WHERE """ ++ Fragments.in(fr"user_id", nel))
               .query[UserRow]
@@ -268,7 +274,7 @@ object UserDoobie:
               """.query[Int].unique
               rows <- sql"""
                 SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
-                       messenger_telegram, messenger_vk, messenger_element
+                       messenger_telegram, messenger_vk, messenger_element, portfolio_link
                 FROM users
                 ORDER BY user_id
                 LIMIT $limit
@@ -285,7 +291,7 @@ object UserDoobie:
               """.query[Int].unique
               rows <- sql"""
                 SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
-                       messenger_telegram, messenger_vk, messenger_element
+                       messenger_telegram, messenger_vk, messenger_element, portfolio_link
                 FROM users
                 WHERE lower($normalizedQuery) <% lower(email || ' ' || first_name || ' ' || last_name)
                 ORDER BY word_similarity(
