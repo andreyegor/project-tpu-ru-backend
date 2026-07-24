@@ -71,7 +71,8 @@ object UserService:
             meta = Some(DtoUserUpdateMeta(
               bio = updateReq.bio,
               skillIds = updateReq.skills,
-              messengers = updateReq.messengers
+              messengers = updateReq.messengers,
+              portfolioLink = updateReq.portfolioLink
             ))
           )
 
