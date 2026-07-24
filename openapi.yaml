@@ -3979,6 +3979,8 @@ components:
             $ref: '#/components/schemas/UserRoleTypeSkillIds'
         messengers:
           $ref: '#/components/schemas/UserMessengers'
+        portfolioLink:
+          type: string
     UpdateProjectRequest:
       title: UpdateProjectRequest
       oneOf:
@@ -4171,6 +4173,8 @@ components:
             $ref: '#/components/schemas/UserRoleTypeSkills'
         messengers:
           $ref: '#/components/schemas/UserMessengers'
+        portfolioLink:
+          type: string
     UserResponse:
       title: UserResponse
       type: object
