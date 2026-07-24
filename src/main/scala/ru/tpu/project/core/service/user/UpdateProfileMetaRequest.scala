@@ -4,7 +4,9 @@ import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
-import ru.tpu.project.core.domain.common.strings.{Link, SafeString}
+
+import ru.tpu.project.core.domain.common.strings.Link
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.user.UserMessengers
 import ru.tpu.project.core.domain.user.usecase.dto.UserRoleTypeSkillIds
 
