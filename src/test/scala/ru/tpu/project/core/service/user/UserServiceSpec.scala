@@ -224,7 +224,7 @@ class UserServiceSpec extends CatsEffectSuite:
 
       assertEquals(savedMeta.bio, Some(newBio))
       assertEquals(savedMeta.skillIds, Some(newSkillIds))
-      assertEquals(savedMeta.portfolioLink, Some(newPortfolioLink))
+      assertEquals(savedMeta.portfolioLink, Some(Some(newPortfolioLink)))
     }
 
   test("updateProfileMeta should fail with NotFound if user doesn't exist"):
