@@ -5,7 +5,8 @@ import io.circe.Encoder
 import io.circe.generic.semiauto.*
 import sttp.tapir.Schema
 
-import ru.tpu.project.core.domain.error.{AppError, ValidationError}
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.ValidationError
 
 case class StudentWallet private (
   disciplineTarget: ScoreAmount, // Сколько всего надо для зачета (тип или 55 если там зачёт, или 100 если дифф.зачёт/оценка)
@@ -31,7 +32,7 @@ case class StudentWallet private (
       val newStoreCurrency = ScoreAmount.fromInt(storeCurrency.value + earned.value).toOption.get
       this.copy(storeCurrency = newStoreCurrency)
 
-  //todo в будущем трата баллов
+  // todo в будущем трата баллов
 //  def spendInStore(cost: ScoreAmount): Either[AppError, StudentWallet] =
 //    storeCurrency - cost match
 //      case Right(newBalance) => Right(this.copy(storeCurrency = newBalance))

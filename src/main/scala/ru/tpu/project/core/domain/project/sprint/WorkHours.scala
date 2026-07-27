@@ -7,7 +7,8 @@ import sttp.tapir.Codec
 import sttp.tapir.CodecFormat
 import sttp.tapir.Schema
 
-import ru.tpu.project.core.domain.error.{AppError, ValidationError}
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.ValidationError
 
 // Часы за неделю (не можем же мы 100 часов в неделю поставить?)
 opaque type WorkHours = Int
