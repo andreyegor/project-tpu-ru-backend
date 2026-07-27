@@ -28,5 +28,6 @@ final case class Modules[F[_]](
   projectRepo: algebra.repository.project.ProjectRepository[F],
   sprintRepo: algebra.repository.sprint.SprintRepository[F],
   fileStorage: algebra.storage.FileStorage[F],
+  embeddingClient: algebra.client.embedding.EmbeddingClient[F],
   publicBaseUrl: String
 )

@@ -20,3 +20,9 @@ trait UserRepository[F[_]]:
   ): EitherT[F, RepositoryError, Int]
   def findCapabilities(u: UserId): EitherT[F, RepositoryError, Set[UserCapability]]
   def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[F, RepositoryError, Int]
+  def findMany(ids: List[UserId]): EitherT[F, RepositoryError, List[User]]
+  def findVectors(userIds: List[UserId]): EitherT[F, RepositoryError, List[(userId: UserId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]]
+
+  def findOutdatedIds(limit: Int): EitherT[F, RepositoryError, List[UserId]]
+
+  def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]): EitherT[F, RepositoryError, Unit]

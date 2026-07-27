@@ -214,7 +214,8 @@ object UserDoobie:
               bio = CASE WHEN $bio IS NOT NULL THEN $bio ELSE users.bio END,
               messenger_telegram = CASE WHEN $messengersProvided THEN $telegramValue ELSE users.messenger_telegram END,
               messenger_vk = CASE WHEN $messengersProvided THEN $vkValue ELSE users.messenger_vk END,
-              messenger_element = CASE WHEN $messengersProvided THEN $elementValue ELSE users.messenger_element END
+              messenger_element = CASE WHEN $messengersProvided THEN $elementValue ELSE users.messenger_element END,
+              vectors_outdated = TRUE
           """.update.run
 
         val updateSkills: Option[ConnectionIO[Unit]] = skillIds.map { roleTypeSkillIdsList =>
@@ -241,6 +242,21 @@ object UserDoobie:
 
       override def find(u: UserId): EitherT[F, RepositoryError, Option[User]] =
         runDoobie(loadUserById(u.value))
+
+      override def findMany(ids: List[UserId]): EitherT[F, RepositoryError, List[User]] =
+        if ids.isEmpty then EitherT.pure(List.empty)
+        else
+          val nel = NonEmptyList.fromListUnsafe(ids.map(_.value))
+          runDoobie(
+            (fr"""
+              SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
+                     messenger_telegram, messenger_vk, messenger_element
+              FROM users
+              WHERE """ ++ Fragments.in(fr"user_id", nel))
+              .query[UserRow]
+              .to[List]
+              .flatMap(loadUsersBatch)
+          )
 
       override def find(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, FindUserPayload] =
         val normalizedQuery = query.trim
@@ -421,3 +437,38 @@ object UserDoobie:
         } yield combineCapabilities(roleNames, excluded)
 
         runDoobie(query)
+
+      override def findVectors(
+        userIds: List[UserId]
+      ): EitherT[F, RepositoryError, List[(userId: UserId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]] =
+        if userIds.isEmpty then EitherT.pure(List.empty)
+        else
+          val idStrs = NonEmptyList.fromListUnsafe(userIds.map(_.value))
+          val query = (fr"""
+              SELECT user_id, tags_vector, text_vector
+              FROM users
+              WHERE """ ++ Fragments.in(fr"user_id", idStrs))
+            .query[(UserId, Option[PgVector], Option[PgVector])]
+            .map((id, tagsVec, textVec) =>
+              (userId = id, tagsVector = tagsVec.map(_.toArray), textVector = textVec.map(_.toArray))
+            )
+            .to[List]
+
+          runDoobie(query)
+
+      override def findOutdatedIds(limit: Int): EitherT[F, RepositoryError, List[UserId]] =
+        runDoobie(
+          sql"SELECT user_id FROM users WHERE vectors_outdated = TRUE LIMIT $limit"
+            .query[Int]
+            .to[List]
+            .map(_.map(UserId.apply))
+        )
+
+      override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]): EitherT[F, RepositoryError, Unit] =
+        runDoobie(
+          sql"""
+            UPDATE users
+            SET tags_vector = ${PgVector(tagsVector)}, text_vector = ${PgVector(textVector)}, vectors_outdated = FALSE
+            WHERE user_id = ${userId.value}
+          """.update.run.void
+        )

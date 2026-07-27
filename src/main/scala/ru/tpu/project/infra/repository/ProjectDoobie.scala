@@ -393,7 +393,7 @@ object ProjectDoobie:
 
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] =
         val transaction: ConnectionIO[Unit] = for {
-          _ <- sql"UPDATE projects SET title = ${updateDto.details.title}, description = ${updateDto.details.description}, primary_tag_id = ${updateDto.primaryTagId.value}, edited_at = NOW() WHERE project_id = ${projectId.value}".update.run.void
+          _ <- sql"UPDATE projects SET title = ${updateDto.details.title}, description = ${updateDto.details.description}, primary_tag_id = ${updateDto.primaryTagId.value}, edited_at = NOW(), vectors_outdated = TRUE WHERE project_id = ${projectId.value}".update.run.void
 
           _ <- updateDto.details match
             case s: DtoProjectDetailsUpdate.Study =>
@@ -557,3 +557,37 @@ object ProjectDoobie:
           """.query[String].to[List].map(_.map(ProjectId.unsafe))
         } yield (ids, total)
         runDoobie(query)
+      override def findVectors(
+        projectIds: List[ProjectId]
+      ): EitherT[F, RepositoryError, List[(projectId: ProjectId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]] =
+        if projectIds.isEmpty then EitherT.pure(List.empty)
+        else
+          val idStrs = NonEmptyList.fromListUnsafe(projectIds.map(_.value))
+          val query = (fr"""
+              SELECT project_id, tags_vector, text_vector
+              FROM projects
+              WHERE """ ++ Fragments.in(fr"project_id", idStrs))
+            .query[(String, Option[PgVector], Option[PgVector])]
+            .map((id, tagsVec, textVec) =>
+              (projectId = ProjectId.unsafe(id), tagsVector = tagsVec.map(_.toArray), textVector = textVec.map(_.toArray))
+            )
+            .to[List]
+
+          runDoobie(query)
+
+      override def findOutdatedIds(limit: Int): EitherT[F, RepositoryError, List[ProjectId]] =
+        runDoobie(
+          sql"SELECT project_id FROM projects WHERE vectors_outdated = TRUE LIMIT $limit"
+            .query[String]
+            .to[List]
+            .map(_.map(ProjectId.unsafe))
+        )
+
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]): EitherT[F, RepositoryError, Unit] =
+        runDoobie(
+          sql"""
+            UPDATE projects
+            SET tags_vector = ${PgVector(tagsVector)}, text_vector = ${PgVector(textVector)}, vectors_outdated = FALSE
+            WHERE project_id = ${projectId.value}
+          """.update.run.void
+        )

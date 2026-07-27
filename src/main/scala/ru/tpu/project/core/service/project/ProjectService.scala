@@ -7,14 +7,15 @@ import cats.effect.Clock
 import cats.implicits.catsSyntaxApplicativeError
 import cats.implicits.toBifunctorOps
 import cats.implicits.toFlatMapOps
-import io.scalaland.chimney.dsl.*
 import org.typelevel.log4cats.Logger
 
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
+import ru.tpu.project.core.algebra.client.search.SearchSort
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
+import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -46,6 +47,7 @@ trait ProjectService[F[_]]:
 object ProjectService:
   def impl[F[_]: Async](
     projectRepo: ProjectRepository[F],
+    userRepo: UserRepository[F],
     checkCapabilities: CheckCapabilities[F],
     searchClient: ProjectSearchClient[F],
     likeRepo: LikeRepository[F],
@@ -195,13 +197,9 @@ object ProjectService:
           effectiveQuery <-
             if canSearchAny then EitherT.rightT[F, AppError](query)
             else
-              val normalized = query
-                .into[ProjectSearchQuery]
-                .withFieldComputed(
-                  _.statuses,
-                  q => if q.statuses.isEmpty then List(ProjectStatus.Approved, ProjectStatus.Active, ProjectStatus.Completed) else q.statuses
-                )
-                .transform
+              val normalized = query.copy(
+                statuses = if query.statuses.isEmpty then List(ProjectStatus.Approved, ProjectStatus.Active, ProjectStatus.Completed) else query.statuses
+              )
               val publicStatusesOnly = (normalized.statuses.toSet -- Set(ProjectStatus.Approved, ProjectStatus.Active, ProjectStatus.Completed)).isEmpty
               EitherT.cond[F](
                 publicStatusesOnly,
@@ -209,7 +207,16 @@ object ProjectService:
                 AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError
               )
 
-          result <- searchClient.search(effectiveQuery).leftWiden[AppError]
+          userVector <-
+            if effectiveQuery.sort == SearchSort.Relevance then
+              callerId match
+                case None => EitherT.pure[F, AppError](None)
+                case Some(uid) =>
+                  userRepo.findVectors(List(uid)).leftWiden[AppError].map { rows =>
+                    rows.headOption.flatMap(row => combineVectors(row.tagsVector, row.textVector))
+                  }
+            else EitherT.pure[F, AppError](None)
+          result <- searchClient.search(effectiveQuery, userVector).leftWiden[AppError]
           projects <- projectRepo.findMany(result.ids).leftWiden[AppError]
           likedIds <- callerId match
             case None => EitherT.pure[F, AppError](Set.empty[ProjectId])
@@ -281,6 +288,13 @@ object ProjectService:
 
       override def unlikeProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =
         likeRepo.unlike(projectId, userId).leftWiden[AppError]
+
+      private def combineVectors(tags: Option[Array[Double]], text: Option[Array[Double]]): Option[Array[Double]] =
+        (tags, text) match
+          case (Some(t), Some(tx)) => Some(t.zip(tx).map((a, b) => (a + b) / 2))
+          case (Some(t), None) => Some(t)
+          case (None, Some(tx)) => Some(tx)
+          case (None, None) => None
 
       private def loadWithLikes(userId: UserId, ids: List[ProjectId], total: Long, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse] =
         for {

@@ -119,6 +119,18 @@ class UserServiceSpec extends CatsEffectSuite:
       override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
         findCapabilitiesResult
 
+      override def findMany(ids: List[UserId]): EitherT[IO, RepositoryError, List[User]] =
+        repoOk(List.empty)
+
+      override def findVectors(userIds: List[UserId]): EitherT[IO, RepositoryError, List[(userId: UserId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]] =
+        repoOk(List.empty)
+
+      override def findOutdatedIds(limit: Int): EitherT[IO, RepositoryError, List[UserId]] =
+        repoOk(List.empty)
+
+      override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]): EitherT[IO, RepositoryError, Unit] =
+        repoOk(())
+
     val userRepo = new FakeUserRepo
     val checkCapabilities: CheckCapabilities[IO] = CheckCapabilities.impl[IO](userRepo)
     val service: UserService[IO] = UserService.impl[IO](userRepo, checkCapabilities)

@@ -13,6 +13,8 @@ import ru.tpu.project.*
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.core.*
 import ru.tpu.project.core.service.*
+import ru.tpu.project.infra.client.infinity.InfinityConfig
+import ru.tpu.project.infra.client.infinity.InfinityEmbeddingClient
 import ru.tpu.project.infra.client.meilisearch.MeilisearchConfig
 import ru.tpu.project.infra.client.meilisearch.MeilisearchProjectClient
 import ru.tpu.project.infra.client.meilisearch.MeilisearchRawClient
@@ -31,6 +33,7 @@ object ModulesBuilder:
       meiliRaw = MeilisearchRawClient.impl[F](secrets.meilisearchConfig, client)
       searchClient = MeilisearchProjectClient.impl[F](meiliRaw, "projects")
       _ <- Resource.eval(searchClient.setupIndex)
+      embeddingClient = InfinityEmbeddingClient.impl[F](secrets.infinityConfig, client)
 
       tokensBuilder = infra.crypto.TokensBuilder
         .impl[F](secrets.tokensBuilderKey)
@@ -70,7 +73,7 @@ object ModulesBuilder:
 
       userServiceAlg = service.user.UserService.impl(userRepo, checkCapabilities)
 
-      projectServiceAlg = service.project.ProjectService.impl(projectRepo, checkCapabilities, searchClient, likeRepo, applicationRepo)
+      projectServiceAlg = service.project.ProjectService.impl(projectRepo, userRepo, checkCapabilities, searchClient, likeRepo, applicationRepo)
       applicationServiceAlg = service.application.ApplicationService.impl(applicationRepo, projectRepo, checkCapabilities)
       partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, checkCapabilities)
       skillsServiceAlg = service.skill.SkillsService.impl(skillsRepo, checkCapabilities)
@@ -105,6 +108,7 @@ object ModulesBuilder:
         projectRepo,
         sprintRepo,
         fileStorage,
+        embeddingClient,
         secrets.publicBaseUrl
       )
     } yield modules
@@ -114,6 +118,7 @@ object ModulesBuilder:
     tokensEncryptionKey: String,
     apiConfig: TPUAPIConfig,
     meilisearchConfig: MeilisearchConfig,
+    infinityConfig: InfinityConfig,
     uploadDir: String,
     publicBaseUrl: String
   )
