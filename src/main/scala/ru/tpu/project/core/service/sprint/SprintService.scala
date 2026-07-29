@@ -9,7 +9,9 @@ import java.time.ZoneId
 
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.algebra.repository.sprint.SprintRepository
-import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
 
 trait SprintService[F[_]]:
@@ -26,7 +28,7 @@ object SprintService:
 
       override def getCurrentSprints: EitherT[F, AppError, List[SprintResponse]] =
         for {
-          today   <- EitherT.rightT[F, AppError](LocalDate.now())
+          today <- EitherT.rightT[F, AppError](LocalDate.now())
           sprints <- sprintRepo.findCurrentSprints(today).leftWiden[AppError]
         } yield sprints.map(s => SprintResponse.fromSprint(s, isCurrent = true))
 
@@ -51,10 +53,11 @@ object SprintService:
 
           sprints <- sprintRepo.findByMonth(year, month).leftWiden[AppError]
 
-        } yield sprints.map { s =>
-          val isCurrent = !today.isBefore(s.startDate) && !today.isAfter(s.endDate)
-          SprintResponse.fromSprint(s, isCurrent)
-        }
+        } yield
+          sprints.map { s =>
+            val isCurrent = !today.isBefore(s.startDate) && !today.isAfter(s.endDate)
+            SprintResponse.fromSprint(s, isCurrent)
+          }
 
       override def getSprintsByProject(projectId: ProjectId): EitherT[F, AppError, List[SprintResponse]] =
         for {
@@ -66,10 +69,11 @@ object SprintService:
           deadlines = project.checkpoints.checkpoints.map(_.deadline)
 
           startDate = if (deadlines.nonEmpty) (createdLocalDate :: deadlines).min else createdLocalDate
-          endDate   = if (deadlines.nonEmpty) deadlines.max else startDate.plusMonths(4)
+          endDate = if (deadlines.nonEmpty) deadlines.max else startDate.plusMonths(4)
 
           sprints <- sprintRepo.findByDateRange(startDate, endDate).leftWiden[AppError]
-        } yield sprints.map { s =>
-          val isCurrent = !today.isBefore(s.startDate) && !today.isAfter(s.endDate)
-          SprintResponse.fromSprint(s, isCurrent)
-        }
+        } yield
+          sprints.map { s =>
+            val isCurrent = !today.isBefore(s.startDate) && !today.isAfter(s.endDate)
+            SprintResponse.fromSprint(s, isCurrent)
+          }
