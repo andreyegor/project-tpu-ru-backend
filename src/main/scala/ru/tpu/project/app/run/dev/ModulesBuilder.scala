@@ -81,7 +81,7 @@ object ModulesBuilder:
       tagServiceAlg = service.tag.TagService.impl(tagRepo, tagGroupRepo, checkCapabilities)
       checkpointServiceAlg = service.checkpoint.CheckpointService.impl(checkpointRepo, checkCapabilities)
       projectRoleTypeServiceAlg = service.projectRoleType.ProjectRoleTypeService.impl(roleTypeRepo, checkCapabilities)
-      sprintServiceAlg = service.sprint.SprintService.impl(sprintRepo)
+      sprintServiceAlg = service.sprint.SprintService.impl(projectRepo, sprintRepo)
 
       fileStorage = infra.storage.LocalFileStorage.impl[F](secrets.uploadDir)
 

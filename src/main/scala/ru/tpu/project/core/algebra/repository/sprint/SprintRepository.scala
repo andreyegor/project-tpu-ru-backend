@@ -10,4 +10,4 @@ import ru.tpu.project.core.domain.project.sprint.Sprint
 trait SprintRepository[F[_]]:
   def findCurrentSprints(today: LocalDate): EitherT[F, RepositoryError, List[Sprint]]
   def findByMonth(year: Int, month: Int): EitherT[F, RepositoryError, List[Sprint]]
-  def save(sprints: List[Sprint]): EitherT[F, RepositoryError, Unit]
+  def findByDateRange(startDate: LocalDate, endDate: LocalDate): EitherT[F, RepositoryError, List[Sprint]]

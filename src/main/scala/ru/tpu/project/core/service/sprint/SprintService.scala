@@ -5,42 +5,30 @@ import cats.effect.Sync
 import cats.syntax.all.*
 
 import java.time.LocalDate
-import java.time.YearMonth
+import java.time.ZoneId
 
+import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.algebra.repository.sprint.SprintRepository
-import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.error.ValidationError
-import ru.tpu.project.core.domain.project.sprint.Sprint
+import ru.tpu.project.core.domain.error.{AppError, RepositoryError, ValidationError}
+import ru.tpu.project.core.domain.project.ProjectId
 
 trait SprintService[F[_]]:
   def getCurrentSprints: EitherT[F, AppError, List[SprintResponse]]
   def getSprintsByMonth(yearOpt: Option[Int], monthOpt: Option[Int]): EitherT[F, AppError, List[SprintResponse]]
+  def getSprintsByProject(projectId: ProjectId): EitherT[F, AppError, List[SprintResponse]]
 
 object SprintService:
-  def impl[F[_]: Sync](sprintRepo: SprintRepository[F]): SprintService[F] =
+  def impl[F[_]: Sync](
+    projectRepo: ProjectRepository[F],
+    sprintRepo: SprintRepository[F]
+  ): SprintService[F] =
     new SprintService[F]:
-
-      private def getOrGenerateSprintsForMonth(year: Int, month: Int): EitherT[F, AppError, List[Sprint]] =
-        sprintRepo.findByMonth(year, month).leftWiden[AppError].flatMap { sprints =>
-          if (sprints.nonEmpty) EitherT.pure[F, AppError](sprints)
-          else
-            val yearMonth = YearMonth.of(year, month)
-            EitherT.fromEither[F](Sprint.calculateDefaultSprints(yearMonth)).flatMap { case (s1, s2) =>
-              val calculated = List(s1, s2)
-              sprintRepo.save(calculated).leftWiden[AppError].as(calculated)
-            }
-        }
 
       override def getCurrentSprints: EitherT[F, AppError, List[SprintResponse]] =
         for {
-          today <- EitherT.rightT[F, AppError](LocalDate.now())
+          today   <- EitherT.rightT[F, AppError](LocalDate.now())
           sprints <- sprintRepo.findCurrentSprints(today).leftWiden[AppError]
-          currentSprints <- if (sprints.nonEmpty) EitherT.pure[F, AppError](sprints)
-          else
-            getOrGenerateSprintsForMonth(today.getYear, today.getMonthValue).map { generated =>
-              generated.filter(s => !today.isBefore(s.startDate) && !today.isAfter(s.endDate))
-            }
-        } yield currentSprints.map(s => SprintResponse.fromSprint(s, isCurrent = true))
+        } yield sprints.map(s => SprintResponse.fromSprint(s, isCurrent = true))
 
       override def getSprintsByMonth(
         yearOpt: Option[Int],
@@ -51,8 +39,6 @@ object SprintService:
 
           year <- EitherT.fromEither[F](yearOpt match {
             case Some(y) if y <= 0 => Left(ValidationError.Invalid("INVALID_YEAR", "Year must be a positive integer"))
-            case Some(y) if y < today.getYear - 1 || y > today.getYear + 1 =>
-              Left(ValidationError.Invalid("INVALID_YEAR", s"Year must be within 1 year of the current year (${today.getYear})"))
             case Some(y) => Right(y)
             case None => Right(today.getYear)
           })
@@ -63,10 +49,27 @@ object SprintService:
             case None => Right(today.getMonthValue)
           })
 
-          sprints <- getOrGenerateSprintsForMonth(year, month)
+          sprints <- sprintRepo.findByMonth(year, month).leftWiden[AppError]
 
-        } yield
-          sprints.map { s =>
-            val isCurrent = !today.isBefore(s.startDate) && !today.isAfter(s.endDate)
-            SprintResponse.fromSprint(s, isCurrent)
-          }
+        } yield sprints.map { s =>
+          val isCurrent = !today.isBefore(s.startDate) && !today.isAfter(s.endDate)
+          SprintResponse.fromSprint(s, isCurrent)
+        }
+
+      override def getSprintsByProject(projectId: ProjectId): EitherT[F, AppError, List[SprintResponse]] =
+        for {
+          today <- EitherT.rightT[F, AppError](LocalDate.now())
+          projectOpt <- projectRepo.find(projectId).leftWiden[AppError]
+          project <- EitherT.fromOption[F](projectOpt, RepositoryError.NotFound("PROJECT_NOT_FOUND", s"Project $projectId not found"): AppError)
+
+          createdLocalDate = project.createdAt.atZone(ZoneId.of("UTC")).toLocalDate
+          deadlines = project.checkpoints.checkpoints.map(_.deadline)
+
+          startDate = if (deadlines.nonEmpty) (createdLocalDate :: deadlines).min else createdLocalDate
+          endDate   = if (deadlines.nonEmpty) deadlines.max else startDate.plusMonths(4)
+
+          sprints <- sprintRepo.findByDateRange(startDate, endDate).leftWiden[AppError]
+        } yield sprints.map { s =>
+          val isCurrent = !today.isBefore(s.startDate) && !today.isAfter(s.endDate)
+          SprintResponse.fromSprint(s, isCurrent)
+        }

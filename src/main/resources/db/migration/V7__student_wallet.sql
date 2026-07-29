@@ -1,3 +1,4 @@
+-- Спринты проектов
 CREATE TABLE sprints (
     sprint_id VARCHAR(16) PRIMARY KEY,
     start_date DATE NOT NULL,
@@ -33,6 +34,7 @@ CREATE TABLE score_transactions (
 
     -- Для EarnedFromSprint
     sprint_id VARCHAR(16) REFERENCES sprints (sprint_id) ON DELETE SET NULL,
+    project_id VARCHAR(8) REFERENCES projects (project_id) ON DELETE SET NULL,
     week_number INT CHECK (week_number IN (1, 2)),
 
     -- Для AdminAdjustment
@@ -40,15 +42,71 @@ CREATE TABLE score_transactions (
     reason VARCHAR(255),
 
     -- Для StorePurchase
-    store_item_id UUID,
+    store_item_id VARCHAR(16),
 
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
 
     CHECK (
-        (tx_type = 'EarnedFromSprint' AND sprint_id IS NOT NULL AND week_number IS NOT NULL AND admin_id IS NULL AND reason IS NULL AND store_item_id IS NULL) OR
-        (tx_type = 'AdminAdjustment' AND admin_id IS NOT NULL AND reason IS NOT NULL AND sprint_id IS NULL AND week_number IS NULL AND store_item_id IS NULL) OR
-        (tx_type = 'StorePurchase' AND store_item_id IS NOT NULL AND sprint_id IS NULL AND week_number IS NULL AND admin_id IS NULL AND reason IS NULL)
+        (tx_type = 'EarnedFromSprint' AND sprint_id IS NOT NULL AND project_id IS NOT NULL AND week_number IS NOT NULL AND admin_id IS NULL AND reason IS NULL AND store_item_id IS NULL) OR
+        (tx_type = 'AdminAdjustment' AND admin_id IS NOT NULL AND reason IS NOT NULL AND sprint_id IS NULL AND project_id IS NULL AND week_number IS NULL AND store_item_id IS NULL) OR
+        (tx_type = 'StorePurchase' AND store_item_id IS NOT NULL AND sprint_id IS NULL AND project_id IS NULL AND week_number IS NULL AND admin_id IS NULL AND reason IS NULL)
     )
 );
 
 CREATE INDEX idx_score_transactions_student ON score_transactions (student_id);
+
+-- Сид глобальных спринтов на 2026 год
+INSERT INTO sprints (sprint_id, start_date, end_date) VALUES
+('2026_01_S1', '2026-01-01', '2026-01-15'),
+('2026_01_S2', '2026-01-16', '2026-01-31'),
+('2026_02_S1', '2026-02-01', '2026-02-13'),
+('2026_02_S2', '2026-02-14', '2026-02-28'),
+('2026_03_S1', '2026-03-01', '2026-03-13'),
+('2026_03_S2', '2026-03-14', '2026-03-31'),
+('2026_04_S1', '2026-04-01', '2026-04-15'),
+('2026_04_S2', '2026-04-16', '2026-04-30'),
+('2026_05_S1', '2026-05-01', '2026-05-15'),
+('2026_05_S2', '2026-05-16', '2026-05-31'),
+('2026_06_S1', '2026-06-01', '2026-06-15'),
+('2026_06_S2', '2026-06-16', '2026-06-30'),
+('2026_07_S1', '2026-07-01', '2026-07-15'),
+('2026_07_S2', '2026-07-16', '2026-07-31'),
+('2026_08_S1', '2026-08-01', '2026-08-14'),
+('2026_08_S2', '2026-08-15', '2026-08-31'),
+('2026_09_S1', '2026-09-01', '2026-09-15'),
+('2026_09_S2', '2026-09-16', '2026-09-30'),
+('2026_10_S1', '2026-10-01', '2026-10-15'),
+('2026_10_S2', '2026-10-16', '2026-10-31'),
+('2026_11_S1', '2026-11-01', '2026-11-13'),
+('2026_11_S2', '2026-11-14', '2026-11-30'),
+('2026_12_S1', '2026-12-01', '2026-12-15'),
+('2026_12_S2', '2026-12-16', '2026-12-31')
+ON CONFLICT (sprint_id) DO NOTHING;
+
+-- Сид глобальных спринтов на 2027 год
+INSERT INTO sprints (sprint_id, start_date, end_date) VALUES
+('2027_01_S1', '2027-01-01', '2027-01-15'),
+('2027_01_S2', '2027-01-16', '2027-01-31'),
+('2027_02_S1', '2027-02-01', '2027-02-12'),
+('2027_02_S2', '2027-02-13', '2027-02-28'),
+('2027_03_S1', '2027-03-01', '2027-03-15'),
+('2027_03_S2', '2027-03-16', '2027-03-31'),
+('2027_04_S1', '2027-04-01', '2027-04-15'),
+('2027_04_S2', '2027-04-16', '2027-04-30'),
+('2027_05_S1', '2027-05-01', '2027-05-14'),
+('2027_05_S2', '2027-05-15', '2027-05-31'),
+('2027_06_S1', '2027-06-01', '2027-06-15'),
+('2027_06_S2', '2027-06-16', '2027-06-30'),
+('2027_07_S1', '2027-07-01', '2027-07-15'),
+('2027_07_S2', '2027-07-16', '2027-07-31'),
+('2027_08_S1', '2027-08-01', '2027-08-13'),
+('2027_08_S2', '2027-08-14', '2027-08-31'),
+('2027_09_S1', '2027-09-01', '2027-09-15'),
+('2027_09_S2', '2027-09-16', '2027-09-30'),
+('2027_10_S1', '2027-10-01', '2027-10-15'),
+('2027_10_S2', '2027-10-16', '2027-10-31'),
+('2027_11_S1', '2027-11-01', '2027-11-15'),
+('2027_11_S2', '2027-11-16', '2027-11-30'),
+('2027_12_S1', '2027-12-01', '2027-12-15'),
+('2027_12_S2', '2027-12-16', '2027-12-31')
+ON CONFLICT (sprint_id) DO NOTHING;

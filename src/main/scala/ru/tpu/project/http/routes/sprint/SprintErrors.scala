@@ -14,6 +14,11 @@ object SprintErrors:
     "Sprint not found"
   )
 
+  private val projectNotFoundExample = ErrorPayload(
+    "PROJECT_NOT_FOUND",
+    "Project not found"
+  )
+
   private val invalidMonthExample = ErrorPayload(
     "INVALID_MONTH",
     "Month must be between 1 and 12"
@@ -33,6 +38,16 @@ object SprintErrors:
       )) {
         case (_, payload: ErrorPayload) =>
           payload.code == "SPRINT_NOT_FOUND"
+        case _ => false
+      },
+
+      oneOfVariantValueMatcher(fixedStatusError(
+        StatusCode.UnprocessableEntity,
+        "Project not found.",
+        projectNotFoundExample
+      )) {
+        case (_, payload: ErrorPayload) =>
+          payload.code == "PROJECT_NOT_FOUND"
         case _ => false
       },
 
