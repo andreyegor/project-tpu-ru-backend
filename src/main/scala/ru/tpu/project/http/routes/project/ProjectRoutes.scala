@@ -24,6 +24,7 @@ import ru.tpu.project.core.service.project.ProjectResponse
 import ru.tpu.project.core.service.project.ProjectSearchResponse
 import ru.tpu.project.core.service.project.ProjectService
 import ru.tpu.project.core.service.project.PromoteProjectRequest
+import ru.tpu.project.core.service.project.ReviewProjectRequest
 import ru.tpu.project.core.service.project.UpdateProjectRequest
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
@@ -98,6 +99,13 @@ object ProjectRoutes:
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Статус проекта успешно изменен"))
     .errorOut(createProjectErrorOutput)
 
+  // POST /api/projects/{projectId}/review
+  private val reviewProjectEndpoint = endpoint.post
+    .in("projects" / path[ProjectId]("projectId") / "review")
+    .in(jsonBody[ReviewProjectRequest].description("Вердикт модерации проекта"))
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Вердикт модератора успешно сохранен"))
+    .errorOut(createProjectErrorOutput)
+
   // PATCH /api/projects/{projectId}/promoted
   private val promoteProjectEndpoint = endpoint.patch
     .in("projects" / path[ProjectId]("projectId") / "promoted")
@@ -143,7 +151,7 @@ object ProjectRoutes:
   def authedEndpoints: List[AnyEndpoint] =
     List(
       createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint,
-      updateProjectStatusEndpoint, promoteProjectEndpoint,
+      updateProjectStatusEndpoint, reviewProjectEndpoint, promoteProjectEndpoint,
       likeProjectEndpoint, unlikeProjectEndpoint,
       myLikedProjectsEndpoint, myManagedProjectsEndpoint,
       myParticipatingProjectsEndpoint, myAppliedProjectsEndpoint
@@ -227,6 +235,16 @@ object ProjectRoutes:
               .map(_.leftMap(appErrorToTapir))
       }
 
+    val reviewProjectServer = reviewProjectEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (reviewerId: UserId) => (projectId, payload) =>
+        projectService
+          .reviewProject(reviewerId, projectId, payload)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
     val promoteProjectServer = promoteProjectEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
@@ -298,6 +316,7 @@ object ProjectRoutes:
       updateProjectServer,
       deleteProjectServer,
       updateProjectStatusServer,
+      reviewProjectServer,
       promoteProjectServer,
       likeProjectServer,
       unlikeProjectServer,

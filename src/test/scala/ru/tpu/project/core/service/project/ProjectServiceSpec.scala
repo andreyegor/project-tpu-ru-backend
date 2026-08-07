@@ -418,3 +418,221 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     result match
       case Left(AccessError.Forbidden(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
       case _ => fail("Expected INSUFFICIENT_PERMISSIONS")
+
+  test("createProject should fail if title contains the forbidden word 'проект'"):
+    val badTitle = SafeString.trust[35, 100]("Тестовый проект со словом проект в названии для проверки валидации")
+    val badReq = createReq.toStudy.copy(meta = reqMeta.copy(title = badTitle))
+
+    val service = ProjectService.impl[IO](new ProjectRepository[IO] {
+      override def create(p: CreateProjectPayload) = ???
+      override def find(id: ProjectId) = ???
+      override def findMany(ids: List[ProjectId]) = ???
+      override def findAllIds() = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
+      override def hasFreeSpots(roleId: ProjectRoleId) = ???
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+    }, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo)
+
+    val result = service.createProject(managerId, badReq).value.unsafeRunSync()
+
+    assert(result.isLeft)
+    result match
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "FORBIDDEN_WORD_IN_TITLE")
+      case _ => fail("Expected FORBIDDEN_WORD_IN_TITLE")
+
+  test("updateProject should fail with FORBIDDEN_EDIT_FIELD if a mentor attempts to edit roles or tags"):
+    val mentorId = managerId
+    val mentorUser = ru.tpu.project.core.domain.user.User(
+      id = mentorId,
+      telegramId = None,
+      firstName = SafeString.trust("Mentor"),
+      lastName = None,
+      avatarUrl = None,
+      roles = List(ru.tpu.project.core.domain.user.roles.mentor.Mentor(None, None)),
+      excludedCapabilities = Set.empty,
+      contactInfo = ru.tpu.project.core.domain.user.UserContactInfo(None, None, None),
+      bio = None,
+      tags = Set.empty
+    )
+    val mockUserRepo = new UserRepository[IO] {
+      override def find(u: UserId) = EitherT.pure(if u == mentorId then Some(mentorUser) else None)
+      override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def find(query: String, offset: Int, limit: Int) = ???
+      override def createOrUpdateRole[R <: Role](r: Role) = ???
+      override def deleteRole(r: Role) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
+      override def findCapabilities(u: UserId) = ???
+      override def findMany(ids: List[UserId]) = ???
+      override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+    }
+
+    val updateReq = UpdateProjectRequest.Study(
+      title = testTitle,
+      description = testDescription,
+      prdMeta = UpdateStudyPrdMeta(
+        prerequisites = testPrerequisites,
+        projectGoal = testProjectGoal,
+        keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
+      ),
+      roles = List(
+        RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1, metaDescription = SafeString.trust("meta..."))
+      ),
+      primaryTagId = keptTag.tagId,
+      tagIds = Set.empty
+    )
+
+    val service = ProjectService.impl[IO](new ProjectRepository[IO] {
+      override def create(p: CreateProjectPayload) = ???
+      override def find(id: ProjectId) = ???
+      override def findMany(ids: List[ProjectId]) = ???
+      override def findAllIds() = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
+      override def hasFreeSpots(roleId: ProjectRoleId) = ???
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+    }, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo)
+
+    val result = service.updateProject(mentorId, testProjectId, updateReq).value.unsafeRunSync()
+
+    assert(result.isLeft)
+    result match
+      case Left(AccessError.Forbidden(code, _)) => assertEquals(code, "FORBIDDEN_EDIT_FIELD")
+      case _ => fail("Expected FORBIDDEN_EDIT_FIELD")
+
+  test("reviewProject should require non-empty comment for NeedsRework or Rejected verdict"):
+    val moderatorId = UserId(10)
+    val moderatorUser = ru.tpu.project.core.domain.user.User(
+      id = moderatorId,
+      telegramId = None,
+      firstName = SafeString.trust("Mod"),
+      lastName = None,
+      avatarUrl = None,
+      roles = List(ru.tpu.project.core.domain.user.roles.moderator.Moderator()),
+      excludedCapabilities = Set.empty,
+      contactInfo = ru.tpu.project.core.domain.user.UserContactInfo(None, None, None),
+      bio = None,
+      tags = Set.empty
+    )
+    val mockUserRepo = new UserRepository[IO] {
+      override def find(u: UserId) = EitherT.pure(if u == moderatorId then Some(moderatorUser) else None)
+      override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def find(query: String, offset: Int, limit: Int) = ???
+      override def createOrUpdateRole[R <: Role](r: Role) = ???
+      override def deleteRole(r: Role) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
+      override def findCapabilities(u: UserId) = ???
+      override def findMany(ids: List[UserId]) = ???
+      override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+    }
+
+    val reviewReq = ReviewProjectRequest(verdict = ProjectStatus.NeedsRework, comment = None)
+
+    val service = ProjectService.impl[IO](new ProjectRepository[IO] {
+      override def create(p: CreateProjectPayload) = ???
+      override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
+      override def findMany(ids: List[ProjectId]) = ???
+      override def findAllIds() = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
+      override def hasFreeSpots(roleId: ProjectRoleId) = ???
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+    }, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo)
+
+    val result = service.reviewProject(moderatorId, testProjectId, reviewReq).value.unsafeRunSync()
+
+    assert(result.isLeft)
+    result match
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "COMMENT_REQUIRED")
+      case _ => fail("Expected COMMENT_REQUIRED")
+
+  test("reviewProject should successfully transition Pending project to Approved by Moderator"):
+    val moderatorId = UserId(10)
+    val moderatorUser = ru.tpu.project.core.domain.user.User(
+      id = moderatorId,
+      telegramId = None,
+      firstName = SafeString.trust("Mod"),
+      lastName = None,
+      avatarUrl = None,
+      roles = List(ru.tpu.project.core.domain.user.roles.moderator.Moderator()),
+      excludedCapabilities = Set.empty,
+      contactInfo = ru.tpu.project.core.domain.user.UserContactInfo(None, None, None),
+      bio = None,
+      tags = Set.empty
+    )
+    val mockUserRepo = new UserRepository[IO] {
+      override def find(u: UserId) = EitherT.pure(if u == moderatorId then Some(moderatorUser) else None)
+      override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def find(query: String, offset: Int, limit: Int) = ???
+      override def createOrUpdateRole[R <: Role](r: Role) = ???
+      override def deleteRole(r: Role) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
+      override def findCapabilities(u: UserId) = ???
+      override def findMany(ids: List[UserId]) = ???
+      override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+    }
+
+    var updatedStatus: Option[ProjectStatus] = None
+
+    val mockProjectRepo = new ProjectRepository[IO] {
+      override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) =
+        updatedStatus = Some(status)
+        EitherT.pure(())
+      override def create(p: CreateProjectPayload) = ???
+      override def findMany(ids: List[ProjectId]) = ???
+      override def findAllIds() = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
+      override def hasFreeSpots(roleId: ProjectRoleId) = ???
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+    }
+
+    val reviewReq = ReviewProjectRequest(verdict = ProjectStatus.Approved, comment = None)
+    val service = ProjectService.impl[IO](mockProjectRepo, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo)
+
+    val result = service.reviewProject(moderatorId, testProjectId, reviewReq).value.unsafeRunSync()
+
+    assert(result.isRight)
+    assertEquals(updatedStatus, Some(ProjectStatus.Approved))
+
