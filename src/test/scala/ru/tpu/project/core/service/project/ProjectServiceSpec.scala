@@ -10,7 +10,6 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 import java.time.Instant
 import java.time.LocalDate.now
-
 import ru.tpu.project.core.algebra.client.search.IndexStats
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
@@ -23,7 +22,7 @@ import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.algebra.repository.user.FindUserPayload
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.lists.LimitedList
-import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.common.strings.{Email, LimitedString, SafeString}
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -46,10 +45,17 @@ import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
-import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.user.{User, UserId, UserMessengers, UserMeta}
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.roles.admin.Admin
+import ru.tpu.project.core.domain.user.roles.mentor.Mentor
+import ru.tpu.project.core.domain.user.roles.moderator.Moderator
+import ru.tpu.project.core.domain.user.roles.student.{Student, StudentMeta}
+import ru.tpu.project.core.domain.user.roles.default.Default
+import ru.tpu.project.core.domain.user.roles.student.Course.Fourth
+import ru.tpu.project.core.domain.user.roles.student.School.ISHITR
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 class ProjectServiceSpec extends CatsEffectSuite, Stubs:
@@ -99,7 +105,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   val hackerId: UserId = UserId(2)
   val testProjectId: ProjectId = ProjectId.unsafe("PRJFTEST")
 
-  val testTitle = SafeString.trust[35, 100]("Тестовый проект для проверки витрины проектов с валидацией названия") // 67 chars
+  val testTitle = SafeString.trust[35, 100]("Тестовое наименование функционала витрины решений с валидацией") // 61 chars
   val testDescription = SafeString.trust[100, 500]("Длинное описание проекта, содержащее информацию о целях, задачах и тре6ованиях к реализации, превышающее минимальную длину в 100 символов.") // 140 chars
   val testPrerequisites = SafeString.trust[200, 600]("Пререквизиты для успешного прохождения курса и выполнения проекта: Базовые знания программирования на языке Scala, понимание основных концепций функционального программирования, библиотек Cats Effect, а также умение работать с Postgres.") // 243 chars
   val testProjectGoal = SafeString.trust[100, 500]("Цель данного проекта заключается в разработке полнофункционального REST API сервиса для каталога проектов с гибкой валидацией полей и ролевой моделью.") // 152 chars
@@ -252,6 +258,35 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       tagIds = Set.empty
     )
 
+    val adminUser = User(
+      userId = managerId,
+      email = Email.unsafe("admin@test.fun"),
+      profilePicture = Option.empty,
+      capabilities = Set.empty,
+      roles = Set(Admin(managerId)),
+      meta = UserMeta(
+        firstName = LimitedString.trust("Админ"),
+        lastName = LimitedString.trust("Тестовый"),
+        bio = SafeString.trust("Тестовый админ"),
+        skills = List.empty,
+        messengers = UserMessengers.empty,
+        portfolioLink = None
+      )
+    )
+    val mockUserRepo = new UserRepository[IO]:
+      override def find(u: UserId) = EitherT.pure(if u == managerId then Some(adminUser) else None)
+      override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def find(query: String, offset: Int, limit: Int) = ???
+      override def createOrUpdateRole[R <: Role](r: Role) = ???
+      override def deleteRole(r: Role) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
+      override def findCapabilities(u: UserId) = ???
+      override def findMany(ids: List[UserId]) = ???
+      override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+
     val repoMock = new ProjectRepository[IO]:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def findMany(ids: List[ProjectId]) = ???
@@ -271,7 +306,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](repoMock, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo)
+    val service = ProjectService.impl[IO](repoMock, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo)
 
     val result = service.updateProject(managerId, testProjectId, updateReq).value.unsafeRunSync()
 
@@ -421,7 +456,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
   test("createProject should fail if title contains the forbidden word 'проект'"):
     val badTitle = SafeString.trust[35, 100]("Тестовый проект со словом проект в названии для проверки валидации")
-    val badReq = createReq.toStudy.copy(meta = reqMeta.copy(title = badTitle))
+    val badReq = createReq.copy(meta = reqMeta.copy(title = badTitle))
 
     val service = ProjectService.impl[IO](new ProjectRepository[IO] {
       override def create(p: CreateProjectPayload) = ???
@@ -451,19 +486,22 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
   test("updateProject should fail with FORBIDDEN_EDIT_FIELD if a mentor attempts to edit roles or tags"):
     val mentorId = managerId
-    val mentorUser = ru.tpu.project.core.domain.user.User(
-      id = mentorId,
-      telegramId = None,
-      firstName = SafeString.trust("Mentor"),
-      lastName = None,
-      avatarUrl = None,
-      roles = List(ru.tpu.project.core.domain.user.roles.mentor.Mentor(None, None)),
-      excludedCapabilities = Set.empty,
-      contactInfo = ru.tpu.project.core.domain.user.UserContactInfo(None, None, None),
-      bio = None,
-      tags = Set.empty
+    val mentorUser = User(
+      userId = mentorId,
+      email = Email.unsafe("mentor@test.fun"),
+      profilePicture = Option.empty,
+      capabilities = Set.empty,
+      roles = Set(Mentor(mentorId)),
+      meta = UserMeta(
+        firstName = LimitedString.trust("Ментор"),
+        lastName = LimitedString.trust("Тестовый"),
+        bio = SafeString.trust("Тестовый ментор"),
+        skills = List.empty,
+        messengers = UserMessengers.empty,
+        portfolioLink = None
+      )
     )
-    val mockUserRepo = new UserRepository[IO] {
+    val mockUserRepo = new UserRepository[IO]:
       override def find(u: UserId) = EitherT.pure(if u == mentorId then Some(mentorUser) else None)
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
@@ -476,7 +514,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
-    }
 
     val updateReq = UpdateProjectRequest.Study(
       title = testTitle,
@@ -521,19 +558,22 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
   test("reviewProject should require non-empty comment for NeedsRework or Rejected verdict"):
     val moderatorId = UserId(10)
-    val moderatorUser = ru.tpu.project.core.domain.user.User(
-      id = moderatorId,
-      telegramId = None,
-      firstName = SafeString.trust("Mod"),
-      lastName = None,
-      avatarUrl = None,
-      roles = List(ru.tpu.project.core.domain.user.roles.moderator.Moderator()),
-      excludedCapabilities = Set.empty,
-      contactInfo = ru.tpu.project.core.domain.user.UserContactInfo(None, None, None),
-      bio = None,
-      tags = Set.empty
+    val moderatorUser = User(
+      userId = moderatorId,
+      email = Email.unsafe("test@mail.fun"),
+      profilePicture = Option.empty,
+      capabilities = Set.empty,
+      roles = Set(Default(moderatorId), Student(moderatorId, Fourth, ISHITR, StudentMeta(LimitedString.trust("8КТЕСТ"))), Moderator(moderatorId)),
+      meta = UserMeta(
+        firstName = LimitedString.trust("Модератор"),
+        lastName = LimitedString.trust("Тестовый"),
+        bio = SafeString.trust("Тестовый модератор"),
+        skills = List.empty,
+        messengers = UserMessengers.empty,
+        portfolioLink = None
+      )
     )
-    val mockUserRepo = new UserRepository[IO] {
+    val mockUserRepo = new UserRepository[IO]:
       override def find(u: UserId) = EitherT.pure(if u == moderatorId then Some(moderatorUser) else None)
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
@@ -546,7 +586,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
-    }
 
     val reviewReq = ReviewProjectRequest(verdict = ProjectStatus.NeedsRework, comment = None)
 
@@ -578,19 +617,22 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
   test("reviewProject should successfully transition Pending project to Approved by Moderator"):
     val moderatorId = UserId(10)
-    val moderatorUser = ru.tpu.project.core.domain.user.User(
-      id = moderatorId,
-      telegramId = None,
-      firstName = SafeString.trust("Mod"),
-      lastName = None,
-      avatarUrl = None,
-      roles = List(ru.tpu.project.core.domain.user.roles.moderator.Moderator()),
-      excludedCapabilities = Set.empty,
-      contactInfo = ru.tpu.project.core.domain.user.UserContactInfo(None, None, None),
-      bio = None,
-      tags = Set.empty
+    val moderatorUser = User(
+      userId = moderatorId,
+      email = Email.unsafe("test@mail.fun"),
+      profilePicture = Option.empty,
+      capabilities = Set.empty,
+      roles = Set(Default(moderatorId), Student(moderatorId, Fourth, ISHITR, StudentMeta(LimitedString.trust("8КТЕСТ"))), Moderator(moderatorId)),
+      meta = UserMeta(
+        firstName = LimitedString.trust("Модератор"),
+        lastName = LimitedString.trust("Тестовый"),
+        bio = SafeString.trust("Тестовый модератор"),
+        skills = List.empty,
+        messengers = UserMessengers.empty,
+        portfolioLink = None
+      )
     )
-    val mockUserRepo = new UserRepository[IO] {
+    val mockUserRepo = new UserRepository[IO]:
       override def find(u: UserId) = EitherT.pure(if u == moderatorId then Some(moderatorUser) else None)
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
@@ -603,11 +645,10 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
-    }
 
     var updatedStatus: Option[ProjectStatus] = None
 
-    val mockProjectRepo = new ProjectRepository[IO] {
+    val mockProjectRepo = new ProjectRepository[IO]:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) =
         updatedStatus = Some(status)
@@ -626,7 +667,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
-    }
 
     val reviewReq = ReviewProjectRequest(verdict = ProjectStatus.Approved, comment = None)
     val service = ProjectService.impl[IO](mockProjectRepo, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo)
