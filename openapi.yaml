@@ -2013,6 +2013,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/review:
+    post:
+      tags:
+      - project
+      operationId: postProjectsProjectidReview
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Вердикт модерации проекта
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewProjectRequest'
+        required: true
+      responses:
+        '204':
+          description: Вердикт модератора успешно сохранен
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /projects/{projectId}/promoted:
     patch:
       tags:
@@ -3518,6 +3574,7 @@ components:
       - Approved
       - Archived
       - Completed
+      - NeedsRework
       - Pending
       - Rejected
     ProjectTag:
@@ -3697,6 +3754,16 @@ components:
           type: boolean
         isLikedByMe:
           type: boolean
+    ReviewProjectRequest:
+      title: ReviewProjectRequest
+      type: object
+      required:
+      - verdict
+      properties:
+        verdict:
+          $ref: '#/components/schemas/ProjectStatus'
+        comment:
+          type: string
     RoleResponseUpdate:
       title: RoleResponseUpdate
       oneOf:
