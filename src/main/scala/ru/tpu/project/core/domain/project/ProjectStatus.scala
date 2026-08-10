@@ -4,6 +4,9 @@ import io.circe.Decoder
 import io.circe.Encoder
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
+import ru.tpu.project.core.domain.user.roles.admin.Admin
+import ru.tpu.project.core.domain.user.roles.mentor.Mentor
+import ru.tpu.project.core.domain.user.roles.moderator.Moderator
 
 import scala.util.Try
 import sttp.tapir.Codec
@@ -21,18 +24,15 @@ enum ProjectStatus(val str: String):
   case NeedsRework extends ProjectStatus("needsrework")
 
   def canTransitionTo(newStatus: ProjectStatus, userRole: Role): Boolean =
-    (this, newStatus, userRole.typeMeta) match
-      // Ментор (владелец проекта) отправляет на повторную проверку
-      case (ProjectStatus.NeedsRework, ProjectStatus.Pending, RoleObject.Mentor) => true
-      // Модератор и Админ выносят вердикт
-      case (ProjectStatus.Pending, ProjectStatus.Approved | ProjectStatus.NeedsRework | ProjectStatus.Rejected, RoleObject.Moderator | RoleObject.Admin) => true
-      // Любой другой переход запрещен
-      case _ => false
+    canTransitionTo(newStatus, userRole.typeMeta)
 
   def canTransitionTo(newStatus: ProjectStatus, roleObject: RoleObject): Boolean =
     (this, newStatus, roleObject) match
-      case (ProjectStatus.NeedsRework, ProjectStatus.Pending, RoleObject.Mentor) => true
-      case (ProjectStatus.Pending, ProjectStatus.Approved | ProjectStatus.NeedsRework | ProjectStatus.Rejected, RoleObject.Moderator | RoleObject.Admin) => true
+      // Ментор отправляет на повторную проверку
+      case (ProjectStatus.NeedsRework, ProjectStatus.Pending, Mentor) => true
+      // Модератор и Админ выносят вердикт
+      case (ProjectStatus.Pending, ProjectStatus.Approved | ProjectStatus.NeedsRework | ProjectStatus.Rejected, Moderator | Admin) => true
+      // Любой другой переход запрещен
       case _ => false
 
   def canTransitionTo(newStatus: ProjectStatus, roles: Set[Role]): Boolean =

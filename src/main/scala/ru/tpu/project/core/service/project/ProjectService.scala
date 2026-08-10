@@ -16,6 +16,7 @@ import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.algebra.repository.user.UserRepository
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -26,8 +27,10 @@ import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.*
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.roles.admin.Admin
+import ru.tpu.project.core.domain.user.roles.mentor.Mentor
+import ru.tpu.project.core.domain.user.roles.moderator.Moderator
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 trait ProjectService[F[_]]:
@@ -57,26 +60,31 @@ object ProjectService:
   )(using Logger[F]
   ): ProjectService[F] =
     new ProjectService[F]:
-      private def validateProjectTitle(title: String): Either[AppError, Unit] =
-        if title.toLowerCase.contains("проект") then
+      private def validateProjectTitle(
+        title: SafeString[35, 100]
+      ): Either[AppError, Unit] =
+        if title.value.toLowerCase.contains("проект") then
           Left(ValidationError.Invalid("FORBIDDEN_WORD_IN_TITLE", "Название не должно содержать слово 'проект'"))
         else
           Right(())
 
-      private def logIndex[E <: AppError](action: String, projectId: ProjectId)(eff: F[Either[E, Unit]]): F[Unit] =
+      private def logIndex[Min <: Int & Singleton, Max <: Int & Singleton, E <: AppError](
+        action: SafeString[Min, Max],
+        projectId: ProjectId
+      )(eff: F[Either[E, Unit]]): F[Unit] =
         eff.flatMap {
           case Right(_) => Async[F].unit
-          case Left(e) => Logger[F].error(s"$action failed for project ${projectId.value}: ${e.code} ${e.msg}")
-        }.handleErrorWith(e => Logger[F].error(e)(s"$action failed for project ${projectId.value}"))
+          case Left(e) => Logger[F].error(s"${action.value} failed for project ${projectId.value}: ${e.code} ${e.msg}")
+        }.handleErrorWith(e => Logger[F].error(e)(s"${action.value} failed for project ${projectId.value}"))
 
       private def reindex(p: Project): F[Unit] =
-        logIndex("Project re-index", p.id)(searchClient.index(p).value)
+        logIndex(SafeString.trust[1, 100]("Project re-index"), p.id)(searchClient.index(p).value)
 
       override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, CreateProjectResponse] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanCreateProjects))
 
-          _ <- EitherT.fromEither[F](validateProjectTitle(req.title.value))
+          _ <- EitherT.fromEither[F](validateProjectTitle(req.meta.title))
 
           now <- EitherT.liftF(Clock[F].realTimeInstant)
 
@@ -113,16 +121,16 @@ object ProjectService:
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageOwnProjects))
 
-          _ <- EitherT.fromEither[F](validateProjectTitle(req.title.value))
+          _ <- EitherT.fromEither[F](validateProjectTitle(req.title))
 
           userOpt <- userRepo.find(userId).leftWiden[AppError]
           user <- EitherT.fromOption[F](userOpt, RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError)
 
-          isModeratorOrAdmin = user.roles.exists(r => r.typeMeta == RoleObject.Moderator || r.typeMeta == RoleObject.Admin)
-          isMentor = user.roles.exists(_.typeMeta == RoleObject.Mentor)
+          isModeratorOrAdmin = user.roles.exists(r => r.typeMeta == Moderator || r.typeMeta == Admin)
+          isMentor = user.roles.exists(_.typeMeta == Mentor)
 
           _ <- if !isModeratorOrAdmin && isMentor then
-            val attemptsToModifyRolesOrTags = req.roles.nonEmpty || req.tagIds.nonEmpty || req.primaryTagId.isDefined
+            val attemptsToModifyRolesOrTags = req.roles.nonEmpty || req.tagIds.nonEmpty
             EitherT.cond[F](
               !attemptsToModifyRolesOrTags,
               (),
@@ -204,7 +212,7 @@ object ProjectService:
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageOwnProjects))
           _ <- projectRepo.delete(projectId).leftWiden[AppError]
           _ <- EitherT.liftF[F, AppError, Unit](
-            logIndex("Project delete from index", projectId)(searchClient.delete(projectId).value)
+            logIndex(SafeString.trust[35, 100]("Project delete from index"), projectId)(searchClient.delete(projectId).value)
           )
         } yield ()
 
@@ -293,7 +301,7 @@ object ProjectService:
           user <- EitherT.fromOption[F](userOpt, RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError)
 
           reviewerRole <- EitherT.fromOption[F](
-            user.roles.find(r => r.typeMeta == RoleObject.Moderator || r.typeMeta == RoleObject.Admin),
+            user.roles.find(r => r.typeMeta == Moderator || r.typeMeta == Admin),
             AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "Only moderators and admins can review projects"): AppError
           )
 
