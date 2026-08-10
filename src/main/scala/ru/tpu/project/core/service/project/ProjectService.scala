@@ -68,17 +68,14 @@ object ProjectService:
         else
           Right(())
 
-      private def logIndex[Min <: Int & Singleton, Max <: Int & Singleton, E <: AppError](
-        action: SafeString[Min, Max],
-        projectId: ProjectId
-      )(eff: F[Either[E, Unit]]): F[Unit] =
+      private def logIndex[E <: AppError](action: String, projectId: ProjectId)(eff: F[Either[E, Unit]]): F[Unit] =
         eff.flatMap {
           case Right(_) => Async[F].unit
-          case Left(e) => Logger[F].error(s"${action.value} failed for project ${projectId.value}: ${e.code} ${e.msg}")
-        }.handleErrorWith(e => Logger[F].error(e)(s"${action.value} failed for project ${projectId.value}"))
+          case Left(e) => Logger[F].error(s"$action failed for project ${projectId.value}: ${e.code} ${e.msg}")
+        }.handleErrorWith(e => Logger[F].error(e)(s"$action failed for project ${projectId.value}"))
 
       private def reindex(p: Project): F[Unit] =
-        logIndex(SafeString.trust[1, 100]("Project re-index"), p.id)(searchClient.index(p).value)
+        logIndex("Project re-index", p.id)(searchClient.index(p).value)
 
       override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, CreateProjectResponse] =
         for {
@@ -212,7 +209,7 @@ object ProjectService:
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageOwnProjects))
           _ <- projectRepo.delete(projectId).leftWiden[AppError]
           _ <- EitherT.liftF[F, AppError, Unit](
-            logIndex(SafeString.trust[35, 100]("Project delete from index"), projectId)(searchClient.delete(projectId).value)
+            logIndex("Project delete from index", projectId)(searchClient.delete(projectId).value)
           )
         } yield ()
 
