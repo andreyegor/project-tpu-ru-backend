@@ -2,17 +2,17 @@ package ru.tpu.project.core.domain.project
 
 import io.circe.Decoder
 import io.circe.Encoder
-import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.RoleObject
-import ru.tpu.project.core.domain.user.roles.admin.Admin
-import ru.tpu.project.core.domain.user.roles.mentor.Mentor
-import ru.tpu.project.core.domain.user.roles.moderator.Moderator
-
 import scala.util.Try
 import sttp.tapir.Codec
 import sttp.tapir.CodecFormat
 import sttp.tapir.DecodeResult
 import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.user.roles.Role
+import ru.tpu.project.core.domain.user.roles.RoleObject
+import ru.tpu.project.core.domain.user.roles.admin.Admin
+import ru.tpu.project.core.domain.user.roles.mentor.Mentor
+import ru.tpu.project.core.domain.user.roles.moderator.Moderator
 
 enum ProjectStatus(val str: String):
   case Pending extends ProjectStatus("pending")

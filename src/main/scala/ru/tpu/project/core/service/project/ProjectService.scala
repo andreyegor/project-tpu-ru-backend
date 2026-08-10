@@ -61,7 +61,8 @@ object ProjectService:
   ): ProjectService[F] =
     new ProjectService[F]:
       private def validateProjectTitle(
-        title: SafeString[35, 100]
+        title: SafeString[35,
+          100]
       ): Either[AppError, Unit] =
         if title.value.toLowerCase.contains("проект") then
           Left(ValidationError.Invalid("FORBIDDEN_WORD_IN_TITLE", "Название не должно содержать слово 'проект'"))

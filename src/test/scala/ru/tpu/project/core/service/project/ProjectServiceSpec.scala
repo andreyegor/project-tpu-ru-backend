@@ -10,6 +10,7 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 import java.time.Instant
 import java.time.LocalDate.now
+
 import ru.tpu.project.core.algebra.client.search.IndexStats
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
@@ -22,7 +23,9 @@ import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.algebra.repository.user.FindUserPayload
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.lists.LimitedList
-import ru.tpu.project.core.domain.common.strings.{Email, LimitedString, SafeString}
+import ru.tpu.project.core.domain.common.strings.Email
+import ru.tpu.project.core.domain.common.strings.LimitedString
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -45,17 +48,21 @@ import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
-import ru.tpu.project.core.domain.user.{User, UserId, UserMessengers, UserMeta}
+import ru.tpu.project.core.domain.user.User
+import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.user.UserMessengers
+import ru.tpu.project.core.domain.user.UserMeta
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.admin.Admin
+import ru.tpu.project.core.domain.user.roles.default.Default
 import ru.tpu.project.core.domain.user.roles.mentor.Mentor
 import ru.tpu.project.core.domain.user.roles.moderator.Moderator
-import ru.tpu.project.core.domain.user.roles.student.{Student, StudentMeta}
-import ru.tpu.project.core.domain.user.roles.default.Default
 import ru.tpu.project.core.domain.user.roles.student.Course.Fourth
 import ru.tpu.project.core.domain.user.roles.student.School.ISHITR
+import ru.tpu.project.core.domain.user.roles.student.Student
+import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 class ProjectServiceSpec extends CatsEffectSuite, Stubs:
@@ -675,4 +682,3 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
     assert(result.isRight)
     assertEquals(updatedStatus, Some(ProjectStatus.Approved))
-
