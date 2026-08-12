@@ -10,6 +10,7 @@ final case class Modules[F[_]](
   authServise: service.auth.AuthService[F],
   userService: service.user.UserService[F],
   projectService: service.project.ProjectService[F],
+  projectDraftService: service.project.ProjectDraftService[F],
   applicationService: service.application.ApplicationService[F],
   partnerService: service.partner.PartnerService[F],
   skillsService: service.skill.SkillsService[F],
