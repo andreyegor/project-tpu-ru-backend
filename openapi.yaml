@@ -2378,6 +2378,107 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /me/projects/draft:
+    get:
+      tags:
+      - project
+      operationId: getMeProjectsDraft
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Черновик проекта текущего пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDraftResponse'
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    put:
+      tags:
+      - project
+      operationId: putMeProjectsDraft
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Произвольный JSON черновика (не валидируется)
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          description: Черновик сохранен
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - project
+      operationId: deleteMeProjectsDraft
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Черновик удален
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /role-types/{roleTypeId}:
     put:
       tags:
@@ -3376,6 +3477,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectCheckpoint'
+    ProjectDraftResponse:
+      title: ProjectDraftResponse
+      type: object
+      required:
+      - data
+      - updatedAt
+      properties:
+        data: {}
+        updatedAt:
+          type: string
+          format: date-time
     ProjectMeta:
       title: ProjectMeta
       type: object
