@@ -27,7 +27,7 @@ object Routes:
         modules.tokensBuilder
       ) <+>
       CheckpointRoutes.routes(modules.checkpointService, modules.tokensBuilder) <+>
-      ProjectRoutes.routes(modules.projectService, modules.tokensBuilder) <+>
+      ProjectRoutes.routes(modules.projectService, modules.projectDraftService, modules.tokensBuilder) <+>
       PartnerRoutes.routes(modules.partnerService, modules.tokensBuilder) <+>
       SkillsRoutes.routes(modules.skillsService, modules.tokensBuilder) <+>
       TagRoutes.routes(modules.tagsService, modules.tokensBuilder) <+>
