@@ -2428,7 +2428,7 @@ paths:
             schema: {}
         required: true
       responses:
-        '200':
+        '204':
           description: Черновик сохранен
         '400':
           description: 'Invalid value for: body'
