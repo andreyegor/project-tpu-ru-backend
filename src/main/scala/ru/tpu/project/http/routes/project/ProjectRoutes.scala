@@ -150,7 +150,7 @@ object ProjectRoutes:
   private val saveMyDraftEndpoint = endpoint.put
     .in("me" / "projects" / "draft")
     .in(jsonBody[Json].description("Произвольный JSON черновика (не валидируется)"))
-    .out(statusCode(sttp.model.StatusCode.Ok).description("Черновик сохранен"))
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Черновик сохранен"))
     .errorOut(getProjectErrorOutput)
 
   // DELETE /api/me/projects/draft
