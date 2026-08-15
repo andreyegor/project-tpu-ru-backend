@@ -461,36 +461,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       case Left(AccessError.Forbidden(code, _)) => assertEquals(code, "INSUFFICIENT_PERMISSIONS")
       case _ => fail("Expected INSUFFICIENT_PERMISSIONS")
 
-  test("createProject should fail if title contains the forbidden word 'проект'"):
-    val badTitle = SafeString.trust[35, 100]("Тестовый проект со словом проект в названии для проверки валидации")
-    val badReq = createReq.copy(meta = reqMeta.copy(title = badTitle))
-
-    val service = ProjectService.impl[IO](new ProjectRepository[IO] {
-      override def create(p: CreateProjectPayload) = ???
-      override def find(id: ProjectId) = ???
-      override def findMany(ids: List[ProjectId]) = ???
-      override def findAllIds() = ???
-      override def delete(id: ProjectId) = ???
-      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
-      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
-      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
-      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
-      override def hasFreeSpots(roleId: ProjectRoleId) = ???
-      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
-      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
-      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
-      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
-      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
-    }, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo)
-
-    val result = service.createProject(managerId, badReq).value.unsafeRunSync()
-
-    assert(result.isLeft)
-    result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "FORBIDDEN_WORD_IN_TITLE")
-      case _ => fail("Expected FORBIDDEN_WORD_IN_TITLE")
-
   test("updateProject should fail with FORBIDDEN_EDIT_FIELD if a mentor attempts to edit roles or tags"):
     val mentorId = managerId
     val mentorUser = User(

@@ -16,7 +16,6 @@ import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.algebra.repository.user.UserRepository
-import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -60,14 +59,6 @@ object ProjectService:
   )(using Logger[F]
   ): ProjectService[F] =
     new ProjectService[F]:
-      private def validateProjectTitle(
-        title: SafeString[35,
-          100]
-      ): Either[AppError, Unit] =
-        if title.value.toLowerCase.contains("проект") then
-          Left(ValidationError.Invalid("FORBIDDEN_WORD_IN_TITLE", "Название не должно содержать слово 'проект'"))
-        else
-          Right(())
 
       private def logIndex[E <: AppError](action: String, projectId: ProjectId)(eff: F[Either[E, Unit]]): F[Unit] =
         eff.flatMap {
@@ -81,8 +72,6 @@ object ProjectService:
       override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, CreateProjectResponse] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanCreateProjects))
-
-          _ <- EitherT.fromEither[F](validateProjectTitle(req.meta.title))
 
           now <- EitherT.liftF(Clock[F].realTimeInstant)
 
@@ -118,8 +107,6 @@ object ProjectService:
       override def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageOwnProjects))
-
-          _ <- EitherT.fromEither[F](validateProjectTitle(req.title))
 
           userOpt <- userRepo.find(userId).leftWiden[AppError]
           user <- EitherT.fromOption[F](userOpt, RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError)
