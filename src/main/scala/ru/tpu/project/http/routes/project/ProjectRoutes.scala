@@ -2,9 +2,10 @@ package ru.tpu.project.http.routes.project
 
 import cats.effect.Async
 import cats.syntax.all.*
+import io.circe.Json
 import org.http4s.HttpRoutes
 import sttp.tapir.*
-import sttp.tapir.json.circe.jsonBody
+import sttp.tapir.json.circe.*
 
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.SearchSort
@@ -20,10 +21,13 @@ import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.project.CreateProjectRequest
 import ru.tpu.project.core.service.project.CreateProjectResponse
+import ru.tpu.project.core.service.project.ProjectDraftResponse
+import ru.tpu.project.core.service.project.ProjectDraftService
 import ru.tpu.project.core.service.project.ProjectResponse
 import ru.tpu.project.core.service.project.ProjectSearchResponse
 import ru.tpu.project.core.service.project.ProjectService
 import ru.tpu.project.core.service.project.PromoteProjectRequest
+import ru.tpu.project.core.service.project.ReviewProjectRequest
 import ru.tpu.project.core.service.project.UpdateProjectRequest
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
@@ -98,6 +102,13 @@ object ProjectRoutes:
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Статус проекта успешно изменен"))
     .errorOut(createProjectErrorOutput)
 
+  // POST /api/projects/{projectId}/review
+  private val reviewProjectEndpoint = endpoint.post
+    .in("projects" / path[ProjectId]("projectId") / "review")
+    .in(jsonBody[ReviewProjectRequest].description("Вердикт модерации проекта"))
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Вердикт модератора успешно сохранен"))
+    .errorOut(createProjectErrorOutput)
+
   // PATCH /api/projects/{projectId}/promoted
   private val promoteProjectEndpoint = endpoint.patch
     .in("projects" / path[ProjectId]("projectId") / "promoted")
@@ -137,20 +148,41 @@ object ProjectRoutes:
     .out(jsonBody[ProjectSearchResponse].description("Проекты, на которые текущий пользователь подал заявку"))
     .errorOut(getProjectErrorOutput)
 
+  // GET /api/me/projects/draft
+  private val getMyDraftEndpoint = endpoint.get
+    .in("me" / "projects" / "draft")
+    .out(jsonBody[ProjectDraftResponse].description("Черновик проекта текущего пользователя"))
+    .errorOut(getProjectErrorOutput)
+
+  // PUT /api/me/projects/draft
+  private val saveMyDraftEndpoint = endpoint.put
+    .in("me" / "projects" / "draft")
+    .in(jsonBody[Json].description("Произвольный JSON черновика (не валидируется)"))
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Черновик сохранен"))
+    .errorOut(getProjectErrorOutput)
+
+  // DELETE /api/me/projects/draft
+  private val deleteMyDraftEndpoint = endpoint.delete
+    .in("me" / "projects" / "draft")
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Черновик удален"))
+    .errorOut(getProjectErrorOutput)
+
   def publicEndpoints: List[AnyEndpoint] =
     List(getProjectEndpoint, searchProjectsEndpoint).map(_.tag("project"))
 
   def authedEndpoints: List[AnyEndpoint] =
     List(
       createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint,
-      updateProjectStatusEndpoint, promoteProjectEndpoint,
+      updateProjectStatusEndpoint, reviewProjectEndpoint, promoteProjectEndpoint,
       likeProjectEndpoint, unlikeProjectEndpoint,
       myLikedProjectsEndpoint, myManagedProjectsEndpoint,
-      myParticipatingProjectsEndpoint, myAppliedProjectsEndpoint
+      myParticipatingProjectsEndpoint, myAppliedProjectsEndpoint,
+      getMyDraftEndpoint, saveMyDraftEndpoint, deleteMyDraftEndpoint
     ).map(_.tag("project"))
 
   def routes[F[_]: Async](
     projectService: ProjectService[F],
+    projectDraftService: ProjectDraftService[F],
     tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
     val getProjectServer = getProjectEndpoint
@@ -227,6 +259,16 @@ object ProjectRoutes:
               .map(_.leftMap(appErrorToTapir))
       }
 
+    val reviewProjectServer = reviewProjectEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (reviewerId: UserId) => (projectId, payload) =>
+        projectService
+          .reviewProject(reviewerId, projectId, payload)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
     val promoteProjectServer = promoteProjectEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
@@ -291,6 +333,27 @@ object ProjectRoutes:
         projectService.getMyAppliedProjects(userId, o, l).value.map(_.leftMap(appErrorToTapir))
       }
 
+    val getMyDraftServer = getMyDraftEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => _ =>
+        projectDraftService.getMyDraft(userId).value.map(_.leftMap(appErrorToTapir))
+      }
+
+    val saveMyDraftServer = saveMyDraftEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => (data: Json) =>
+        projectDraftService.saveMyDraft(userId, data).value.map(_.leftMap(appErrorToTapir))
+      }
+
+    val deleteMyDraftServer = deleteMyDraftEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => _ =>
+        projectDraftService.deleteMyDraft(userId).value.map(_.leftMap(appErrorToTapir))
+      }
+
     serverInterpreter[F].toRoutes(List(
       getProjectServer,
       searchProjectsServer,
@@ -298,11 +361,15 @@ object ProjectRoutes:
       updateProjectServer,
       deleteProjectServer,
       updateProjectStatusServer,
+      reviewProjectServer,
       promoteProjectServer,
       likeProjectServer,
       unlikeProjectServer,
       myLikedServer,
       myManagedServer,
       myParticipatingServer,
-      myAppliedServer
+      myAppliedServer,
+      getMyDraftServer,
+      saveMyDraftServer,
+      deleteMyDraftServer
     ))

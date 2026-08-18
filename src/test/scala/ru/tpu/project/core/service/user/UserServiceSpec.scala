@@ -8,6 +8,7 @@ import ru.tpu.project.core.algebra.repository.user.FindUserPayload
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
+import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -47,7 +48,8 @@ class UserServiceSpec extends CatsEffectSuite:
       lastName = LimitedString.unsafe[1, 255]("Иванов"),
       bio = SafeString.unsafe[0, 511]("БИО"),
       skills = List.empty,
-      messengers = UserMessengers.empty
+      messengers = UserMessengers.empty,
+      portfolioLink = None
     )
   )
 
@@ -197,6 +199,7 @@ class UserServiceSpec extends CatsEffectSuite:
   test("updateProfileMeta should update ALL fields if provided"):
     val env = new Env
     val newBio = SafeString.unsafe[0, 512]("Новое био")
+    val newPortfolioLink = Link.unsafe("https://github.com/testuser")
     val newSkillIds = List(
       UserRoleTypeSkillIds(
         roleTypeId = ProjectRoleTypeId.unsafe("abc123def456789a"),
@@ -206,7 +209,8 @@ class UserServiceSpec extends CatsEffectSuite:
 
     val updateReq = UpdateProfileMetaRequest(
       bio = Some(newBio),
-      skills = Some(newSkillIds)
+      skills = Some(newSkillIds),
+      portfolioLink = Some(Some(newPortfolioLink))
     )
 
     env.userRepo.findByIdResult = _ => repoOk(Some(mockUser))
@@ -220,6 +224,7 @@ class UserServiceSpec extends CatsEffectSuite:
 
       assertEquals(savedMeta.bio, Some(newBio))
       assertEquals(savedMeta.skillIds, Some(newSkillIds))
+      assertEquals(savedMeta.portfolioLink, Some(Some(newPortfolioLink)))
     }
 
   test("updateProfileMeta should fail with NotFound if user doesn't exist"):

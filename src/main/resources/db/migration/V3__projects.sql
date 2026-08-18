@@ -156,3 +156,9 @@ CREATE TABLE
         tag_id VARCHAR(16) NOT NULL REFERENCES tags (tag_id) ON DELETE CASCADE,
         PRIMARY KEY (project_id, tag_id)
     );
+CREATE TABLE
+    project_drafts (
+        user_id INT PRIMARY KEY REFERENCES users (user_id) ON DELETE CASCADE,
+        data JSONB NOT NULL,
+        updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+    );

@@ -11,7 +11,8 @@ case class UserMeta(
   lastName: LimitedString[1, 255],
   bio: SafeString[0, 511],
   skills: List[UserRoleTypeSkills],
-  messengers: UserMessengers
+  messengers: UserMessengers,
+  portfolioLink: Option[Link] = None
 )
 
 object UserMeta:
