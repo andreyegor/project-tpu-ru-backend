@@ -6,7 +6,6 @@ import io.circe.generic.semiauto.*
 import sttp.tapir.Schema
 
 import java.time.LocalDate
-import java.time.YearMonth
 
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.ValidationError
