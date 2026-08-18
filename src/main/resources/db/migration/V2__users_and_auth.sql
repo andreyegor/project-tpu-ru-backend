@@ -66,7 +66,8 @@ CREATE TABLE
         excluded_capabilities TEXT[] NOT NULL DEFAULT '{}'::text[],
         messenger_telegram VARCHAR(255),
         messenger_vk VARCHAR(255),
-        messenger_element VARCHAR(255)
+        messenger_element VARCHAR(255),
+        portfolio_link VARCHAR(2047)
     );
 
 CREATE TABLE

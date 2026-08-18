@@ -28,28 +28,6 @@ object Sprint:
     else
       Left(ValidationError.Invalid("INVALID_SPRINT_DATES", "Дата начала спринта не может быть позже даты окончания"))
 
-  def calculateDefaultSprints(
-    yearMonth: YearMonth
-  ): Either[AppError, (Sprint, Sprint)] =
-    val firstDay = yearMonth.atDay(1)
-    val lastDay = yearMonth.atEndOfMonth()
-
-    val sprint1End = midDay(yearMonth)
-    val sprint2Start = sprint1End.plusDays(1)
-
-    for {
-      s1 <- create(SprintId.random, firstDay, sprint1End)
-      s2 <- create(SprintId.random, sprint2Start, lastDay)
-    } yield (s1, s2)
-
-  private def midDay(yearMonth: YearMonth): LocalDate =
-    val daysInMonth = yearMonth.lengthOfMonth()
-    val rawMid = yearMonth.atDay(daysInMonth / 2)
-    rawMid.getDayOfWeek match
-      case java.time.DayOfWeek.SATURDAY => rawMid.minusDays(1)
-      case java.time.DayOfWeek.SUNDAY => rawMid.minusDays(2)
-      case _ => rawMid
-
   given Encoder[Sprint] = deriveEncoder[Sprint]
   given Decoder[Sprint] = deriveDecoder[Sprint]
   given Schema[Sprint] = Schema.derived[Sprint]

@@ -55,39 +55,50 @@ CREATE TABLE score_transactions (
 
 CREATE INDEX idx_score_transactions_student ON score_transactions (student_id);
 
+-- Перенёс логику создания спринтов из Sprint.scala сюда. Тут выглядит немного запутаннее, но по сути то же самое
 SELECT cron.schedule(
                'add_sprints_next_month',
                '0 0 1 * *',
                $$
     INSERT INTO sprints (sprint_id, start_date, end_date)
-    WITH next_month_info AS (
-        SELECT
-            (date_trunc('month', CURRENT_DATE) + interval '1 month')::date AS nm_start,
-            (date_trunc('month', CURRENT_DATE) + interval '2 months' - interval '1 day')::date AS nm_end
+    WITH target_months AS (
+        SELECT (date_trunc('month', CURRENT_DATE) + (i || ' month')::interval)::date AS m_start
+        FROM generate_series(0, 1) AS i
     ),
-    calc AS (
+    month_bounds AS (
         SELECT
-            nm_start,
-            nm_end,
-            (nm_end - nm_start + 1) / 2 AS half_days
-        FROM next_month_info
+            m_start,
+            (m_start + interval '1 month' - interval '1 day')::date AS m_end,
+            (m_start + (EXTRACT(DAY FROM (m_start + interval '1 month' - interval '1 day'))::int / 2 - 1) * interval '1 day')::date AS raw_mid
+        FROM target_months
+    ),
+    adjusted_mid AS (
+        SELECT
+            m_start,
+            m_end,
+            -- Смещение дедлайна на пятницу, если середина выпадает на СБ (6) или ВС (7)
+            CASE EXTRACT(ISODOW FROM raw_mid)::int
+                WHEN 6 THEN raw_mid - interval '1 day'
+                WHEN 7 THEN raw_mid - interval '2 days'
+                ELSE raw_mid
+            END::date AS sprint1_end
+        FROM month_bounds
     )
-
     -- Первый спринт
     SELECT
-        to_char(nm_start, 'YYYYMM') || '_S1' AS sprint_id,
-        nm_start AS start_date,
-        nm_start + half_days - 1 AS end_date
-    FROM calc
+        to_char(m_start, 'YYYYMM') || '_S1' AS sprint_id,
+        m_start AS start_date,
+        sprint1_end AS end_date
+    FROM adjusted_mid
 
     UNION ALL
 
     -- Второй спринт
     SELECT
-        to_char(nm_start, 'YYYYMM') || '_S2' AS sprint_id,
-        nm_start + half_days AS start_date,
-        nm_end AS end_date
-    FROM calc
+        to_char(m_start, 'YYYYMM') || '_S2' AS sprint_id,
+        (sprint1_end + interval '1 day')::date AS start_date,
+        m_end AS end_date
+    FROM adjusted_mid
 
     ON CONFLICT (sprint_id) DO NOTHING;
     $$
