@@ -189,7 +189,9 @@ object UserDoobie:
         val lastName = u.meta.flatMap(_.lastName).map(_.value)
         val bio = u.meta.flatMap(_.bio).map(_.value)
         val skillIds = u.meta.flatMap(_.skillIds)
-        val messengersProvided = u.meta.flatMap(_.messengers).isDefined
+        val telegramProvided = u.meta.flatMap(_.messengers).flatMap(_.telegram).isDefined
+        val vkProvided = u.meta.flatMap(_.messengers).flatMap(_.vk).isDefined
+        val elementProvided = u.meta.flatMap(_.messengers).flatMap(_.element).isDefined
         val telegramValue = u.meta.flatMap(_.messengers).flatMap(_.telegram).map(_.value)
         val vkValue = u.meta.flatMap(_.messengers).flatMap(_.vk).map(_.value)
         val elementValue = u.meta.flatMap(_.messengers).flatMap(_.element).map(_.value)
@@ -199,7 +201,7 @@ object UserDoobie:
         val upsertUser: ConnectionIO[Int] =
           sql"""
             INSERT INTO users (
-              user_id, email, profile_picture, first_name, last_name, bio, portfolio_link
+              user_id, email, profile_picture, first_name, last_name, bio, portfolio_link, messenger_element
             )
             VALUES (
               ${u.userID.value},
@@ -208,7 +210,8 @@ object UserDoobie:
               COALESCE($firstName, ''),
               COALESCE($lastName, ''),
               COALESCE($bio, ''),
-              CASE WHEN $portfolioLinkProvided THEN $portfolioLinkValue ELSE NULL END
+              CASE WHEN $portfolioLinkProvided THEN $portfolioLinkValue ELSE NULL END,
+              $elementValue
             )
             ON CONFLICT (user_id)
             DO UPDATE SET
@@ -217,9 +220,9 @@ object UserDoobie:
               first_name = CASE WHEN $firstName IS NOT NULL THEN $firstName ELSE users.first_name END,
               last_name = CASE WHEN $lastName IS NOT NULL THEN $lastName ELSE users.last_name END,
               bio = CASE WHEN $bio IS NOT NULL THEN $bio ELSE users.bio END,
-              messenger_telegram = CASE WHEN $messengersProvided THEN $telegramValue ELSE users.messenger_telegram END,
-              messenger_vk = CASE WHEN $messengersProvided THEN $vkValue ELSE users.messenger_vk END,
-              messenger_element = CASE WHEN $messengersProvided THEN $elementValue ELSE users.messenger_element END,
+              messenger_telegram = CASE WHEN $telegramProvided THEN $telegramValue ELSE users.messenger_telegram END,
+              messenger_vk = CASE WHEN $vkProvided THEN $vkValue ELSE users.messenger_vk END,
+              messenger_element = CASE WHEN $elementProvided THEN $elementValue ELSE users.messenger_element END,
               portfolio_link = CASE WHEN $portfolioLinkProvided THEN $portfolioLinkValue ELSE users.portfolio_link END,
               vectors_outdated = TRUE
           """.update.run

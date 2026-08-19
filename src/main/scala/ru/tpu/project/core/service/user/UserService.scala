@@ -64,6 +64,14 @@ object UserService:
         for {
           _ <- ensureUserExists(userId)
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanUpdateProfileDescription))
+          _ <- EitherT.cond[F](
+            !updateReq.messengers.exists(_.element.isDefined),
+            (),
+            ValidationError.Invalid(
+              "ELEMENT_READONLY",
+              "The Element handle is generated automatically from the email and cannot be set manually"
+            ): AppError
+          )
 
           updateDto = DtoUserUpdate(
             userID = userId,
