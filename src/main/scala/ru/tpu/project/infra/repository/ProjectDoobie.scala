@@ -266,7 +266,7 @@ object ProjectDoobie:
                 pCount, mpCount,
                 placesByRole.getOrElse(rId, List.empty).map(UserId.apply).toSet,
                 skillsByRole.getOrElse(rId, List.empty)
-                  .map { case (sid, sn) => Skill(SkillId.unsafe(sid), SafeString.trust(sn)) }.toSet,
+                  .map { case (sid, sn) => Skill(SkillId.unsafe(sid), SafeString.trust(sn), ProjectRoleTypeId.unsafe(rtId)) }.toSet,
                 ProjectRoleMeta(SafeString.trust(mDesc))
               ).map(pId -> _)
             }

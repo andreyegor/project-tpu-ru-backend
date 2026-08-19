@@ -43,7 +43,7 @@ sealed trait CreateProjectRequest:
         placesCount = payload.placesCount,
         minPlacesCount = payload.minPlacesCount,
         places = Set.empty,
-        skills = payload.skillIds.map(id => Skill(id, SafeString.trust(""))),
+        skills = payload.skillIds.map(id => Skill(id, SafeString.trust(""), payload.roleTypeId)),
         meta = payload.meta
       )
     }.map(_.toSet)

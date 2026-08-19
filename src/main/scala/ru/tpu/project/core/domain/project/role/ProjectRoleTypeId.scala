@@ -8,6 +8,7 @@ import sttp.tapir.DecodeResult
 import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.common.id.NanoId
+import doobie.util.meta.Meta
 
 opaque type ProjectRoleTypeId = NanoId[16]
 
@@ -23,6 +24,7 @@ object ProjectRoleTypeId:
 
   extension (id: ProjectRoleTypeId) def value: String = id.asInstanceOf[String]
 
+  given Meta[ProjectRoleTypeId] = Meta[String].imap(unsafe)(_.value)
   given Encoder[ProjectRoleTypeId] = Encoder.encodeString.contramap(_.value)
   given Decoder[ProjectRoleTypeId] = Decoder.decodeString.map(ProjectRoleTypeId.unsafe)
   given Schema[ProjectRoleTypeId] = Schema.string

@@ -12,13 +12,14 @@ import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
 
-case class CreateSkillPayload(skillName: SafeString[0, 128]) derives Encoder, Decoder:
+case class CreateSkillPayload(skillName: SafeString[0, 128], roleTypeId: ProjectRoleTypeId) derives Encoder, Decoder:
   def toSkill =
     this.into[Skill].withFieldConst(_.skillId, SkillId.random).transform
 
@@ -32,7 +33,7 @@ object CreateSkillOutputPayload:
     CreateSkillOutputPayload(skill.skillId)
   given Schema[CreateSkillOutputPayload] = Schema.derived
 
-case class UpdateSkillPayload(skillId: SkillId, skillName: SafeString[0, 128]) derives Encoder, Decoder:
+case class UpdateSkillPayload(skillId: SkillId, skillName: SafeString[0, 128], roleTypeId: ProjectRoleTypeId) derives Encoder, Decoder:
   def toSkill =
     this.into[Skill].transform
 
@@ -43,7 +44,7 @@ trait SkillsService[F[_]]:
   def createSkill(userId: UserId, createSkillPayload: CreateSkillPayload): EitherT[F, AppError, CreateSkillOutputPayload]
   def updateSkill(userId: UserId, updateSkillPayload: UpdateSkillPayload): EitherT[F, AppError, Unit]
   def deleteSkill(userId: UserId, skillId: SkillId): EitherT[F, AppError, Unit]
-  def findSkills(query: String, offset: Int, limit: Int): EitherT[F, AppError, List[Skill]]
+  def findSkills(query: String, roleTypeId: Option[ProjectRoleTypeId], offset: Int, limit: Int): EitherT[F, AppError, List[Skill]]
   def findSkill(skillId: SkillId): EitherT[F, AppError, Skill]
 
 object SkillsService:
@@ -68,8 +69,8 @@ object SkillsService:
           _ <- skillsRepo.delete(skillId).leftWiden[AppError]
         } yield ()
 
-      def findSkills(query: String, offset: Int, limit: Int): EitherT[F, AppError, List[Skill]] =
-        skillsRepo.find(query, offset, limit).leftWiden[AppError]
+      def findSkills(query: String, roleTypeId: Option[ProjectRoleTypeId], offset: Int, limit: Int): EitherT[F, AppError, List[Skill]] =
+        skillsRepo.find(query, roleTypeId, offset, limit).leftWiden[AppError]
 
       def findSkill(skillId: SkillId): EitherT[F, AppError, Skill] =
         skillsRepo.findById(skillId).subflatMap(_.toRight(RepositoryError.NotFound("SKILL_NOT_FOUND", "Skill not found"))).leftWiden[AppError]

@@ -28,6 +28,7 @@ import ru.tpu.project.core.domain.project.usecase.dto.*
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.service.common.CheckCapabilities
+import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 
 trait ProjectService[F[_]]:
   def createProject(managerId: UserId, req: CreateProjectRequest): EitherT[F, AppError, CreateProjectResponse]
@@ -51,7 +52,8 @@ object ProjectService:
     checkCapabilities: CheckCapabilities[F],
     searchClient: ProjectSearchClient[F],
     likeRepo: LikeRepository[F],
-    applicationRepo: ApplicationRepository[F]
+    applicationRepo: ApplicationRepository[F],
+    skillsRepo: SkillsRepository[F]
   )(using Logger[F]
   ): ProjectService[F] =
     new ProjectService[F]:
@@ -64,9 +66,30 @@ object ProjectService:
       private def reindex(p: Project): F[Unit] =
         logIndex("Project re-index", p.id)(searchClient.index(p).value)
 
+      private def validateRoleSkills(roles: Set[CreateProjectRolePayload]): EitherT[F, AppError, Unit] =
+        val allSkillIds = roles.flatMap(_.skillIds).toList
+        if allSkillIds.isEmpty then EitherT.pure(())
+        else
+          skillsRepo.findByIds(allSkillIds).leftWiden[AppError].flatMap { skills =>
+            val roleTypeBySkillId = skills.map(s => s.skillId -> s.roleTypeId).toMap
+            val invalidSkillIds = roles.toList.flatMap { role =>
+              role.skillIds.toList.filter(skillId => !roleTypeBySkillId.get(skillId).contains(role.roleTypeId))
+            }
+            EitherT.cond[F](
+              invalidSkillIds.isEmpty,
+              (),
+              ValidationError.Invalid(
+                "SKILL_ROLE_MISMATCH",
+                s"Скиллы не существуют или не относятся к указанному типу роли. ID скиллов: ${invalidSkillIds.map(_.value).mkString(", ")}"
+              ): AppError
+            )
+          }
+
       override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, CreateProjectResponse] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanCreateProjects))
+
+          _ <- validateRoleSkills(req.roles)
 
           now <- EitherT.liftF(Clock[F].realTimeInstant)
 

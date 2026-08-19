@@ -96,7 +96,7 @@ object UserDoobie:
               .map(_.toMap)
 
             skillsByUser <- (fr"""
-              SELECT us.user_id, prt.role_type_id, prt.name, s.skill_id, s.skill_name
+              SELECT us.user_id, prt.role_type_id, prt.name, s.skill_id, s.skill_name, s.role_type_id
               FROM user_skills us
               JOIN skills s ON us.skill_id = s.skill_id
               JOIN project_role_types_catalog prt ON us.role_type_id = prt.role_type_id
