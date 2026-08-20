@@ -5,6 +5,7 @@ import cats.effect.Sync
 import cats.syntax.all.*
 
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
@@ -13,6 +14,7 @@ import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.sprint.Sprint
 
 trait SprintService[F[_]]:
   def getCurrentSprints: EitherT[F, AppError, List[SprintResponse]]
@@ -66,14 +68,46 @@ object SprintService:
           project <- EitherT.fromOption[F](projectOpt, RepositoryError.NotFound("PROJECT_NOT_FOUND", s"Project $projectId not found"): AppError)
 
           createdLocalDate = project.createdAt.atZone(ZoneId.of("UTC")).toLocalDate
-          deadlines = project.checkpoints.checkpoints.map(_.deadline)
+          sortedCheckpoints = project.checkpoints.checkpoints.sortBy(_.deadline)
 
-          startDate = if (deadlines.nonEmpty) (createdLocalDate :: deadlines).min else createdLocalDate
-          endDate = if (deadlines.nonEmpty) deadlines.max else startDate.plusMonths(4)
+          // Второй чекпоинт дата начала (index 1), последний чекпоинт - дата конца
+          startDate = if sortedCheckpoints.length >= 2 then sortedCheckpoints(1).deadline else createdLocalDate
+          endDate = if sortedCheckpoints.nonEmpty then sortedCheckpoints.last.deadline else startDate.plusMonths(4)
 
+          _ <- ensureSprintsForDateRange(sprintRepo, startDate, endDate)
           sprints <- sprintRepo.findByDateRange(startDate, endDate).leftWiden[AppError]
         } yield
           sprints.map { s =>
             val isCurrent = !today.isBefore(s.startDate) && !today.isAfter(s.endDate)
             SprintResponse.fromSprint(s, isCurrent)
           }
+
+      private def ensureSprintsForDateRange(
+        sprintRepo: SprintRepository[F],
+        startDate: LocalDate,
+        endDate: LocalDate
+      ): EitherT[F, AppError, Unit] =
+        val startYM = YearMonth.from(startDate)
+        val endYM = YearMonth.from(endDate)
+        val months = generateYearMonthList(startYM, endYM)
+
+        val sprintsResult = months.flatTraverse { ym =>
+          EitherT.fromEither[F](
+            Sprint.calculateDefaultSprints(ym).map { case (s1, s2) => List(s1, s2) }
+          ).leftWiden[AppError]
+        }
+
+        for {
+          sprints <- sprintsResult
+          _ <- sprintRepo.saveMany(sprints).leftWiden[AppError]
+        } yield ()
+
+      private def generateYearMonthList(from: YearMonth, to: YearMonth): List[YearMonth] =
+        if from.isAfter(to) then Nil
+        else
+          val buf = scala.collection.mutable.ListBuffer[YearMonth]()
+          var curr = from
+          while !curr.isAfter(to) do
+            buf += curr
+            curr = curr.plusMonths(1)
+          buf.toList

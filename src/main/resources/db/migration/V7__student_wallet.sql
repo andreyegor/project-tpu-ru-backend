@@ -55,4 +55,3 @@ CREATE TABLE score_transactions (
 
 CREATE INDEX idx_score_transactions_student ON score_transactions (student_id);
 
-

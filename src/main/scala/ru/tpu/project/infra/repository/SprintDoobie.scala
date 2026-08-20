@@ -2,6 +2,7 @@ package ru.tpu.project.infra.repository
 
 import cats.data.EitherT
 import cats.effect.Async
+import cats.syntax.all.*
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
@@ -22,6 +23,17 @@ object SprintDoobie:
       private given Read[Sprint] = Read[(SprintId, LocalDate, LocalDate)].map { case (id, start, end) =>
         Sprint.create(id, start, end).fold(err => throw err, identity)
       }
+
+      override def saveMany(sprints: List[Sprint]): EitherT[F, RepositoryError, Unit] =
+        if sprints.isEmpty then EitherT.rightT[F, RepositoryError](())
+        else
+          val sql = """
+            INSERT INTO sprints (sprint_id, start_date, end_date)
+            VALUES (?, ?, ?)
+            ON CONFLICT (sprint_id) DO NOTHING
+          """
+          val update = Update[(SprintId, LocalDate, LocalDate)](sql).updateMany(sprints.map(s => (s.sprintId, s.startDate, s.endDate)))
+          runDoobie(update.void)
 
       override def findCurrentSprints(today: LocalDate): EitherT[F, RepositoryError, List[Sprint]] =
         val query = sql"""
