@@ -11,14 +11,11 @@ import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.settings.ModerationMode
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.settings.SettingsService
+import ru.tpu.project.core.service.settings.{ModerationModeResponse, SettingsService, UpdateModerationModeRequest}
 import ru.tpu.project.http.common.TapirCommon.*
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
 import ru.tpu.project.http.routes.settings.SettingsErrors.{getSettingErrorOutput, setSettingErrorOutput}
-
-case class ModerationModeResponse(mode: ModerationMode)
-case class UpdateModerationModeRequest(mode: ModerationMode)
 
 object SettingsRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")
@@ -51,7 +48,7 @@ object SettingsRoutes:
     val setModeServer = setModerationModeEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { userId: UserId => req =>
+      .serverLogic { (userId: UserId) => req =>
         settingsService.setModerationMode(userId, req.mode).value.map(_.leftMap(appErrorToTapir))
       }
 

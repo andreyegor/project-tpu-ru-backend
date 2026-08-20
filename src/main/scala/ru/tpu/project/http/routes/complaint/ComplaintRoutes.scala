@@ -11,16 +11,12 @@ import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.complaint.*
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.complaint.ComplaintService
+import ru.tpu.project.core.service.complaint.{ComplaintSearchResponse, ComplaintService, FileComplaintRequest, FileComplaintResponse, ResolveComplaintRequest}
 import ru.tpu.project.http.common.TapirCommon.*
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
 import ru.tpu.project.http.routes.complaint.ComplaintErrors.getComplaintErrorOutput
 
-case class FileComplaintRequest(targetUserId: UserId, reason: String)
-case class FileComplaintResponse(id: ComplaintId)
-case class ResolveComplaintRequest(status: ComplaintStatus)
-case class ComplaintSearchResponse(items: List[Complaint], total: Long, offset: Int, limit: Int)
 
 object ComplaintRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")

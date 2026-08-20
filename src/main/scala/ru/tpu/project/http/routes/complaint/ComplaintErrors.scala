@@ -2,7 +2,6 @@ package ru.tpu.project.http.routes.complaint
 
 import ru.tpu.project.core.domain.error.ErrorPayload
 import ru.tpu.project.http.openapi.OpenApiCommon.fixedStatusError
-import ru.tpu.project.http.routes.project.ProjectErrors.projectNotFoundExample
 import sttp.model.StatusCode
 import sttp.tapir.EndpointOutput
 import sttp.tapir.json.circe.jsonBody
@@ -11,7 +10,7 @@ import sttp.tapir.oneOfDefaultVariant
 import sttp.tapir.oneOfVariantValueMatcher
 import sttp.tapir.statusCode
 
-object ComplaintErrors {
+object ComplaintErrors:
 
 
   private val complaintNotFoundExample = ErrorPayload(
@@ -31,4 +30,3 @@ object ComplaintErrors {
       },
       oneOfDefaultVariant(statusCode.and(jsonBody[ErrorPayload]))
     )
-}

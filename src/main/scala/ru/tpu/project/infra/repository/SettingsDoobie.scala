@@ -17,10 +17,9 @@ object SettingsDoobie:
         val query = sql"SELECT value FROM system_settings WHERE key = 'moderation_mode'"
           .query[String]
           .option
-        runDoobie(query).map {
+        runDoobie(query).map:
           case Some(v) => ModerationMode.fromString(v).getOrElse(ModerationMode.KPP)
           case None => ModerationMode.KPP
-        }
 
       override def setModerationMode(mode: ModerationMode): EitherT[F, RepositoryError, Unit] =
         val query = sql"""

@@ -12,7 +12,7 @@ VALUES ('moderation_mode', 'KPP')
 ON CONFLICT (key) DO NOTHING;
 
 CREATE TABLE user_complaints (
-    complaint_id SERIAL PRIMARY KEY,
+    complaint_id VARCHAR(8) PRIMARY KEY,
     reporter_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     target_user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     reason VARCHAR(1000) NOT NULL,

@@ -25,10 +25,9 @@ object SettingsService:
 
     override def setModerationMode(adminId: UserId, mode: ModerationMode): EitherT[F, AppError, Unit] =
       for {
-        user <- userRepo.find(adminId).leftMap(identity).subflatMap {
+        user <- userRepo.find(adminId).leftMap(identity).subflatMap:
           case Some(u) => Right(u)
           case None => Left(RepositoryError.NotFound("USER_NOT_FOUND", "User not found"))
-        }
         _ <- EitherT.cond[F](
           user.capabilities.contains(UserCapability.CanManageSystemSettings),
           (),

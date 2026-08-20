@@ -6,7 +6,6 @@ import sttp.tapir.Codec
 import sttp.tapir.CodecFormat
 import sttp.tapir.DecodeResult
 import sttp.tapir.Schema
-import scala.util.Try
 
 enum ModerationMode(val str: String):
   case KPP extends ModerationMode("KPP")

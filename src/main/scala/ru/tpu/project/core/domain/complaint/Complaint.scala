@@ -1,22 +1,46 @@
 package ru.tpu.project.core.domain.complaint
 
+import doobie.Meta
+
 import java.time.Instant
 import io.circe.Decoder
 import io.circe.Encoder
+import ru.tpu.project.core.domain.common.id.NanoId
 import sttp.tapir.Codec
 import sttp.tapir.CodecFormat
-import sttp.tapir.DecodeResult
 import sttp.tapir.Schema
 import ru.tpu.project.core.domain.user.UserId
 
-final case class ComplaintId(value: Int) extends AnyVal
+opaque type ComplaintId = NanoId[8]
 
 object ComplaintId:
-  given Encoder[ComplaintId] = Encoder.encodeInt.contramap(_.value)
-  given Decoder[ComplaintId] = Decoder.decodeInt.map(ComplaintId(_))
-  given Schema[ComplaintId] = Schema.schemaForInt.map(i => Some(ComplaintId(i)))(_.value)
+  def unsafe(s: String): ComplaintId =
+    NanoId.unsafe(s)
+
+  def fromString(s: String): Option[ComplaintId] =
+    NanoId.fromString(s)
+
+  def random: ComplaintId =
+    NanoId.random
+
+  extension (id: ComplaintId) def value: String = id.asInstanceOf[String]
+
+  given Decoder[ComplaintId] =
+    Decoder.decodeString.map(ComplaintId.unsafe)
+
+  given Encoder[ComplaintId] =
+    Encoder.encodeString.contramap(_.value)
+
+  given Schema[ComplaintId] = Schema.string
+    .description("Уникальный идентификатор проекта (NanoId, 8 символов, " +
+      "алфавит: \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-\")\")")
+    .format("nanoid")
+
   given Codec[String, ComplaintId, CodecFormat.TextPlain] =
-    Codec.int.map(ComplaintId(_))(_.value)
+    Codec.string.map(ComplaintId.unsafe)(_.value)
+
+  given Meta[ComplaintId] = Meta[String].imap(unsafe)(_.value)
+
 
 enum ComplaintStatus(val str: String):
   case Pending extends ComplaintStatus("Pending")
@@ -43,3 +67,7 @@ case class Complaint(
   resolvedAt: Option[Instant],
   resolvedBy: Option[UserId]
 )
+
+object Complaint:
+  given Schema[Complaint] = Schema.derived[Complaint]
+

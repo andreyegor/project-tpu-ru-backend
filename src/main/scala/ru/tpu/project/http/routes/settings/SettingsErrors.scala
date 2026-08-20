@@ -10,7 +10,7 @@ import sttp.tapir.oneOfDefaultVariant
 import sttp.tapir.oneOfVariantValueMatcher
 import sttp.tapir.statusCode
 
-object SettingsErrors {
+object SettingsErrors:
 
   private val settingNotFoundExample = ErrorPayload(
     "SETTING_NOT_FOUND",
@@ -56,4 +56,3 @@ object SettingsErrors {
           case (_, payload: ErrorPayload) => payload.code == "SETTING_NOT_FOUND"
           case _ => false
         })
-}
