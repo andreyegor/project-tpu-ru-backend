@@ -7,15 +7,19 @@ import org.http4s.HttpRoutes
 import sttp.model.StatusCode
 import sttp.tapir.*
 import sttp.tapir.json.circe.*
+
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.settings.ModerationMode
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.settings.{ModerationModeResponse, SettingsService, UpdateModerationModeRequest}
+import ru.tpu.project.core.service.settings.ModerationModeResponse
+import ru.tpu.project.core.service.settings.SettingsService
+import ru.tpu.project.core.service.settings.UpdateModerationModeRequest
 import ru.tpu.project.http.common.TapirCommon.*
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
-import ru.tpu.project.http.routes.settings.SettingsErrors.{getSettingErrorOutput, setSettingErrorOutput}
+import ru.tpu.project.http.routes.settings.SettingsErrors.getSettingErrorOutput
+import ru.tpu.project.http.routes.settings.SettingsErrors.setSettingErrorOutput
 
 object SettingsRoutes:
   private val accessCookieInput = cookie[Option[SessionAccessToken]]("accessToken")

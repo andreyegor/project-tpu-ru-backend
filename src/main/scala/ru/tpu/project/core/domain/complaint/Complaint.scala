@@ -1,14 +1,15 @@
 package ru.tpu.project.core.domain.complaint
 
 import doobie.Meta
-
-import java.time.Instant
 import io.circe.Decoder
 import io.circe.Encoder
-import ru.tpu.project.core.domain.common.id.NanoId
 import sttp.tapir.Codec
 import sttp.tapir.CodecFormat
 import sttp.tapir.Schema
+
+import java.time.Instant
+
+import ru.tpu.project.core.domain.common.id.NanoId
 import ru.tpu.project.core.domain.user.UserId
 
 opaque type ComplaintId = NanoId[8]
@@ -41,7 +42,6 @@ object ComplaintId:
 
   given Meta[ComplaintId] = Meta[String].imap(unsafe)(_.value)
 
-
 enum ComplaintStatus(val str: String):
   case Pending extends ComplaintStatus("Pending")
   case Resolved extends ComplaintStatus("Resolved")
@@ -70,4 +70,3 @@ case class Complaint(
 
 object Complaint:
   given Schema[Complaint] = Schema.derived[Complaint]
-

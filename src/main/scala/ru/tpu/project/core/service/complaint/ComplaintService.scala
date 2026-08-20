@@ -5,10 +5,13 @@ import cats.effect.Async
 import cats.syntax.all.*
 
 import java.time.Instant
+
 import ru.tpu.project.core.algebra.repository.complaint.ComplaintRepository
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.complaint.*
-import ru.tpu.project.core.domain.error.{AccessError, AppError, RepositoryError}
+import ru.tpu.project.core.domain.error.AccessError
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
 

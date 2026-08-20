@@ -18,7 +18,7 @@ enum UserCapability:
   case CanCreateProjects
   case CanManageOwnProjectsApplications
 
-  //Moderator
+  // Moderator
   case CanManageUserComplaints
 
   // Admin

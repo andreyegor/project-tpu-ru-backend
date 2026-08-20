@@ -6,6 +6,7 @@ import cats.syntax.all.*
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
+
 import java.time.Instant
 
 import ru.tpu.project.core.algebra.repository.complaint.ComplaintRepository
@@ -41,7 +42,6 @@ object ComplaintDoobie:
           VALUES (${id.value}, ${reporterId.value}, ${targetUserId.value}, $reason, ${ComplaintStatus.Pending.str}, $now)
         """.update.run.as(id)
         runDoobie(query)
-
 
       override def find(id: ComplaintId): EitherT[F, RepositoryError, Option[Complaint]] =
         val query = sql"""

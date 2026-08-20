@@ -1,7 +1,5 @@
 package ru.tpu.project.http.routes.complaint
 
-import ru.tpu.project.core.domain.error.ErrorPayload
-import ru.tpu.project.http.openapi.OpenApiCommon.fixedStatusError
 import sttp.model.StatusCode
 import sttp.tapir.EndpointOutput
 import sttp.tapir.json.circe.jsonBody
@@ -10,8 +8,10 @@ import sttp.tapir.oneOfDefaultVariant
 import sttp.tapir.oneOfVariantValueMatcher
 import sttp.tapir.statusCode
 
-object ComplaintErrors:
+import ru.tpu.project.core.domain.error.ErrorPayload
+import ru.tpu.project.http.openapi.OpenApiCommon.fixedStatusError
 
+object ComplaintErrors:
 
   private val complaintNotFoundExample = ErrorPayload(
     "COMPLAINT_NOT_FOUND",

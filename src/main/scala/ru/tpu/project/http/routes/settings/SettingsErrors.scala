@@ -1,7 +1,5 @@
 package ru.tpu.project.http.routes.settings
 
-import ru.tpu.project.core.domain.error.ErrorPayload
-import ru.tpu.project.http.openapi.OpenApiCommon.fixedStatusError
 import sttp.model.StatusCode
 import sttp.tapir.EndpointOutput
 import sttp.tapir.json.circe.jsonBody
@@ -9,6 +7,9 @@ import sttp.tapir.oneOf
 import sttp.tapir.oneOfDefaultVariant
 import sttp.tapir.oneOfVariantValueMatcher
 import sttp.tapir.statusCode
+
+import ru.tpu.project.core.domain.error.ErrorPayload
+import ru.tpu.project.http.openapi.OpenApiCommon.fixedStatusError
 
 object SettingsErrors:
 
@@ -35,24 +36,24 @@ object SettingsErrors:
       oneOfDefaultVariant(statusCode.and(jsonBody[ErrorPayload]))
     )
 
-
   val setSettingErrorOutput: EndpointOutput[(StatusCode, ErrorPayload)] =
-      oneOf[(StatusCode, ErrorPayload)](
-        oneOfVariantValueMatcher(fixedStatusError(
-          StatusCode.Forbidden,
-          "Недостаточно прав на изменение этого параметра",
-          missingCapabilityExample
-        )) {
-          case (_, payload: ErrorPayload) =>
-            payload.code == "INSUFFICIENT_PERMISSIONS" || payload.code == "MISSING_CAPABILITY"
-          case _ => false
-        },
+    oneOf[(StatusCode, ErrorPayload)](
+      oneOfVariantValueMatcher(fixedStatusError(
+        StatusCode.Forbidden,
+        "Недостаточно прав на изменение этого параметра",
+        missingCapabilityExample
+      )) {
+        case (_, payload: ErrorPayload) =>
+          payload.code == "INSUFFICIENT_PERMISSIONS" || payload.code == "MISSING_CAPABILITY"
+        case _ => false
+      },
 
-        oneOfVariantValueMatcher(fixedStatusError(
-          StatusCode.UnprocessableEntity,
-          "Указанный параметр не найден.",
-          settingNotFoundExample
-        )) {
-          case (_, payload: ErrorPayload) => payload.code == "SETTING_NOT_FOUND"
-          case _ => false
-        })
+      oneOfVariantValueMatcher(fixedStatusError(
+        StatusCode.UnprocessableEntity,
+        "Указанный параметр не найден.",
+        settingNotFoundExample
+      )) {
+        case (_, payload: ErrorPayload) => payload.code == "SETTING_NOT_FOUND"
+        case _ => false
+      }
+    )

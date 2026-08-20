@@ -1,8 +1,11 @@
 package ru.tpu.project.core.service.complaint
 
-import ru.tpu.project.core.domain.complaint.{Complaint, ComplaintId, ComplaintStatus}
-import ru.tpu.project.core.domain.user.UserId
 import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.complaint.Complaint
+import ru.tpu.project.core.domain.complaint.ComplaintId
+import ru.tpu.project.core.domain.complaint.ComplaintStatus
+import ru.tpu.project.core.domain.user.UserId
 
 case class FileComplaintRequest(targetUserId: UserId, reason: String)
 case class FileComplaintResponse(id: ComplaintId)
@@ -12,7 +15,7 @@ case class ComplaintSearchResponse(items: List[Complaint], total: Long, offset: 
 object FileComplaintRequest:
   given Schema[FileComplaintRequest] = Schema.derived[FileComplaintRequest]
 
-object  FileComplaintResponse:
+object FileComplaintResponse:
   given Schema[FileComplaintResponse] = Schema.derived[FileComplaintResponse]
 
 object ResolveComplaintRequest:
@@ -20,5 +23,3 @@ object ResolveComplaintRequest:
 
 object ComplaintSearchResponse:
   given Schema[ComplaintSearchResponse] = Schema.derived[ComplaintSearchResponse]
-
-

@@ -5,6 +5,7 @@ import cats.effect.Async
 import cats.syntax.all.*
 import doobie.*
 import doobie.implicits.*
+
 import ru.tpu.project.core.algebra.repository.settings.SettingsRepository
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.settings.ModerationMode

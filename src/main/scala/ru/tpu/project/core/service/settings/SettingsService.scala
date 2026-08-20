@@ -3,9 +3,12 @@ package ru.tpu.project.core.service.settings
 import cats.data.EitherT
 import cats.effect.Async
 import cats.syntax.all.*
+
 import ru.tpu.project.core.algebra.repository.settings.SettingsRepository
 import ru.tpu.project.core.algebra.repository.user.UserRepository
-import ru.tpu.project.core.domain.error.{AccessError, AppError, RepositoryError}
+import ru.tpu.project.core.domain.error.AccessError
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.settings.ModerationMode
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
