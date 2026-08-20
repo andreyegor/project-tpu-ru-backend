@@ -15,6 +15,7 @@ import scala.annotation.unused
 import scala.concurrent.duration.*
 
 import ru.tpu.project.*
+import ru.tpu.project.core.job.GenerateSprintsJob
 import ru.tpu.project.core.job.SyncProjectSearchJob
 import ru.tpu.project.core.job.UpdateUserDataJob
 import ru.tpu.project.core.job.UpdateVectorsJob
@@ -79,6 +80,18 @@ object ShowcasebackendServer:
                 modules.projectSearchClient
               ).recoverWith { case e =>
                 Logger[F].error(e)("Error running UpdateVectorsJob")
+              }
+            }
+            .compile
+            .drain
+        )
+      )(_ => Async[F].unit)
+      _ <- Resource.make(
+        Async[F].start(
+          (Stream.emit(()) ++ Stream.awakeEvery[F](24.hours))
+            .evalMap { _ =>
+              GenerateSprintsJob.run(modules.sprintRepo).recoverWith { case e =>
+                Logger[F].error(e)("Error running GenerateSprintsJob")
               }
             }
             .compile
