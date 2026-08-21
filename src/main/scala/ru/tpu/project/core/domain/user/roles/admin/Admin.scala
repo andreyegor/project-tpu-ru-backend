@@ -22,6 +22,7 @@ object Admin extends RoleObject:
     CanEditCheckpoints,
     CanEditSkills,
     CanEditTags,
+    CanEditPlatforms,
     CanManageProjectRoleTypes,
     CanSearchAnyProjects,
     CanUpdateProjectStatus,

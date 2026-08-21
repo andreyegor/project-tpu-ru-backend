@@ -15,6 +15,7 @@ import sttp.tapir.SchemaType
 
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
@@ -27,6 +28,9 @@ sealed trait UpdateProjectRequest:
   def roles: List[RoleUpdateDto]
   def primaryTagId: ProjectTagId
   def tagIds: Set[ProjectTagId]
+  def repository: List[ProjectPlatformLink]
+  def taskTracker: List[ProjectPlatformLink]
+  def designEnvironment: List[ProjectPlatformLink]
 
   def toDetailsUpdate: DtoProjectDetailsUpdate
 
@@ -39,6 +43,9 @@ object UpdateProjectRequest:
     roles: List[RoleUpdateDto],
     primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId],
+    repository: List[ProjectPlatformLink],
+    taskTracker: List[ProjectPlatformLink],
+    designEnvironment: List[ProjectPlatformLink],
     prdMeta: UpdateStudyPrdMeta
   ) extends UpdateProjectRequest:
 
@@ -51,6 +58,9 @@ object UpdateProjectRequest:
     roles: List[RoleUpdateDto],
     primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId],
+    repository: List[ProjectPlatformLink],
+    taskTracker: List[ProjectPlatformLink],
+    designEnvironment: List[ProjectPlatformLink],
     prdMeta: UpdateCasePrdMeta
   ) extends UpdateProjectRequest:
 
@@ -63,6 +73,9 @@ object UpdateProjectRequest:
     roles: List[RoleUpdateDto],
     primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId],
+    repository: List[ProjectPlatformLink],
+    taskTracker: List[ProjectPlatformLink],
+    designEnvironment: List[ProjectPlatformLink],
     prdMeta: UpdateRealPrdMeta
   ) extends UpdateProjectRequest:
 

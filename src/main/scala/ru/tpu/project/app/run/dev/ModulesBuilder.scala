@@ -54,6 +54,7 @@ object ModulesBuilder:
       skillsRepo = infra.repository.SkillsDoobie.impl(xa)
       tagRepo = infra.repository.TagDoobie.impl(xa)
       tagGroupRepo = infra.repository.TagGroupDoobie.impl(xa)
+      platformRepo = infra.repository.PlatformDoobie.impl(xa)
       checkpointRepo = infra.repository.CheckpointDoobie.impl(xa)
       roleTypeRepo = infra.repository.RoleTypeDoobie.impl(xa)
       applicationRepo = infra.repository.ApplicationDoobie.impl(xa)
@@ -73,13 +74,14 @@ object ModulesBuilder:
 
       userServiceAlg = service.user.UserService.impl(userRepo, checkCapabilities)
 
-      projectServiceAlg = service.project.ProjectService.impl(projectRepo, userRepo, checkCapabilities, searchClient, likeRepo, applicationRepo, skillsRepo)
+      projectServiceAlg = service.project.ProjectService.impl(projectRepo, userRepo, checkCapabilities, searchClient, likeRepo, applicationRepo, skillsRepo, platformRepo)
       projectDraftServiceAlg = service.project.ProjectDraftService.impl(draftRepo)
       applicationServiceAlg = service.application.ApplicationService.impl(applicationRepo, projectRepo, checkCapabilities)
       partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, checkCapabilities)
       skillsServiceAlg = service.skill.SkillsService.impl(skillsRepo, checkCapabilities)
       tagGroupServiceAlg = service.tag.TagGroupService.impl(tagGroupRepo, checkCapabilities)
       tagServiceAlg = service.tag.TagService.impl(tagRepo, tagGroupRepo, checkCapabilities)
+      platformServiceAlg = service.platform.PlatformService.impl(platformRepo, checkCapabilities)
       checkpointServiceAlg = service.checkpoint.CheckpointService.impl(checkpointRepo, checkCapabilities)
       projectRoleTypeServiceAlg = service.projectRoleType.ProjectRoleTypeService.impl(roleTypeRepo, checkCapabilities)
 
@@ -97,6 +99,7 @@ object ModulesBuilder:
         checkpointServiceAlg,
         tagServiceAlg,
         tagGroupServiceAlg,
+        platformServiceAlg,
         projectRoleTypeServiceAlg,
         securityCookiesProvider,
         oauthSessionRepo,
