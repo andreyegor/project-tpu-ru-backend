@@ -6,12 +6,10 @@ import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
-import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 
 case class CreateApplicationRequest(
-  roleId: ProjectRoleId,
-  description: SafeString[4, 256]
+  roleId: ProjectRoleId
 )
 
 object CreateApplicationRequest:

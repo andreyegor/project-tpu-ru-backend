@@ -26,7 +26,6 @@ import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
-import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
 import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTag
@@ -162,10 +161,10 @@ object ProjectDoobie:
             for {
               _ <- sql"""
                         INSERT INTO project_roles (
-                          role_id, project_id, places_count, min_places_count, role_type_id, meta_description
+                          role_id, project_id, places_count, min_places_count, role_type_id
                         ) VALUES (
                           ${role.roleId.value}, ${p.id.value}, ${role.placesCount},
-                          ${role.minPlacesCount}, ${role.roleType.id.value}, ${role.meta.description.value}
+                          ${role.minPlacesCount}, ${role.roleType.id.value}
                         )
                       """.update.run
               _ <- role.skills.toList.traverse { skill =>
@@ -247,11 +246,11 @@ object ProjectDoobie:
 
             roleRows <- (fr"""
               SELECT pr.role_id, pr.project_id, pr.places_count, pr.min_places_count,
-                     pr.role_type_id, c.name, pr.meta_description
+                     pr.role_type_id, c.name
               FROM project_roles pr
               LEFT JOIN project_role_types_catalog c ON pr.role_type_id = c.role_type_id
               WHERE""" ++ Fragments.in(fr"pr.project_id", idStrs))
-              .query[(String, String, Int, Int, String, String, String)].to[List]
+              .query[(String, String, Int, Int, String, String)].to[List]
 
             placesRows <- (fr"""
               SELECT p.role_id, p.user_id FROM project_role_places p
@@ -269,7 +268,7 @@ object ProjectDoobie:
               .query[(String, String, String)].to[List]
             skillsByRole = skillsRows.groupMap(_._1)(t => (t._2, t._3))
 
-            rolesEither = roleRows.traverse { case (rId, pId, pCount, mpCount, rtId, rtName, mDesc) =>
+            rolesEither = roleRows.traverse { case (rId, pId, pCount, mpCount, rtId, rtName) =>
               ProjectRole.create(
                 ProjectRoleId.unsafe(rId),
                 ProjectRoleType(ProjectRoleTypeId.unsafe(rtId), SafeString.trust(rtName)),
@@ -277,7 +276,6 @@ object ProjectDoobie:
                 placesByRole.getOrElse(rId, List.empty).map(UserId.apply).toSet,
                 skillsByRole.getOrElse(rId, List.empty)
                   .map { case (sid, sn) => Skill(SkillId.unsafe(sid), SafeString.trust(sn), ProjectRoleTypeId.unsafe(rtId)) }.toSet,
-                ProjectRoleMeta(SafeString.trust(mDesc))
               ).map(pId -> _)
             }
             roles <- rolesEither.leftMap(e => new IllegalStateException(s"Invalid role in DB: $e")).liftTo[ConnectionIO]
@@ -447,8 +445,7 @@ object ProjectDoobie:
               UPDATE project_roles
               SET places_count = ${data.placesCount},
                   min_places_count = ${data.minPlacesCount},
-                  role_type_id = ${data.roleTypeId.value},
-                  meta_description = ${data.metaDescription}
+                  role_type_id = ${data.roleTypeId.value}
               WHERE role_id = ${roleId.value} AND project_id = ${projectId.value}
             """.update.run
           }
@@ -457,14 +454,13 @@ object ProjectDoobie:
             val newRoleId: ProjectRoleId = ProjectRoleId.random
             sql"""
               INSERT INTO project_roles (
-                role_id, project_id, places_count, min_places_count, role_type_id, meta_description
+                role_id, project_id, places_count, min_places_count, role_type_id
               ) VALUES (
                 ${newRoleId.value},
                 ${projectId.value},
                 ${data.placesCount},
                 ${data.minPlacesCount},
-                ${data.roleTypeId.value},
-                ${data.metaDescription}
+                ${data.roleTypeId.value}
               )
             """.update.run
           }

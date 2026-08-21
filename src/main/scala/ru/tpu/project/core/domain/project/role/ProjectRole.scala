@@ -18,7 +18,6 @@ case class ProjectRole private (
   minPlacesCount: Int,
   places: Set[UserId],
   skills: Set[Skill],
-  meta: ProjectRoleMeta,
 )
 
 object ProjectRole:
@@ -29,7 +28,6 @@ object ProjectRole:
     minPlacesCount: Int,
     places: Set[UserId],
     skills: Set[Skill],
-    meta: ProjectRoleMeta,
   ) =
     if minPlacesCount <= placesCount then
       Right(new ProjectRole(
@@ -39,7 +37,6 @@ object ProjectRole:
         minPlacesCount,
         places,
         skills,
-        meta,
       ))
     else
       Left(ValidationError.Invalid("INVALID_ROLE", "minPlacesCount should be less or equal placesCount"))

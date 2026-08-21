@@ -36,7 +36,6 @@ import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
-import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
 import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
@@ -129,7 +128,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     meta = reqMeta,
     prdMeta = reqPrdMeta,
     checkpoints = ProjectCheckpointId.unsafe("1234567890123456"),
-    roles = Set(CreateProjectRolePayload(roleTypeId = ProjectRoleTypeId.random, placesCount = 1, minPlacesCount = 1, meta = ProjectRoleMeta(SafeString.unsafe[4, 512]("Управляет проектом")), skillIds = Set.empty)),
+    roles = Set(CreateProjectRolePayload(roleTypeId = ProjectRoleTypeId.random, placesCount = 1, minPlacesCount = 1, skillIds = Set.empty)),
     primaryTagId = ProjectTagId.random,
     tagIds = Set(ProjectTagId.random)
   )
@@ -158,7 +157,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         1,
         Set.empty,
         Set(javaSkill, dbSkill),
-        ProjectRoleMeta(SafeString.unsafe[4, 512]("........."))
       ).toOption.get,
       ProjectRole.create(
         keptRoleId,
@@ -167,7 +165,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         1,
         Set.empty,
         Set(scalaSkill, dbSkill),
-        ProjectRoleMeta(SafeString.unsafe[4, 512]("........"))
       ).toOption.get
     ),
     primaryTag = keptTag,
@@ -255,7 +252,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
       ),
       roles = List(
-        RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1, metaDescription = SafeString.trust("meta..."))
+        RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1)
       ),
       primaryTagId = keptTag.tagId,
       tagIds = Set.empty

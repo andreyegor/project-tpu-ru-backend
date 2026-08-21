@@ -239,10 +239,10 @@ object ProjectService:
             details = domainDetailsUpdate,
             roleIdsToDelete = existingRoleIds -- incomingRoleIds,
             rolesToInsert = req.roles.filter(_.roleId.isEmpty).map(r =>
-              RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId, r.metaDescription)
+              RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId)
             ),
             rolesToUpdate = req.roles.filter(_.roleId.isDefined).map(r =>
-              (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId, r.metaDescription))
+              (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId))
             ),
             primaryTagId = req.primaryTagId,
             tagsToInsert = incomingTagIds -- existingTagIds,

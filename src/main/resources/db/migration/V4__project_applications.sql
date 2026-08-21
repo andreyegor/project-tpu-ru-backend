@@ -18,6 +18,5 @@ CREATE TABLE
         role_id VARCHAR(16) NOT NULL REFERENCES project_roles (role_id) ON DELETE CASCADE,
         user_id INT NOT NULL REFERENCES users (user_id) ON DELETE RESTRICT,
         application_status_id INT NOT NULL REFERENCES project_role_applications_statuses_catalog (application_status_id) ON DELETE RESTRICT,
-        description VARCHAR(256) NOT NULL,
         created_at TIMESTAMP WITH TIME ZONE NOT NULL
     );

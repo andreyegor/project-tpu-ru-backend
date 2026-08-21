@@ -18,7 +18,6 @@ case class ProjectRoleApplication(
   roleID: ProjectRoleId,
   createdAt: Instant,
   status: ProjectRoleApplicationStatus,
-  meta: ProjectRoleApplicationMeta
 )
 
 object ProjectRoleApplication:

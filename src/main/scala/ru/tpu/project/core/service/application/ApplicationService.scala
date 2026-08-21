@@ -14,7 +14,6 @@ import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
-import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationMeta
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
@@ -67,7 +66,6 @@ object ApplicationService:
             roleID = req.roleId,
             createdAt = now,
             status = ProjectRoleApplicationStatus.Pending,
-            meta = ProjectRoleApplicationMeta(req.description)
           )
 
           _ <- applicationRepo.create(application).leftWiden[AppError]

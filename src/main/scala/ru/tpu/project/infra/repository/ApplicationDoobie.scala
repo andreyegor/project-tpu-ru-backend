@@ -12,13 +12,11 @@ import java.time.Instant
 
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.application.FindUserApplicationsResult
-import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
-import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationMeta
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
 import ru.tpu.project.core.domain.user.UserId
 
@@ -31,14 +29,13 @@ object ApplicationDoobie:
         val query =
           sql"""
             INSERT INTO project_role_applications
-              (application_id, role_id, user_id, application_status_id, description, created_at)
+              (application_id, role_id, user_id, application_status_id, created_at)
             VALUES (
               ${application.applicationID},
               ${application.roleID},
               ${application.studentID},
               (SELECT application_status_id FROM project_role_applications_statuses_catalog
                WHERE application_status_name = ${application.status.name}),
-              ${application.meta.description},
               ${application.createdAt}
             )
           """.update.run.void
@@ -48,20 +45,19 @@ object ApplicationDoobie:
         val query =
           sql"""
             SELECT a.application_id, a.role_id, a.user_id,
-                   s.application_status_name, a.description, a.created_at
+                   s.application_status_name, a.created_at
             FROM project_role_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
             WHERE a.application_id = $id
-          """.query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, SafeString[4, 256], Instant)]
-            .map { case (appId, roleId, userId, status, description, createdAt) =>
+          """.query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant)]
+            .map { case (appId, roleId, userId, status, createdAt) =>
               ProjectRoleApplication(
                 applicationID = appId,
                 studentID = userId,
                 roleID = roleId,
                 createdAt = createdAt,
                 status = status,
-                meta = ProjectRoleApplicationMeta(description)
               )
             }
             .option
@@ -151,7 +147,6 @@ object ApplicationDoobie:
         roleId: ProjectRoleId,
         uid: UserId,
         status: ProjectRoleApplicationStatus,
-        description: SafeString[4, 256],
         createdAt: Instant
       ) =
         ProjectRoleApplication(
@@ -160,7 +155,6 @@ object ApplicationDoobie:
           roleID = roleId,
           createdAt = createdAt,
           status = status,
-          meta = ProjectRoleApplicationMeta(description)
         )
 
       private def statusFilter(status: Option[ProjectRoleApplicationStatus]): Fragment =
@@ -186,13 +180,13 @@ object ApplicationDoobie:
 
           applications <- (fr"""
             SELECT a.application_id, a.role_id, a.user_id,
-                   s.application_status_name, a.description, a.created_at
+                   s.application_status_name, a.created_at
             FROM project_role_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
             WHERE a.user_id = $userId
           """ ++ sf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
-            .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, SafeString[4, 256], Instant)]
+            .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant)]
             .map(mapApplication.tupled)
             .to[List]
         } yield FindUserApplicationsResult(applications, total, offset, limit)
@@ -239,7 +233,7 @@ object ApplicationDoobie:
 
           applications <- (fr"""
             SELECT a.application_id, a.role_id, a.user_id,
-                   s.application_status_name, a.description, a.created_at
+                   s.application_status_name, a.created_at
             FROM project_role_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
@@ -247,7 +241,7 @@ object ApplicationDoobie:
             JOIN projects p ON pr.project_id = p.project_id
             WHERE p.owner_id = $ownerId
           """ ++ sf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
-            .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, SafeString[4, 256], Instant)]
+            .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant)]
             .map(mapApplication.tupled)
             .to[List]
         } yield FindUserApplicationsResult(applications, total, offset, limit)

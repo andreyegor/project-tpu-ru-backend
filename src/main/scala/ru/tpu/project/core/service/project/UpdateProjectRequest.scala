@@ -130,7 +130,6 @@ case class RoleUpdateDto(
   roleTypeId: ProjectRoleTypeId,
   placesCount: Int,
   minPlacesCount: Int,
-  metaDescription: SafeString[4, 512]
 )
 
 object RoleUpdateDto:
