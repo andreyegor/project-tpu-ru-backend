@@ -58,6 +58,7 @@ object ModulesBuilder:
       roleTypeRepo = infra.repository.RoleTypeDoobie.impl(xa)
       applicationRepo = infra.repository.ApplicationDoobie.impl(xa)
       likeRepo = infra.repository.LikeDoobie.impl(xa)
+      sprintRepo = infra.repository.SprintDoobie.impl(xa)
       draftRepo = infra.repository.ProjectDraftDoobie.impl(xa)
 
       authServiseAlg = auth.AuthService.impl(
@@ -82,6 +83,7 @@ object ModulesBuilder:
       tagServiceAlg = service.tag.TagService.impl(tagRepo, tagGroupRepo, checkCapabilities)
       checkpointServiceAlg = service.checkpoint.CheckpointService.impl(checkpointRepo, checkCapabilities)
       projectRoleTypeServiceAlg = service.projectRoleType.ProjectRoleTypeService.impl(roleTypeRepo, checkCapabilities)
+      sprintServiceAlg = service.sprint.SprintService.impl(projectRepo, sprintRepo)
 
       fileStorage = infra.storage.LocalFileStorage.impl[F](secrets.uploadDir)
 
@@ -98,6 +100,7 @@ object ModulesBuilder:
         tagServiceAlg,
         tagGroupServiceAlg,
         projectRoleTypeServiceAlg,
+        sprintServiceAlg,
         securityCookiesProvider,
         oauthSessionRepo,
         userRepo,
@@ -106,6 +109,7 @@ object ModulesBuilder:
         tokenEncryptor,
         searchClient,
         projectRepo,
+        sprintRepo,
         fileStorage,
         embeddingClient,
         secrets.publicBaseUrl
