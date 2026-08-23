@@ -74,8 +74,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   val noopApplicationRepo: ApplicationRepository[IO] = new ApplicationRepository[IO]:
     override def create(application: ProjectRoleApplication) = EitherT.pure(())
     override def findById(id: ProjectRoleApplicationId) = EitherT.pure(None)
-    override def findAsStudent(userId: UserId, status: Option[ProjectRoleApplicationStatus], offset: Int, limit: Int) = EitherT.pure(FindUserApplicationsResult(List.empty, 0, offset, limit))
-    override def findAsOwner(ownerId: UserId, status: Option[ProjectRoleApplicationStatus], offset: Int, limit: Int) = EitherT.pure(FindUserApplicationsResult(List.empty, 0, offset, limit))
+    override def findAsStudent(userId: UserId, status: Option[ProjectRoleApplicationStatus], projectId: Option[ProjectId], offset: Int, limit: Int) = EitherT.pure(FindUserApplicationsResult(List.empty, 0, offset, limit))
+    override def findAsOwner(ownerId: UserId, status: Option[ProjectRoleApplicationStatus], projectId: Option[ProjectId], offset: Int, limit: Int) = EitherT.pure(FindUserApplicationsResult(List.empty, 0, offset, limit))
     override def updateStatus(id: ProjectRoleApplicationId, status: ProjectRoleApplicationStatus) = EitherT.pure(())
     override def approve(applicationId: ProjectRoleApplicationId, studentId: UserId, roleId: ProjectRoleId) = EitherT.pure((approved = false, hasFreeSpots = false))
     override def closePendingForRole(roleId: ProjectRoleId) = EitherT.pure(())

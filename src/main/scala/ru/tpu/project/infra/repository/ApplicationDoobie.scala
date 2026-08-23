@@ -162,13 +162,20 @@ object ApplicationDoobie:
           fr"AND s.application_status_name = ${s.name}"
         )
 
+      private def projectFilter(projectId: Option[ProjectId]): Fragment =
+        projectId.fold(Fragment.empty)(pid =>
+          fr"AND a.role_id IN (SELECT role_id FROM project_roles WHERE project_id = $pid)"
+        )
+
       override def findAsStudent(
         userId: UserId,
         status: Option[ProjectRoleApplicationStatus],
+        projectId: Option[ProjectId],
         offset: Int,
         limit: Int
       ): EitherT[F, RepositoryError, FindUserApplicationsResult] =
         val sf = statusFilter(status)
+        val pf = projectFilter(projectId)
         val query: ConnectionIO[FindUserApplicationsResult] = for {
           total <- (fr"""
             SELECT COUNT(*)
@@ -176,7 +183,7 @@ object ApplicationDoobie:
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
             WHERE a.user_id = $userId
-          """ ++ sf).query[Long].unique
+          """ ++ sf ++ pf).query[Long].unique
 
           applications <- (fr"""
             SELECT a.application_id, a.role_id, a.user_id,
@@ -185,7 +192,7 @@ object ApplicationDoobie:
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
             WHERE a.user_id = $userId
-          """ ++ sf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
+          """ ++ sf ++ pf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
             .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant)]
             .map(mapApplication.tupled)
             .to[List]
@@ -216,10 +223,12 @@ object ApplicationDoobie:
       override def findAsOwner(
         ownerId: UserId,
         status: Option[ProjectRoleApplicationStatus],
+        projectId: Option[ProjectId],
         offset: Int,
         limit: Int
       ): EitherT[F, RepositoryError, FindUserApplicationsResult] =
         val sf = statusFilter(status)
+        val pf = projectFilter(projectId)
         val query: ConnectionIO[FindUserApplicationsResult] = for {
           total <- (fr"""
             SELECT COUNT(*)
@@ -229,7 +238,7 @@ object ApplicationDoobie:
             JOIN project_roles pr ON a.role_id = pr.role_id
             JOIN projects p ON pr.project_id = p.project_id
             WHERE p.owner_id = $ownerId
-          """ ++ sf).query[Long].unique
+          """ ++ sf ++ pf).query[Long].unique
 
           applications <- (fr"""
             SELECT a.application_id, a.role_id, a.user_id,
@@ -240,7 +249,7 @@ object ApplicationDoobie:
             JOIN project_roles pr ON a.role_id = pr.role_id
             JOIN projects p ON pr.project_id = p.project_id
             WHERE p.owner_id = $ownerId
-          """ ++ sf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
+          """ ++ sf ++ pf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
             .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant)]
             .map(mapApplication.tupled)
             .to[List]

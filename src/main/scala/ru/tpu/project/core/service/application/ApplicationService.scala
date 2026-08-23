@@ -11,6 +11,7 @@ import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
@@ -26,6 +27,7 @@ trait ApplicationService[F[_]]:
     userId: UserId,
     mode: ApplicationListMode,
     status: Option[ProjectRoleApplicationStatus],
+    projectId: Option[ProjectId],
     offset: Int,
     limit: Int
   ): EitherT[F, AppError, ListApplicationsResponse]
@@ -75,12 +77,13 @@ object ApplicationService:
         userId: UserId,
         mode: ApplicationListMode,
         status: Option[ProjectRoleApplicationStatus],
+        projectId: Option[ProjectId],
         offset: Int,
         limit: Int
       ): EitherT[F, AppError, ListApplicationsResponse] =
         val fetch = mode match
-          case ApplicationListMode.AsStudent => applicationRepo.findAsStudent(userId, status, offset, limit)
-          case ApplicationListMode.AsOwner => applicationRepo.findAsOwner(userId, status, offset, limit)
+          case ApplicationListMode.AsStudent => applicationRepo.findAsStudent(userId, status, projectId, offset, limit)
+          case ApplicationListMode.AsOwner => applicationRepo.findAsOwner(userId, status, projectId, offset, limit)
         fetch.leftWiden[AppError].map { result =>
           ListApplicationsResponse(result.applications, result.total, result.offset, result.limit)
         }
