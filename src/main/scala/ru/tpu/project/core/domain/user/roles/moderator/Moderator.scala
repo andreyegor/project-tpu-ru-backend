@@ -17,7 +17,8 @@ case class Moderator(
 object Moderator extends RoleObject:
   override val capabilities = Set(
     UserCapability.CanSearchAnyProjects,
-    UserCapability.CanUpdateProjectStatus
+    UserCapability.CanUpdateProjectStatus,
+    UserCapability.CanManageUserComplaints
   )
   override val managedAutomatically = false
   override val name = "Moderator"
