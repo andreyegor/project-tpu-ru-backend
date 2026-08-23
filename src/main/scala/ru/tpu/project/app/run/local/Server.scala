@@ -83,6 +83,18 @@ object ShowcasebackendServer:
             .drain
         )
       )(_ => Async[F].unit)
+      _ <- Resource.make(
+        Async[F].start(
+          (Stream.emit(()) ++ Stream.awakeEvery[F](24.hours))
+            .evalMap { _ =>
+              GenerateSprintsJob.run(modules.sprintRepo).recoverWith { case e =>
+                Logger[F].error(e)("Error running GenerateSprintsJob")
+              }
+            }
+            .compile
+            .drain
+        )
+      )(_ => Async[F].unit)
       _ <- EmberServerBuilder
         .default[F]
         .withHost(ipv4"0.0.0.0")

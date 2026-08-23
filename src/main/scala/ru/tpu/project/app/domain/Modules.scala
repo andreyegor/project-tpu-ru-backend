@@ -19,6 +19,7 @@ final case class Modules[F[_]](
   tagGroupService: service.tag.TagGroupService[F],
   platformService: service.platform.PlatformService[F],
   projectRoleTypeService: service.projectRoleType.ProjectRoleTypeService[F],
+  sprintService: service.sprint.SprintService[F],
   securityCookiesProvider: algebra.http.SecurityCookiesProvider,
   oauthSessionRepo: algebra.repository.oauthSession.OauthSessionRepository[F],
   userRepo: algebra.repository.user.UserRepository[F],
@@ -27,6 +28,7 @@ final case class Modules[F[_]](
   tokenEncryptor: algebra.crypto.TokenEncryptor,
   projectSearchClient: algebra.client.search.ProjectSearchClient[F],
   projectRepo: algebra.repository.project.ProjectRepository[F],
+  sprintRepo: algebra.repository.sprint.SprintRepository[F],
   fileStorage: algebra.storage.FileStorage[F],
   embeddingClient: algebra.client.embedding.EmbeddingClient[F],
   publicBaseUrl: String
