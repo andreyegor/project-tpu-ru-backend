@@ -60,7 +60,8 @@ object SkillsDoobie:
             val searchFilter = fr"lower($normalizedQuery) <% lower(skill_id || ' ' || skill_name)"
             for
               _ <- sql"SET LOCAL pg_trgm.word_similarity_threshold = 0.2".update.run
-              rows <- (fr"SELECT skill_id, skill_name, role_type_id FROM skills"
+              rows <-
+              (fr"SELECT skill_id, skill_name, role_type_id FROM skills"
                 ++ Fragments.whereAndOpt(Some(searchFilter), roleFilter)
                 ++ fr"""ORDER BY word_similarity(
                      lower($normalizedQuery),

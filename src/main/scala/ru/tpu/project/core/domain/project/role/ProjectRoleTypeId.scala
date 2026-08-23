@@ -1,5 +1,6 @@
 package ru.tpu.project.core.domain.project.role
 
+import doobie.util.meta.Meta
 import io.circe.Decoder
 import io.circe.Encoder
 import sttp.tapir.Codec
@@ -8,7 +9,6 @@ import sttp.tapir.DecodeResult
 import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.common.id.NanoId
-import doobie.util.meta.Meta
 
 opaque type ProjectRoleTypeId = NanoId[16]
 

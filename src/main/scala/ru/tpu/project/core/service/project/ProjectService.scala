@@ -16,6 +16,7 @@ import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
 import ru.tpu.project.core.algebra.repository.platform.PlatformRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
+import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
@@ -34,7 +35,6 @@ import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.roles.mentor.Mentor
 import ru.tpu.project.core.domain.user.roles.moderator.Moderator
 import ru.tpu.project.core.service.common.CheckCapabilities
-import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 
 trait ProjectService[F[_]]:
   def createProject(managerId: UserId, req: CreateProjectRequest): EitherT[F, AppError, CreateProjectResponse]
