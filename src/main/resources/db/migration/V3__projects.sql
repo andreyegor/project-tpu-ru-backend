@@ -132,8 +132,7 @@ CREATE TABLE
         project_id VARCHAR(8) NOT NULL REFERENCES projects (project_id) ON DELETE CASCADE,
         places_count INT NOT NULL,
         min_places_count INT NOT NULL,
-        role_type_id VARCHAR(16) NOT NULL REFERENCES project_role_types_catalog (role_type_id) ON DELETE RESTRICT,
-        meta_description VARCHAR(512) NOT NULL
+        role_type_id VARCHAR(16) NOT NULL REFERENCES project_role_types_catalog (role_type_id) ON DELETE RESTRICT
     );
 
 CREATE TABLE

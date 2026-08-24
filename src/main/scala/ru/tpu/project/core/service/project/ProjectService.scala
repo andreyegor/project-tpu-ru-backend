@@ -14,7 +14,9 @@ import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.SearchSort
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
+import ru.tpu.project.core.algebra.repository.platform.PlatformRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
+import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
@@ -23,6 +25,8 @@ import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
+import ru.tpu.project.core.domain.project.platform.PlatformCategory
+import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.*
 import ru.tpu.project.core.domain.user.UserId
@@ -55,7 +59,9 @@ object ProjectService:
     checkCapabilities: CheckCapabilities[F],
     searchClient: ProjectSearchClient[F],
     likeRepo: LikeRepository[F],
-    applicationRepo: ApplicationRepository[F]
+    applicationRepo: ApplicationRepository[F],
+    skillsRepo: SkillsRepository[F],
+    platformRepo: PlatformRepository[F]
   )(using Logger[F]
   ): ProjectService[F] =
     new ProjectService[F]:
@@ -69,9 +75,80 @@ object ProjectService:
       private def reindex(p: Project): F[Unit] =
         logIndex("Project re-index", p.id)(searchClient.index(p).value)
 
+      private def validateRoleSkills(roles: Set[CreateProjectRolePayload]): EitherT[F, AppError, Unit] =
+        val allSkillIds = roles.flatMap(_.skillIds).toList
+        if allSkillIds.isEmpty then EitherT.pure(())
+        else
+          skillsRepo.findByIds(allSkillIds).leftWiden[AppError].flatMap { skills =>
+            val roleTypeBySkillId = skills.map(s => s.skillId -> s.roleTypeId).toMap
+            val invalidSkillIds = roles.toList.flatMap { role =>
+              role.skillIds.toList.filter(skillId => !roleTypeBySkillId.get(skillId).contains(role.roleTypeId))
+            }
+            EitherT.cond[F](
+              invalidSkillIds.isEmpty,
+              (),
+              ValidationError.Invalid(
+                "SKILL_ROLE_MISMATCH",
+                s"Скиллы не существуют или не относятся к указанному типу роли. ID скиллов: ${invalidSkillIds.map(_.value).mkString(", ")}"
+              ): AppError
+            )
+          }
+
+      private def validatePlatformLinks(
+        repository: List[ProjectPlatformLink],
+        taskTracker: List[ProjectPlatformLink],
+        designEnvironment: List[ProjectPlatformLink]
+      ): EitherT[F, AppError, Unit] =
+        val fields: List[(PlatformCategory, List[ProjectPlatformLink])] = List(
+          PlatformCategory.Repository -> repository,
+          PlatformCategory.TaskTracker -> taskTracker,
+          PlatformCategory.DesignEnvironment -> designEnvironment
+        )
+
+        val emptyFields = fields.collect { case (category, links) if links.isEmpty => category }
+        val duplicateFields = fields.collect:
+          case (category, links) if links.map(_.platformId.value).distinct.size != links.size => category
+
+        for {
+          _ <- EitherT.cond[F](
+            emptyFields.isEmpty,
+            (),
+            ValidationError.Invalid(
+              "PLATFORM_LINKS_REQUIRED",
+              s"В каждом из полей должна быть указана хотя бы одна платформа. Пустые поля: ${emptyFields.mkString(", ")}"
+            ): AppError
+          )
+          _ <- EitherT.cond[F](
+            duplicateFields.isEmpty,
+            (),
+            ValidationError.Invalid(
+              "DUPLICATE_PLATFORM",
+              s"В поле нельзя указывать одну и ту же платформу дважды. Поля с дубликатами: ${duplicateFields.mkString(", ")}"
+            ): AppError
+          )
+          platformIds = fields.flatMap(_._2.map(_.platformId))
+          platforms <- platformRepo.findByIds(platformIds).leftWiden[AppError]
+          categoryByPlatformId = platforms.map(p => p.platformId.value -> p.category).toMap
+          invalidLinks = fields.flatMap { case (category, links) =>
+            links.filterNot(link => categoryByPlatformId.get(link.platformId.value).contains(category))
+          }
+          _ <- EitherT.cond[F](
+            invalidLinks.isEmpty,
+            (),
+            ValidationError.Invalid(
+              "INVALID_PLATFORM",
+              s"Платформы не существуют или не относятся к нужной категории поля. ID платформ: ${invalidLinks.map(_.platformId.value).mkString(", ")}"
+            ): AppError
+          )
+        } yield ()
+
       override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, CreateProjectResponse] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanCreateProjects))
+
+          _ <- validateRoleSkills(req.roles)
+
+          _ <- validatePlatformLinks(req.repository, req.taskTracker, req.designEnvironment)
 
           now <- EitherT.liftF(Clock[F].realTimeInstant)
 
@@ -173,14 +250,17 @@ object ProjectService:
             details = domainDetailsUpdate,
             roleIdsToDelete = existingRoleIds -- incomingRoleIds,
             rolesToInsert = req.roles.filter(_.roleId.isEmpty).map(r =>
-              RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId, r.metaDescription)
+              RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId)
             ),
             rolesToUpdate = req.roles.filter(_.roleId.isDefined).map(r =>
-              (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId, r.metaDescription))
+              (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId))
             ),
             primaryTagId = req.primaryTagId,
             tagsToInsert = incomingTagIds -- existingTagIds,
-            tagsToDelete = existingTagIds -- incomingTagIds
+            tagsToDelete = existingTagIds -- incomingTagIds,
+            repository = req.repository,
+            taskTracker = req.taskTracker,
+            designEnvironment = req.designEnvironment
           )
 
           _ <- projectRepo.updateProjectAggregated(projectId, updateDto).leftWiden[AppError]

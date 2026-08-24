@@ -18,6 +18,7 @@ trait ApplicationRepository[F[_]]:
   def findAsStudent(
     userId: UserId,
     status: Option[ProjectRoleApplicationStatus],
+    projectId: Option[ProjectId],
     offset: Int,
     limit: Int
   ): EitherT[F, RepositoryError, FindUserApplicationsResult]
@@ -25,6 +26,7 @@ trait ApplicationRepository[F[_]]:
   def findAsOwner(
     ownerId: UserId,
     status: Option[ProjectRoleApplicationStatus],
+    projectId: Option[ProjectId],
     offset: Int,
     limit: Int
   ): EitherT[F, RepositoryError, FindUserApplicationsResult]

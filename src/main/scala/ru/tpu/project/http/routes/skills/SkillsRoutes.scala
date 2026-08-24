@@ -7,6 +7,7 @@ import sttp.tapir.*
 import sttp.tapir.json.circe.jsonBody
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
+import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.skill.*
 import ru.tpu.project.core.domain.user.UserId
@@ -21,6 +22,7 @@ object SkillsRoutes:
   private val findSkillsEndpoint = endpoint.get
     .in("skills")
     .in(query[String]("query").description("Поисковый запрос").default(""))
+    .in(query[Option[ProjectRoleTypeId]]("roleType").description("Фильтр по типу роли"))
     .in(query[Int]("offset").description("Смещение").default(0))
     .in(query[Int]("limit").description("Лимит результатов").default(10))
     .out(jsonBody[List[Skill]])
@@ -58,9 +60,9 @@ object SkillsRoutes:
     skillsService: SkillsService[F],
     tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
-    val findSkillsServer = findSkillsEndpoint.serverLogic { case (query, offset, limit) =>
+    val findSkillsServer = findSkillsEndpoint.serverLogic { case (query, roleType, offset, limit) =>
       skillsService
-        .findSkills(query, offset, limit)
+        .findSkills(query, roleType, offset, limit)
         .value
         .map(_.leftMap(_.toTapir))
     }
@@ -114,9 +116,9 @@ object SkillsRoutes:
 
   @deprecated("Use routes() instead - returns combined public+authed routes", "")
   def public[F[_]: Async](skillsService: SkillsService[F]): HttpRoutes[F] =
-    val findSkillsServer = findSkillsEndpoint.serverLogic { case (query, offset, limit) =>
+    val findSkillsServer = findSkillsEndpoint.serverLogic { case (query, roleType, offset, limit) =>
       skillsService
-        .findSkills(query, offset, limit)
+        .findSkills(query, roleType, offset, limit)
         .value
         .map(_.leftMap(_.toTapir))
     }

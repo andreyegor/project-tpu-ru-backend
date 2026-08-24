@@ -84,5 +84,4 @@ case class RoleUpdateData(
   placesCount: Int,
   minPlacesCount: Int,
   roleTypeId: ProjectRoleTypeId,
-  metaDescription: SafeString[4, 512]
 )

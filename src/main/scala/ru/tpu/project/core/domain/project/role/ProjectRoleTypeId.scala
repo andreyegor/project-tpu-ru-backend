@@ -1,5 +1,6 @@
 package ru.tpu.project.core.domain.project.role
 
+import doobie.util.meta.Meta
 import io.circe.Decoder
 import io.circe.Encoder
 import sttp.tapir.Codec
@@ -23,6 +24,7 @@ object ProjectRoleTypeId:
 
   extension (id: ProjectRoleTypeId) def value: String = id.asInstanceOf[String]
 
+  given Meta[ProjectRoleTypeId] = Meta[String].imap(unsafe)(_.value)
   given Encoder[ProjectRoleTypeId] = Encoder.encodeString.contramap(_.value)
   given Decoder[ProjectRoleTypeId] = Decoder.decodeString.map(ProjectRoleTypeId.unsafe)
   given Schema[ProjectRoleTypeId] = Schema.string

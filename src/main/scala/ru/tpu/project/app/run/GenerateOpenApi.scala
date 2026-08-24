@@ -17,6 +17,7 @@ import ru.tpu.project.http.routes.application.ApplicationRoutes
 import ru.tpu.project.http.routes.auth.AuthRoutes
 import ru.tpu.project.http.routes.checkpoint.CheckpointRoutes
 import ru.tpu.project.http.routes.partner.PartnerRoutes
+import ru.tpu.project.http.routes.platform.PlatformRoutes
 import ru.tpu.project.http.routes.project.ProjectRoutes
 import ru.tpu.project.http.routes.projectRoleType.ProjectRoleTypeRoutes
 import ru.tpu.project.http.routes.skills.SkillsRoutes
@@ -30,8 +31,8 @@ object GenerateOpenApi extends IOApp.Simple:
     cookie[Option[SessionAccessToken]]("accessToken")
 
   def run: IO[Unit] =
-    val publicEndpoints = AuthRoutes.publicEndpoints ++ UserRoutes.publicEndpoints ++ PartnerRoutes.publicEndpoints ++ ProjectRoutes.publicEndpoints ++ SkillsRoutes.publicEndpoints ++ TagRoutes.publicEndpoints ++ TagGroupRoutes.publicEndpoints ++ ProjectRoleTypeRoutes.publicEndpoints ++ CheckpointRoutes.publicEndpoints
-    val authedEndpoints = AuthRoutes.authedEndpoints ++ UserRoutes.authedEndpoints ++ PartnerRoutes.authedEndpoints ++ ProjectRoutes.authedEndpoints ++ SkillsRoutes.authedEndpoints ++ TagRoutes.authedEndpoints ++ TagGroupRoutes.authedEndpoints ++ ProjectRoleTypeRoutes.authedEndpoints ++ CheckpointRoutes.authedEndpoints ++ ApplicationRoutes.authedEndpoints ++ UploadRoutes.authedEndpoints
+    val publicEndpoints = AuthRoutes.publicEndpoints ++ UserRoutes.publicEndpoints ++ PartnerRoutes.publicEndpoints ++ ProjectRoutes.publicEndpoints ++ SkillsRoutes.publicEndpoints ++ TagRoutes.publicEndpoints ++ TagGroupRoutes.publicEndpoints ++ PlatformRoutes.publicEndpoints ++ ProjectRoleTypeRoutes.publicEndpoints ++ CheckpointRoutes.publicEndpoints
+    val authedEndpoints = AuthRoutes.authedEndpoints ++ UserRoutes.authedEndpoints ++ PartnerRoutes.authedEndpoints ++ ProjectRoutes.authedEndpoints ++ SkillsRoutes.authedEndpoints ++ TagRoutes.authedEndpoints ++ TagGroupRoutes.authedEndpoints ++ PlatformRoutes.authedEndpoints ++ ProjectRoleTypeRoutes.authedEndpoints ++ CheckpointRoutes.authedEndpoints ++ ApplicationRoutes.authedEndpoints ++ UploadRoutes.authedEndpoints
 
     val allEndpoints = publicEndpoints ++ authedEndpoints.map(_.in(accessCookieInput))
     val openApi = OpenApiHeader.ServerUrls.foldLeft(

@@ -7,6 +7,7 @@ import sttp.tapir.*
 import sttp.tapir.json.circe.jsonBody
 
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
+import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
 import ru.tpu.project.core.domain.session.SessionAccessToken
@@ -28,6 +29,7 @@ object ApplicationRoutes:
     .in("applications")
     .in(query[ApplicationListMode]("mode").description("AsStudent — мои заявки, AsOwner — заявки на мои проекты"))
     .in(query[Option[ProjectRoleApplicationStatus]]("status").description("Фильтр по статусу заявки (опционально)"))
+    .in(query[Option[ProjectId]]("projectId").description("Фильтр по проекту (опционально)"))
     .in(query[Int]("offset").description("Смещение для пагинации"))
     .in(query[Int]("limit").description("Лимит для пагинации"))
     .out(jsonBody[ListApplicationsResponse].description("Список заявок"))
@@ -56,9 +58,9 @@ object ApplicationRoutes:
     val listServer = listApplicationsEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (userId: UserId) => (mode, status, offset, limit) =>
+      .serverLogic { (userId: UserId) => (mode, status, projectId, offset, limit) =>
         applicationService
-          .listApplications(userId, mode, status, offset, limit)
+          .listApplications(userId, mode, status, projectId, offset, limit)
           .value
           .map(_.leftMap(_.toTapir))
       }

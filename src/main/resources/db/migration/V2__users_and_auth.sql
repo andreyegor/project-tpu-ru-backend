@@ -76,6 +76,10 @@ CREATE TABLE
         name VARCHAR(64) UNIQUE NOT NULL
     );
 
+ALTER TABLE skills
+    ADD CONSTRAINT skills_role_type_id_fkey
+    FOREIGN KEY (role_type_id) REFERENCES project_role_types_catalog (role_type_id) ON DELETE RESTRICT;
+
 CREATE TABLE
     user_skills (
         user_id INT NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,

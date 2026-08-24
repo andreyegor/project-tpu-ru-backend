@@ -5,6 +5,7 @@ import java.time.Instant
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
+import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.user.UserId
@@ -20,6 +21,9 @@ trait CreateProjectPayload:
   def tags: Set[ProjectTagId]
   def meta: ProjectMeta
   def prdMeta: ProjectPrdMeta
+  def repository: List[ProjectPlatformLink]
+  def taskTracker: List[ProjectPlatformLink]
+  def designEnvironment: List[ProjectPlatformLink]
   def createdAt: Instant
   def editedAt: Option[Instant]
   def approvedAt: Option[Instant]
@@ -35,6 +39,9 @@ case class CreateStudyProjectPayload(
   tags: Set[ProjectTagId],
   meta: ProjectMeta,
   prdMeta: StudyPrdMeta,
+  repository: List[ProjectPlatformLink],
+  taskTracker: List[ProjectPlatformLink],
+  designEnvironment: List[ProjectPlatformLink],
   createdAt: Instant,
   editedAt: Option[Instant],
   approvedAt: Option[Instant]
@@ -51,6 +58,9 @@ case class CreateCaseProjectPayload(
   tags: Set[ProjectTagId],
   meta: ProjectMeta,
   prdMeta: CasePrdMeta,
+  repository: List[ProjectPlatformLink],
+  taskTracker: List[ProjectPlatformLink],
+  designEnvironment: List[ProjectPlatformLink],
   createdAt: Instant,
   editedAt: Option[Instant],
   approvedAt: Option[Instant]
@@ -67,6 +77,9 @@ case class CreateRealProjectPayload(
   tags: Set[ProjectTagId],
   meta: ProjectMeta,
   prdMeta: RealPrdMeta,
+  repository: List[ProjectPlatformLink],
+  taskTracker: List[ProjectPlatformLink],
+  designEnvironment: List[ProjectPlatformLink],
   createdAt: Instant,
   editedAt: Option[Instant],
   approvedAt: Option[Instant]

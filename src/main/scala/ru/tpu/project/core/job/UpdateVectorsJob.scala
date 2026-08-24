@@ -99,7 +99,7 @@ object UpdateVectorsJob:
     val tags = (Set(p.primaryTag) ++ p.tags).map(_.tagName.value).mkString(", ")
     val roleLines = p.roles.map { r =>
       val skills = r.skills.map(_.skillName.value).mkString(", ")
-      s"${r.roleType.name.value}: ${r.meta.description.value}. Навыки: $skills"
+      s"${r.roleType.name.value}. Навыки: $skills"
     }.mkString(". ")
 
     val specific = p.prdMeta match

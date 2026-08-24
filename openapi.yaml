@@ -745,6 +745,12 @@ paths:
         schema:
           default: ''
           type: string
+      - name: roleType
+        in: query
+        description: Фильтр по типу роли
+        required: false
+        schema:
+          type: string
       - name: offset
         in: query
         description: Смещение
@@ -1443,6 +1449,268 @@ paths:
               example:
                 code: TAG_NOT_FOUND
                 msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /platforms:
+    get:
+      tags:
+      - platforms
+      operationId: getPlatforms
+      parameters:
+      - name: category
+        in: query
+        description: Фильтр по категории платформ
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlatformCategoryWithPlatformsResponse'
+        '422':
+          description: Платформа не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PLATFORM_NOT_FOUND
+                msg: Platform not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - platforms
+      operationId: postPlatforms
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания платформы
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePlatformRequest'
+        required: true
+      responses:
+        '200':
+          description: Созданная платформа
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatePlatformResponse'
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление платформами. Нужна роль с CanEditPlatforms.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit platforms
+        '409':
+          description: A platform in use by a project cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A platform in use by a project cannot be deleted
+        '422':
+          description: Платформа не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PLATFORM_NOT_FOUND
+                msg: Platform not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /platforms/{platformId}:
+    get:
+      tags:
+      - platforms
+      operationId: getPlatformsPlatformid
+      parameters:
+      - name: platformId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Platform'
+        '422':
+          description: Платформа не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PLATFORM_NOT_FOUND
+                msg: Platform not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    put:
+      tags:
+      - platforms
+      operationId: putPlatformsPlatformid
+      parameters:
+      - name: platformId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для обновления платформы
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePlatformRequest'
+        required: true
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление платформами. Нужна роль с CanEditPlatforms.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit platforms
+        '409':
+          description: A platform in use by a project cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A platform in use by a project cannot be deleted
+        '422':
+          description: Платформа не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PLATFORM_NOT_FOUND
+                msg: Platform not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - platforms
+      operationId: deletePlatformsPlatformid
+      parameters:
+      - name: platformId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление платформами. Нужна роль с CanEditPlatforms.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit platforms
+        '409':
+          description: A platform in use by a project cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A platform in use by a project cannot be deleted
+        '422':
+          description: Платформа не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PLATFORM_NOT_FOUND
+                msg: Platform not found
         default:
           description: ''
           content:
@@ -2782,6 +3050,12 @@ paths:
         required: false
         schema:
           type: string
+      - name: projectId
+        in: query
+        description: Фильтр по проекту (опционально)
+        required: false
+        schema:
+          type: string
       - name: offset
         in: query
         description: Смещение для пагинации
@@ -3055,6 +3329,18 @@ components:
           uniqueItems: true
           items:
             type: string
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        designEnvironment:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
         type:
           type: string
           const: Case
@@ -3083,6 +3369,18 @@ components:
           uniqueItems: true
           items:
             type: string
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        designEnvironment:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
         prdMeta:
           $ref: '#/components/schemas/UpdateCasePrdMeta'
         type:
@@ -3157,6 +3455,18 @@ components:
             $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/CasePrdMeta'
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        designEnvironment:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
         isPromoted:
           type: boolean
         isLikedByMe:
@@ -3198,11 +3508,8 @@ components:
       type: object
       required:
       - roleId
-      - description
       properties:
         roleId:
-          type: string
-        description:
           type: string
     CreateApplicationResponse:
       title: CreateApplicationResponse
@@ -3259,6 +3566,29 @@ components:
             "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
           type: string
           format: nanoid
+    CreatePlatformRequest:
+      title: CreatePlatformRequest
+      type: object
+      required:
+      - name
+      - category
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+          - Repository
+          - TaskTracker
+          - DesignEnvironment
+    CreatePlatformResponse:
+      title: CreatePlatformResponse
+      type: object
+      required:
+      - platformId
+      properties:
+        platformId:
+          type: string
     CreateProjectRequest:
       title: CreateProjectRequest
       oneOf:
@@ -3289,7 +3619,6 @@ components:
       - roleTypeId
       - placesCount
       - minPlacesCount
-      - meta
       properties:
         roleTypeId:
           type: string
@@ -3299,8 +3628,6 @@ components:
         minPlacesCount:
           type: integer
           format: int32
-        meta:
-          $ref: '#/components/schemas/ProjectRoleMeta'
         skillIds:
           type: array
           uniqueItems: true
@@ -3341,8 +3668,11 @@ components:
       type: object
       required:
       - skillName
+      - roleTypeId
       properties:
         skillName:
+          type: string
+        roleTypeId:
           type: string
     CreateTagGroupRequest:
       title: CreateTagGroupRequest
@@ -3503,6 +3833,40 @@ components:
           type: string
         profilePicture:
           type: string
+    Platform:
+      title: Platform
+      type: object
+      required:
+      - platformId
+      - name
+      - category
+      properties:
+        platformId:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+          - Repository
+          - TaskTracker
+          - DesignEnvironment
+    PlatformCategoryWithPlatformsResponse:
+      title: PlatformCategoryWithPlatformsResponse
+      type: object
+      required:
+      - category
+      properties:
+        category:
+          type: string
+          enum:
+          - Repository
+          - TaskTracker
+          - DesignEnvironment
+        platforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Platform'
     ProjectCheckpoint:
       title: ProjectCheckpoint
       type: object
@@ -3555,6 +3919,17 @@ components:
           type: string
         description:
           type: string
+    ProjectPlatformLink:
+      title: ProjectPlatformLink
+      type: object
+      required:
+      - platformId
+      - url
+      properties:
+        platformId:
+          type: string
+        url:
+          type: string
     ProjectResponse:
       title: ProjectResponse
       oneOf:
@@ -3569,7 +3944,6 @@ components:
       - roleType
       - placesCount
       - minPlacesCount
-      - meta
       properties:
         roleId:
           type: string
@@ -3592,8 +3966,6 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/Skill'
-        meta:
-          $ref: '#/components/schemas/ProjectRoleMeta'
     ProjectRoleApplication:
       title: ProjectRoleApplication
       type: object
@@ -3603,7 +3975,6 @@ components:
       - roleID
       - createdAt
       - status
-      - meta
       properties:
         applicationID:
           description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
@@ -3620,16 +3991,6 @@ components:
           format: date-time
         status:
           $ref: '#/components/schemas/ProjectRoleApplicationStatus'
-        meta:
-          $ref: '#/components/schemas/ProjectRoleApplicationMeta'
-    ProjectRoleApplicationMeta:
-      title: ProjectRoleApplicationMeta
-      type: object
-      required:
-      - description
-      properties:
-        description:
-          type: string
     ProjectRoleApplicationStatus:
       title: ProjectRoleApplicationStatus
       type: string
@@ -3638,14 +3999,6 @@ components:
       - Closed
       - Pending
       - Rejected
-    ProjectRoleMeta:
-      title: ProjectRoleMeta
-      type: object
-      required:
-      - description
-      properties:
-        description:
-          type: string
     ProjectRoleType:
       title: ProjectRoleType
       type: object
@@ -3748,6 +4101,18 @@ components:
           uniqueItems: true
           items:
             type: string
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        designEnvironment:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
         type:
           type: string
           const: Real
@@ -3776,6 +4141,18 @@ components:
           uniqueItems: true
           items:
             type: string
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        designEnvironment:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
         prdMeta:
           $ref: '#/components/schemas/UpdateRealPrdMeta'
         type:
@@ -3862,6 +4239,18 @@ components:
             $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/RealPrdMeta'
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        designEnvironment:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
         isPromoted:
           type: boolean
         isLikedByMe:
@@ -3894,7 +4283,6 @@ components:
       - roleTypeId
       - placesCount
       - minPlacesCount
-      - metaDescription
       properties:
         roleId:
           type: string
@@ -3906,8 +4294,6 @@ components:
         minPlacesCount:
           type: integer
           format: int32
-        metaDescription:
-          type: string
     RoopUseCase:
       title: RoopUseCase
       type: object
@@ -3917,6 +4303,7 @@ components:
       required:
       - skillId
       - skillName
+      - roleTypeId
       properties:
         skillId:
           description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
@@ -3924,6 +4311,8 @@ components:
           type: string
           format: nanoid
         skillName:
+          type: string
+        roleTypeId:
           type: string
     StudentMeta:
       title: StudentMeta
@@ -3984,6 +4373,18 @@ components:
           uniqueItems: true
           items:
             type: string
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        designEnvironment:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
         type:
           type: string
           const: Study
@@ -4012,6 +4413,18 @@ components:
           uniqueItems: true
           items:
             type: string
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        designEnvironment:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
         prdMeta:
           $ref: '#/components/schemas/UpdateStudyPrdMeta'
         type:
@@ -4079,6 +4492,18 @@ components:
             $ref: '#/components/schemas/ProjectTag'
         prdMeta:
           $ref: '#/components/schemas/StudyPrdMeta'
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        designEnvironment:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
         isPromoted:
           type: boolean
         isLikedByMe:
@@ -4146,6 +4571,24 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectCheckpoint'
+    UpdatePlatformRequest:
+      title: UpdatePlatformRequest
+      type: object
+      required:
+      - platformId
+      - name
+      - category
+      properties:
+        platformId:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+          - Repository
+          - TaskTracker
+          - DesignEnvironment
     UpdateProfileMetaRequest:
       title: UpdateProfileMetaRequest
       type: object
@@ -4223,6 +4666,7 @@ components:
       required:
       - skillId
       - skillName
+      - roleTypeId
       properties:
         skillId:
           description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
@@ -4230,6 +4674,8 @@ components:
           type: string
           format: nanoid
         skillName:
+          type: string
+        roleTypeId:
           type: string
     UpdateStudyPrdMeta:
       title: UpdateStudyPrdMeta

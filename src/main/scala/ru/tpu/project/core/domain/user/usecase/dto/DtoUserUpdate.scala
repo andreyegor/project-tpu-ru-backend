@@ -20,8 +20,11 @@ object DtoUserUpdate:
       Some(apiUserData.profilePicture),
       Some(
         DtoUserUpdateMeta(
-          Some(apiUserData.firstName),
-          Some(apiUserData.lastName)
+          firstName = Some(apiUserData.firstName),
+          lastName = Some(apiUserData.lastName),
+          messengers = Some(
+            UserMessengers.empty.copy(element = UserMessengers.elementFromEmail(apiUserData.email))
+          )
         )
       )
     )

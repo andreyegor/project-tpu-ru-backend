@@ -14,6 +14,7 @@ import java.time.LocalDate
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.lists.LimitedList
+import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
@@ -21,9 +22,10 @@ import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
+import ru.tpu.project.core.domain.project.platform.PlatformId
+import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
-import ru.tpu.project.core.domain.project.role.ProjectRoleMeta
 import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTag
@@ -159,10 +161,10 @@ object ProjectDoobie:
             for {
               _ <- sql"""
                         INSERT INTO project_roles (
-                          role_id, project_id, places_count, min_places_count, role_type_id, meta_description
+                          role_id, project_id, places_count, min_places_count, role_type_id
                         ) VALUES (
                           ${role.roleId.value}, ${p.id.value}, ${role.placesCount},
-                          ${role.minPlacesCount}, ${role.roleType.id.value}, ${role.meta.description.value}
+                          ${role.minPlacesCount}, ${role.roleType.id.value}
                         )
                       """.update.run
               _ <- role.skills.toList.traverse { skill =>
@@ -179,6 +181,13 @@ object ProjectDoobie:
             sql"""
                 INSERT INTO project_tags (project_id, tag_id)
                 VALUES (${p.id.value}, ${tagId.value})
+              """.update.run
+          }
+
+          _ <- (p.repository ++ p.taskTracker ++ p.designEnvironment).traverse { link =>
+            sql"""
+                INSERT INTO project_platform_links (project_id, platform_id, url)
+                VALUES (${p.id.value}, ${link.platformId.value}, ${link.url.value})
               """.update.run
           }
         } yield ()
@@ -237,11 +246,11 @@ object ProjectDoobie:
 
             roleRows <- (fr"""
               SELECT pr.role_id, pr.project_id, pr.places_count, pr.min_places_count,
-                     pr.role_type_id, c.name, pr.meta_description
+                     pr.role_type_id, c.name
               FROM project_roles pr
               LEFT JOIN project_role_types_catalog c ON pr.role_type_id = c.role_type_id
               WHERE""" ++ Fragments.in(fr"pr.project_id", idStrs))
-              .query[(String, String, Int, Int, String, String, String)].to[List]
+              .query[(String, String, Int, Int, String, String)].to[List]
 
             placesRows <- (fr"""
               SELECT p.role_id, p.user_id FROM project_role_places p
@@ -259,15 +268,14 @@ object ProjectDoobie:
               .query[(String, String, String)].to[List]
             skillsByRole = skillsRows.groupMap(_._1)(t => (t._2, t._3))
 
-            rolesEither = roleRows.traverse { case (rId, pId, pCount, mpCount, rtId, rtName, mDesc) =>
+            rolesEither = roleRows.traverse { case (rId, pId, pCount, mpCount, rtId, rtName) =>
               ProjectRole.create(
                 ProjectRoleId.unsafe(rId),
                 ProjectRoleType(ProjectRoleTypeId.unsafe(rtId), SafeString.trust(rtName)),
                 pCount, mpCount,
                 placesByRole.getOrElse(rId, List.empty).map(UserId.apply).toSet,
                 skillsByRole.getOrElse(rId, List.empty)
-                  .map { case (sid, sn) => Skill(SkillId.unsafe(sid), SafeString.trust(sn)) }.toSet,
-                ProjectRoleMeta(SafeString.trust(mDesc))
+                  .map { case (sid, sn) => Skill(SkillId.unsafe(sid), SafeString.trust(sn), ProjectRoleTypeId.unsafe(rtId)) }.toSet,
               ).map(pId -> _)
             }
             roles <- rolesEither.leftMap(e => new IllegalStateException(s"Invalid role in DB: $e")).liftTo[ConnectionIO]
@@ -280,6 +288,14 @@ object ProjectDoobie:
               WHERE""" ++ Fragments.in(fr"pt.project_id", idStrs))
               .query[(String, String, String, String)].to[List]
             tagsByProject = tagsRows.groupMap(_._1)(t => ProjectTag(ProjectTagId.unsafe(t._2), SafeString.trust(t._3), TagGroupId.unsafe(t._4)))
+
+            platformLinkRows <- (fr"""
+              SELECT ppl.project_id, pl.category, ppl.platform_id, ppl.url
+              FROM project_platform_links ppl
+              JOIN platforms pl ON ppl.platform_id = pl.platform_id
+              WHERE""" ++ Fragments.in(fr"ppl.project_id", idStrs))
+              .query[(String, String, String, String)].to[List]
+            linksByProject = platformLinkRows.groupMap(_._1)(t => (t._2, ProjectPlatformLink(PlatformId.unsafe(t._3), Link.trust(t._4))))
 
             byType = baseRows.groupBy(_._7)
 
@@ -332,6 +348,11 @@ object ProjectDoobie:
                 val owner = UserId(oId)
                 val meta = ProjectMeta(SafeString.trust(title), SafeString.trust(desc))
 
+                val projectLinks = linksByProject.getOrElse(pId, List.empty)
+                val repository = projectLinks.collect { case ("Repository", link) => link }
+                val taskTracker = projectLinks.collect { case ("TaskTracker", link) => link }
+                val designEnvironment = projectLinks.collect { case ("DesignEnvironment", link) => link }
+
                 typeName match
                   case "Study" =>
                     studyDetailById.get(pId)
@@ -340,6 +361,7 @@ object ProjectDoobie:
                         StudyProject(id, owner, partner, status, checkpoints, roles, primaryTag, tags, meta,
                           StudyPrdMeta(SafeString.trust(prereq), SafeString.trust(goal),
                             LimitedList.trust(keyFunc.map(SafeString.trust))),
+                          repository, taskTracker, designEnvironment,
                           createdAt, editedAt, approvedAt, isPromoted)
                       }
                   case "Case" =>
@@ -350,6 +372,7 @@ object ProjectDoobie:
                         CaseProject(id, owner, partner, status, checkpoints, roles, primaryTag, tags, meta,
                           CasePrdMeta(SafeString.trust(prereq), audience, SafeString.trust(goal),
                             functional.map(SafeString.trust), SafeString.trust(problemStatement)),
+                          repository, taskTracker, designEnvironment,
                           createdAt, editedAt, approvedAt, isPromoted)
                       }
                   case "Real" =>
@@ -361,6 +384,7 @@ object ProjectDoobie:
                           RealPrdMeta(SafeString.trust(pv), audience, SafeString.trust(pg), SafeString.trust(bg),
                             functional.map(SafeString.trust), nonFunctional.map(SafeString.trust),
                             businessMetrics.map(SafeString.trust), projectPlan.map(SafeString.trust)),
+                          repository, taskTracker, designEnvironment,
                           createdAt, editedAt, approvedAt, isPromoted)
                       }
                   case unknown =>
@@ -421,8 +445,7 @@ object ProjectDoobie:
               UPDATE project_roles
               SET places_count = ${data.placesCount},
                   min_places_count = ${data.minPlacesCount},
-                  role_type_id = ${data.roleTypeId.value},
-                  meta_description = ${data.metaDescription}
+                  role_type_id = ${data.roleTypeId.value}
               WHERE role_id = ${roleId.value} AND project_id = ${projectId.value}
             """.update.run
           }
@@ -431,14 +454,13 @@ object ProjectDoobie:
             val newRoleId: ProjectRoleId = ProjectRoleId.random
             sql"""
               INSERT INTO project_roles (
-                role_id, project_id, places_count, min_places_count, role_type_id, meta_description
+                role_id, project_id, places_count, min_places_count, role_type_id
               ) VALUES (
                 ${newRoleId.value},
                 ${projectId.value},
                 ${data.placesCount},
                 ${data.minPlacesCount},
-                ${data.roleTypeId.value},
-                ${data.metaDescription}
+                ${data.roleTypeId.value}
               )
             """.update.run
           }
@@ -449,6 +471,11 @@ object ProjectDoobie:
 
           _ <- updateDto.tagsToInsert.toList.traverse { tagId =>
             sql"INSERT INTO project_tags (project_id, tag_id) VALUES (${projectId.value}, ${tagId.value})".update.run
+          }
+
+          _ <- sql"DELETE FROM project_platform_links WHERE project_id=${projectId.value}".update.run.void
+          _ <- (updateDto.repository ++ updateDto.taskTracker ++ updateDto.designEnvironment).traverse { link =>
+            sql"INSERT INTO project_platform_links (project_id, platform_id, url) VALUES (${projectId.value}, ${link.platformId.value}, ${link.url.value})".update.run
           }
 
         } yield ()

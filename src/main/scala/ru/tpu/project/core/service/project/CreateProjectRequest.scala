@@ -18,6 +18,7 @@ import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
+import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleType
@@ -34,6 +35,9 @@ sealed trait CreateProjectRequest:
   def checkpoints: ProjectCheckpointId
   def primaryTagId: ProjectTagId
   def tagIds: Set[ProjectTagId]
+  def repository: List[ProjectPlatformLink]
+  def taskTracker: List[ProjectPlatformLink]
+  def designEnvironment: List[ProjectPlatformLink]
 
   def toCreateProjectPayload(ownerId: UserId)(using now: Instant): Either[AppError, CreateProjectPayload] =
     val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
@@ -43,8 +47,7 @@ sealed trait CreateProjectRequest:
         placesCount = payload.placesCount,
         minPlacesCount = payload.minPlacesCount,
         places = Set.empty,
-        skills = payload.skillIds.map(id => Skill(id, SafeString.trust(""))),
-        meta = payload.meta
+        skills = payload.skillIds.map(id => Skill(id, SafeString.trust(""), payload.roleTypeId)),
       )
     }.map(_.toSet)
 
@@ -64,7 +67,10 @@ object CreateProjectRequest:
     checkpoints: ProjectCheckpointId,
     prdMeta: StudyPrdMeta,
     primaryTagId: ProjectTagId,
-    tagIds: Set[ProjectTagId]
+    tagIds: Set[ProjectTagId],
+    repository: List[ProjectPlatformLink],
+    taskTracker: List[ProjectPlatformLink],
+    designEnvironment: List[ProjectPlatformLink]
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
@@ -86,7 +92,10 @@ object CreateProjectRequest:
     checkpoints: ProjectCheckpointId,
     prdMeta: CasePrdMeta,
     primaryTagId: ProjectTagId,
-    tagIds: Set[ProjectTagId]
+    tagIds: Set[ProjectTagId],
+    repository: List[ProjectPlatformLink],
+    taskTracker: List[ProjectPlatformLink],
+    designEnvironment: List[ProjectPlatformLink]
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
@@ -108,7 +117,10 @@ object CreateProjectRequest:
     checkpoints: ProjectCheckpointId,
     prdMeta: RealPrdMeta,
     primaryTagId: ProjectTagId,
-    tagIds: Set[ProjectTagId]
+    tagIds: Set[ProjectTagId],
+    repository: List[ProjectPlatformLink],
+    taskTracker: List[ProjectPlatformLink],
+    designEnvironment: List[ProjectPlatformLink]
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =

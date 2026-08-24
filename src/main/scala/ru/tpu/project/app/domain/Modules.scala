@@ -17,6 +17,7 @@ final case class Modules[F[_]](
   checkpointService: service.checkpoint.CheckpointService[F],
   tagsService: service.tag.TagService[F],
   tagGroupService: service.tag.TagGroupService[F],
+  platformService: service.platform.PlatformService[F],
   projectRoleTypeService: service.projectRoleType.ProjectRoleTypeService[F],
   sprintService: service.sprint.SprintService[F],
   securityCookiesProvider: algebra.http.SecurityCookiesProvider,
