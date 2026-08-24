@@ -27,6 +27,7 @@ import ru.tpu.project.core.domain.user.roles.teacher.Teacher
 import ru.tpu.project.core.service.user.RoleResponseUpdate
 import ru.tpu.project.core.service.user.RoleResponseUpdate.*
 import ru.tpu.project.core.service.user.UpdateProfileMetaRequest
+import ru.tpu.project.core.service.user.UpdateProfilePictureRequest
 import ru.tpu.project.core.service.user.UserResponse
 import ru.tpu.project.core.service.user.UserService
 import ru.tpu.project.http.common.TapirCommon.*
@@ -69,6 +70,16 @@ object UserRoutes:
     .out(statusCode(StatusCode.Ok).description("Профиль обновлен"))
     .errorOut(updateProfileAuthedErrorOutput)
 
+  private val updateProfilePictureAuthedEndpoint = endpoint.put
+    .in("users")
+    .in("me")
+    .in("profilePicture")
+    .in(jsonBody[UpdateProfilePictureRequest].description(
+      "URL кастомного аватара (например, из POST /files/upload). После установки аватар перестаёт синхронизироваться c API университета. null очищает аватар."
+    ))
+    .out(statusCode(StatusCode.Ok).description("Аватар обновлен"))
+    .errorOut(updateProfileAuthedErrorOutput)
+
   private val assignRoleAuthedEndpoint = endpoint.put
     .in("users")
     .in(path[Int]("targetId"))
@@ -90,6 +101,7 @@ object UserRoutes:
     List(
       getMeAuthedEndpoint,
       updateProfileAuthedEndpoint,
+      updateProfilePictureAuthedEndpoint,
       assignRoleAuthedEndpoint,
       revokeRoleAuthedEndpoint
     ).map(_.tag("user"))
@@ -124,6 +136,17 @@ object UserRoutes:
       .serverLogic { userId => (payload: UpdateProfileMetaRequest) =>
         userService
           .updateProfileMeta(userId, payload)
+          .value
+          .map(_.leftMap(_.toTapir))
+
+      }
+
+    val updateProfilePictureServer = updateProfilePictureAuthedEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { userId => (payload: UpdateProfilePictureRequest) =>
+        userService
+          .updateProfilePicture(userId, payload.profilePicture)
           .value
           .map(_.leftMap(_.toTapir))
 
@@ -178,5 +201,5 @@ object UserRoutes:
         .map(_.leftMap(_.toTapir))
 
     serverInterpreter[F].toRoutes(
-      List(getMeServer, updateProfileServer, getUserPublicServer, assignRoleServer, revokeRoleServer, searchUserPublicServer)
+      List(getMeServer, updateProfileServer, updateProfilePictureServer, getUserPublicServer, assignRoleServer, revokeRoleServer, searchUserPublicServer)
     )
