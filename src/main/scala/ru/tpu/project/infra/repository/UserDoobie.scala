@@ -216,7 +216,10 @@ object UserDoobie:
             ON CONFLICT (user_id)
             DO UPDATE SET
               email = CASE WHEN $email IS NOT NULL THEN $email ELSE users.email END,
-              profile_picture = CASE WHEN $profilePictureProvided THEN $profilePictureValue ELSE users.profile_picture END,
+              profile_picture = CASE
+                WHEN $profilePictureProvided AND NOT users.is_custom_profile_picture THEN $profilePictureValue
+                ELSE users.profile_picture
+              END,
               first_name = CASE WHEN $firstName IS NOT NULL THEN $firstName ELSE users.first_name END,
               last_name = CASE WHEN $lastName IS NOT NULL THEN $lastName ELSE users.last_name END,
               bio = CASE WHEN $bio IS NOT NULL THEN $bio ELSE users.bio END,
@@ -247,6 +250,19 @@ object UserDoobie:
             result <- upsertUser
             _ <- updateSkills.getOrElse(().pure[ConnectionIO])
           } yield result
+        )
+
+      override def setCustomProfilePicture(
+        userId: UserId,
+        profilePicture: Option[LimitedString[0, 2047]]
+      ): EitherT[F, RepositoryError, Int] =
+        runDoobie(
+          sql"""
+            UPDATE users
+            SET profile_picture = ${profilePicture.map(_.value)},
+                is_custom_profile_picture = TRUE
+            WHERE user_id = ${userId.value}
+          """.update.run
         )
 
       override def find(u: UserId): EitherT[F, RepositoryError, Option[User]] =

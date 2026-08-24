@@ -106,6 +106,16 @@ class UserServiceSpec extends CatsEffectSuite:
         createOrUpdateCalls = dto :: createOrUpdateCalls
         createOrUpdateResult
 
+      var setCustomProfilePictureCalls: List[(UserId, Option[LimitedString[0, 2047]])] = Nil
+      var setCustomProfilePictureResult: EitherT[IO, RepositoryError, Int] = repoOk(1)
+
+      override def setCustomProfilePicture(
+        userId: UserId,
+        profilePicture: Option[LimitedString[0, 2047]]
+      ): EitherT[IO, RepositoryError, Int] =
+        setCustomProfilePictureCalls = (userId, profilePicture) :: setCustomProfilePictureCalls
+        setCustomProfilePictureResult
+
       override def createOrUpdateRole[R <: Role](role: Role): EitherT[IO, RepositoryError, Int] =
         createOrUpdateRoleResult
 

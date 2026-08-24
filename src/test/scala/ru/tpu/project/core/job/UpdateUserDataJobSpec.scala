@@ -64,6 +64,12 @@ class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
       createOrUpdateCalled = true
       repoOk(1)
 
+    override def setCustomProfilePicture(
+      userId: UserId,
+      profilePicture: Option[LimitedString[0, 2047]]
+    ): EitherT[IO, RepositoryError, Int] =
+      repoOk(1)
+
     override def find(u: UserId): EitherT[IO, RepositoryError, Option[ru.tpu.project.core.domain.user.User]] =
       repoOk(None)
 

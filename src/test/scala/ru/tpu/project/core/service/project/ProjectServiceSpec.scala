@@ -133,6 +133,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
   val noopUserRepo: UserRepository[IO] = new UserRepository[IO]:
     override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+    override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
     override def find(u: UserId) = EitherT.pure(None)
     override def find(query: String, offset: Int, limit: Int) = EitherT.pure(FindUserPayload(List.empty, 0, offset, limit))
     override def createOrUpdateRole[R <: Role](r: Role) = ???
@@ -327,6 +328,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val mockUserRepo = new UserRepository[IO]:
       override def find(u: UserId) = EitherT.pure(if u == managerId then Some(adminUser) else None)
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
       override def createOrUpdateRole[R <: Role](r: Role) = ???
       override def deleteRole(r: Role) = ???
@@ -525,6 +527,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val mockUserRepo = new UserRepository[IO]:
       override def find(u: UserId) = EitherT.pure(if u == mentorId then Some(mentorUser) else None)
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
       override def createOrUpdateRole[R <: Role](r: Role) = ???
       override def deleteRole(r: Role) = ???
@@ -600,6 +603,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val mockUserRepo = new UserRepository[IO]:
       override def find(u: UserId) = EitherT.pure(if u == moderatorId then Some(moderatorUser) else None)
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
       override def createOrUpdateRole[R <: Role](r: Role) = ???
       override def deleteRole(r: Role) = ???
@@ -659,6 +663,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val mockUserRepo = new UserRepository[IO]:
       override def find(u: UserId) = EitherT.pure(if u == moderatorId then Some(moderatorUser) else None)
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
       override def createOrUpdateRole[R <: Role](r: Role) = ???
       override def deleteRole(r: Role) = ???
