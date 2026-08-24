@@ -5,8 +5,8 @@ import cats.effect.Sync
 import cats.implicits.toBifunctorOps
 
 import ru.tpu.project.core.algebra.repository.user.UserRepository
-import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.common.strings.LimitedString
+import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
@@ -97,7 +97,7 @@ object UserService:
         for {
           _ <- ensureUserExists(userId)
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanUpdateProfileDescription))
-          _ <- userRepo.setCustomProfilePicture(userId, profilePicture.map(p => LimitedString.unsafe[0,2047](p.value))).leftWiden[AppError]
+          _ <- userRepo.setCustomProfilePicture(userId, profilePicture.map(p => LimitedString.unsafe[0, 2047](p.value))).leftWiden[AppError]
         } yield ()
 
       override def assignRole(adminId: UserId, role: Role): EitherT[F, AppError, Unit] =
