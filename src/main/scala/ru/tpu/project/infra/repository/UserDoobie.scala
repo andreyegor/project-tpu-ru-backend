@@ -260,7 +260,7 @@ object UserDoobie:
           sql"""
             UPDATE users
             SET profile_picture = ${profilePicture.map(_.value)},
-                is_custom_profile_picture = TRUE
+                is_custom_profile_picture = ${profilePicture.isDefined}
             WHERE user_id = ${userId.value}
           """.update.run
         )
