@@ -93,43 +93,67 @@ object ApplicationService:
         applicationId: ProjectRoleApplicationId,
         targetStatus: ProjectRoleApplicationStatus
       ): EitherT[F, AppError, Unit] =
-        for {
-          _ <- checkCapabilities.subsetOrError(callerId, Set(UserCapability.CanManageOwnProjectsApplications))
+        targetStatus match
+          case ProjectRoleApplicationStatus.Cancelled =>
+            for {
+              _ <- checkCapabilities.subsetOrError(callerId, Set(UserCapability.CanApplyOnProjectRoles))
 
-          _ <- EitherT.cond[F](
-            targetStatus == ProjectRoleApplicationStatus.Approved || targetStatus == ProjectRoleApplicationStatus.Rejected,
-            (),
-            ValidationError.Invalid("INVALID_STATUS", "Allowed statuses: Approved, Rejected"): AppError
-          )
+              application <- applicationRepo.findById(applicationId).leftWiden[AppError]
+                .subflatMap(_.toRight(RepositoryError.NotFound("APPLICATION_NOT_FOUND", "Application not found"): AppError))
 
-          application <- applicationRepo.findById(applicationId).leftWiden[AppError]
-            .subflatMap(_.toRight(RepositoryError.NotFound("APPLICATION_NOT_FOUND", "Application not found"): AppError))
+              _ <- EitherT.cond[F](
+                application.studentID == callerId,
+                (),
+                AccessError.Forbidden("ACCESS_DENIED", "You can only cancel your own applications"): AppError
+              )
 
-          _ <- EitherT.cond[F](
-            application.status == ProjectRoleApplicationStatus.Pending,
-            (),
-            ValidationError.Invalid("INVALID_APPLICATION_STATUS", "Only pending applications can be updated"): AppError
-          )
+              _ <- EitherT.cond[F](
+                application.status == ProjectRoleApplicationStatus.Pending,
+                (),
+                ValidationError.Invalid("INVALID_APPLICATION_STATUS", "Only pending applications can be cancelled"): AppError
+              )
 
-          project <- projectRepo.getProjectOwnerStatusByRoleId(application.roleID).leftWiden[AppError]
+              _ <- applicationRepo.updateStatus(applicationId, ProjectRoleApplicationStatus.Cancelled).leftWiden[AppError]
+            } yield ()
 
-          _ <- EitherT.cond[F](
-            project.ownerId == callerId,
-            (),
-            AccessError.Forbidden("ACCESS_DENIED", "You can only manage applications for your own projects"): AppError
-          )
+          case _ =>
+            for {
+              _ <- checkCapabilities.subsetOrError(callerId, Set(UserCapability.CanManageOwnProjectsApplications))
 
-          _ <- targetStatus match
-            case ProjectRoleApplicationStatus.Approved =>
-              for {
-                result <- applicationRepo.approve(application.applicationID, application.studentID, application.roleID).leftWiden[AppError]
-                _ <- if !result.approved then
-                  EitherT.leftT[F, Unit](ValidationError.Invalid("ROLE_FULL", "No free spots available on this role"): AppError)
-                else if !result.hasFreeSpots then
-                  applicationRepo.closePendingForRole(application.roleID).leftWiden[AppError]
-                else
-                  EitherT.pure[F, AppError](())
-              } yield ()
-            case _ =>
-              applicationRepo.updateStatus(applicationId, targetStatus).leftWiden[AppError]
-        } yield ()
+              _ <- EitherT.cond[F](
+                targetStatus == ProjectRoleApplicationStatus.Approved || targetStatus == ProjectRoleApplicationStatus.Rejected,
+                (),
+                ValidationError.Invalid("INVALID_STATUS", "Allowed statuses: Approved, Rejected"): AppError
+              )
+
+              application <- applicationRepo.findById(applicationId).leftWiden[AppError]
+                .subflatMap(_.toRight(RepositoryError.NotFound("APPLICATION_NOT_FOUND", "Application not found"): AppError))
+
+              _ <- EitherT.cond[F](
+                application.status == ProjectRoleApplicationStatus.Pending,
+                (),
+                ValidationError.Invalid("INVALID_APPLICATION_STATUS", "Only pending applications can be updated"): AppError
+              )
+
+              project <- projectRepo.getProjectOwnerStatusByRoleId(application.roleID).leftWiden[AppError]
+
+              _ <- EitherT.cond[F](
+                project.ownerId == callerId,
+                (),
+                AccessError.Forbidden("ACCESS_DENIED", "You can only manage applications for your own projects"): AppError
+              )
+
+              _ <- targetStatus match
+                case ProjectRoleApplicationStatus.Approved =>
+                  for {
+                    result <- applicationRepo.approve(application.applicationID, application.studentID, application.roleID).leftWiden[AppError]
+                    _ <- if !result.approved then
+                      EitherT.leftT[F, Unit](ValidationError.Invalid("ROLE_FULL", "No free spots available on this role"): AppError)
+                    else if !result.hasFreeSpots then
+                      applicationRepo.closePendingForRole(application.roleID).leftWiden[AppError]
+                    else
+                      EitherT.pure[F, AppError](())
+                  } yield ()
+                case _ =>
+                  applicationRepo.updateStatus(applicationId, targetStatus).leftWiden[AppError]
+            } yield ()

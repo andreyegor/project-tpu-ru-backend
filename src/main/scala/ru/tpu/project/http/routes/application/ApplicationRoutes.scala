@@ -42,7 +42,7 @@ object ApplicationRoutes:
     .out(jsonBody[CreateApplicationResponse].description("ID созданной заявки"))
     .errorOut(applicationErrorOutput)
 
-  // POST /api/applications/{applicationId}/status/{Approved|Rejected}
+  // POST /api/applications/{applicationId}/status/{Approved|Rejected|Cancelled}
   private val updateApplicationStatusEndpoint = endpoint.post
     .in("applications" / path[ProjectRoleApplicationId]("applicationId") / "status" / path[ProjectRoleApplicationStatus]("status"))
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Статус заявки успешно обновлён"))
