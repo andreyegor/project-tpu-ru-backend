@@ -19,7 +19,7 @@ object ProjectRoleApplicationType:
   private def fromStringUnsafe(name: String): ProjectRoleApplicationType =
     byName.get(name) match
       case Some(t) => t
-      case None    => throw new IllegalArgumentException(s"Invalid application type: $name")
+      case None => throw new IllegalArgumentException(s"Invalid application type: $name")
 
   given Meta[ProjectRoleApplicationType] =
     Meta[String].timap(fromStringUnsafe)(_.name)
@@ -34,7 +34,7 @@ object ProjectRoleApplicationType:
     Codec.string.mapDecode(s =>
       byName.get(s) match
         case Some(v) => DecodeResult.Value(v)
-        case None    => DecodeResult.Mismatch(s, s"Invalid type: $s. Valid: ${byName.keys.mkString(", ")}")
+        case None => DecodeResult.Mismatch(s, s"Invalid type: $s. Valid: ${byName.keys.mkString(", ")}")
     )(_.name)
 
   given Schema[ProjectRoleApplicationType] = Schema.derivedEnumeration()
