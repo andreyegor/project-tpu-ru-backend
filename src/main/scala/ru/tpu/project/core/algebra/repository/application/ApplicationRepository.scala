@@ -8,6 +8,7 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationType
 import ru.tpu.project.core.domain.user.UserId
 
 trait ApplicationRepository[F[_]]:
@@ -17,6 +18,7 @@ trait ApplicationRepository[F[_]]:
 
   def findAsStudent(
     userId: UserId,
+    applicationType: Option[ProjectRoleApplicationType],
     status: Option[ProjectRoleApplicationStatus],
     projectId: Option[ProjectId],
     offset: Int,
@@ -25,6 +27,7 @@ trait ApplicationRepository[F[_]]:
 
   def findAsOwner(
     ownerId: UserId,
+    applicationType: Option[ProjectRoleApplicationType],
     status: Option[ProjectRoleApplicationStatus],
     projectId: Option[ProjectId],
     offset: Int,

@@ -10,6 +10,7 @@ import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationType
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.application.ApplicationListMode
@@ -28,6 +29,7 @@ object ApplicationRoutes:
   private val listApplicationsEndpoint = endpoint.get
     .in("applications")
     .in(query[ApplicationListMode]("mode").description("AsStudent — мои заявки, AsOwner — заявки на мои проекты"))
+    .in(query[Option[ProjectRoleApplicationType]]("type").description("Фильтр по типу: Application или Invitation (опционально)"))
     .in(query[Option[ProjectRoleApplicationStatus]]("status").description("Фильтр по статусу заявки (опционально)"))
     .in(query[Option[ProjectId]]("projectId").description("Фильтр по проекту (опционально)"))
     .in(query[Int]("offset").description("Смещение для пагинации"))
@@ -38,7 +40,7 @@ object ApplicationRoutes:
   // POST /api/applications
   private val createApplicationEndpoint = endpoint.post
     .in("applications")
-    .in(jsonBody[CreateApplicationRequest].description("Данные для подачи заявки на роль"))
+    .in(jsonBody[CreateApplicationRequest].description("Данные для создания заявки или приглашения на роль"))
     .out(jsonBody[CreateApplicationResponse].description("ID созданной заявки"))
     .errorOut(applicationErrorOutput)
 
@@ -58,9 +60,9 @@ object ApplicationRoutes:
     val listServer = listApplicationsEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (userId: UserId) => (mode, status, projectId, offset, limit) =>
+      .serverLogic { (userId: UserId) => (mode, applicationType, status, projectId, offset, limit) =>
         applicationService
-          .listApplications(userId, mode, status, projectId, offset, limit)
+          .listApplications(userId, mode, applicationType, status, projectId, offset, limit)
           .value
           .map(_.leftMap(_.toTapir))
       }
@@ -68,9 +70,9 @@ object ApplicationRoutes:
     val createServer = createApplicationEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (studentId: UserId) => req =>
+      .serverLogic { (callerId: UserId) => req =>
         applicationService
-          .createApplication(studentId, req)
+          .createApplication(callerId, req)
           .value
           .map(_.leftMap(_.toTapir))
       }

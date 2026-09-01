@@ -18,6 +18,7 @@ case class ProjectRoleApplication(
   roleID: ProjectRoleId,
   createdAt: Instant,
   status: ProjectRoleApplicationStatus,
+  applicationType: ProjectRoleApplicationType,
 )
 
 object ProjectRoleApplication:
