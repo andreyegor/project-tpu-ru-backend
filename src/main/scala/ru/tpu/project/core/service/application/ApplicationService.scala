@@ -47,9 +47,9 @@ object ApplicationService:
           project <- projectRepo.getProjectOwnerStatusByRoleId(req.roleId).leftWiden[AppError]
 
           _ <- EitherT.cond[F](
-            project.status == ProjectStatus.Approved,
+            project.status == ProjectStatus.Recruiting,
             (),
-            ValidationError.Invalid("PROJECT_NOT_ACCEPTING", "Applications are only open for approved projects"): AppError
+            ValidationError.Invalid("PROJECT_NOT_ACCEPTING", "Applications are only open for projects in recruiting status"): AppError
           )
 
           hasFreeSpots <- projectRepo.hasFreeSpots(req.roleId).leftWiden[AppError]

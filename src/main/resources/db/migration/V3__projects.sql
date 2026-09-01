@@ -60,10 +60,13 @@ INSERT INTO
     project_statuses_catalog (status_name)
 VALUES
     ('Pending'),
-    ('Approved'),
-    ('Active'),
+    ('Recruiting'),
+    ('RecruitmentCompleted'),
+    ('InProgress'),
     ('Completed'),
-    ('Rejected');
+    ('NotImplemented'),
+    ('Rejected'),
+    ('NeedsRework');
 
 CREATE TABLE
     projects (

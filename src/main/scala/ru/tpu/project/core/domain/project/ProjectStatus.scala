@@ -16,12 +16,13 @@ import ru.tpu.project.core.domain.user.roles.moderator.Moderator
 
 enum ProjectStatus(val str: String):
   case Pending extends ProjectStatus("pending")
-  case Active extends ProjectStatus("active")
-  case Completed extends ProjectStatus("completed")
-  case Archived extends ProjectStatus("archived")
-  case Rejected extends ProjectStatus("rejected")
-  case Approved extends ProjectStatus("approved")
   case NeedsRework extends ProjectStatus("needsrework")
+  case Recruiting extends ProjectStatus("recruiting")
+  case RecruitmentCompleted extends ProjectStatus("recruitmentcompleted")
+  case InProgress extends ProjectStatus("inprogress")
+  case Completed extends ProjectStatus("completed")
+  case NotImplemented extends ProjectStatus("notimplemented")
+  case Rejected extends ProjectStatus("rejected")
 
   def canTransitionTo(newStatus: ProjectStatus, userRole: Role): Boolean =
     canTransitionTo(newStatus, userRole.typeMeta)
@@ -30,8 +31,10 @@ enum ProjectStatus(val str: String):
     (this, newStatus, roleObject) match
       // Ментор отправляет на повторную проверку
       case (ProjectStatus.NeedsRework, ProjectStatus.Pending, Mentor) => true
-      // Модератор и Админ выносят вердикт
-      case (ProjectStatus.Pending, ProjectStatus.Approved | ProjectStatus.NeedsRework | ProjectStatus.Rejected, Moderator | Admin) => true
+      // Модератор и Админ выносят вердикт по заявке
+      case (ProjectStatus.Pending, ProjectStatus.Recruiting | ProjectStatus.NeedsRework | ProjectStatus.Rejected, Moderator | Admin) => true
+      // Админ отмечает проект нереализованным
+      case (_, ProjectStatus.NotImplemented, Admin) => true
       // Любой другой переход запрещен
       case _ => false
 

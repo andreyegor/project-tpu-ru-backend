@@ -291,9 +291,9 @@ object ProjectService:
             if canSearchAny then EitherT.rightT[F, AppError](query)
             else
               val normalized = query.copy(
-                statuses = if query.statuses.isEmpty then List(ProjectStatus.Approved, ProjectStatus.Active, ProjectStatus.Completed) else query.statuses
+                statuses = if query.statuses.isEmpty then List(ProjectStatus.Recruiting, ProjectStatus.RecruitmentCompleted, ProjectStatus.InProgress, ProjectStatus.Completed) else query.statuses
               )
-              val publicStatusesOnly = (normalized.statuses.toSet -- Set(ProjectStatus.Approved, ProjectStatus.Active, ProjectStatus.Completed)).isEmpty
+              val publicStatusesOnly = (normalized.statuses.toSet -- Set(ProjectStatus.Recruiting, ProjectStatus.RecruitmentCompleted, ProjectStatus.InProgress, ProjectStatus.Completed)).isEmpty
               EitherT.cond[F](
                 publicStatusesOnly,
                 normalized,
@@ -342,7 +342,7 @@ object ProjectService:
             ValidationError.Invalid("INVALID_PROJECT_STATUS", "Project status must be Pending to change it"): AppError
           )
 
-          nowOpt <- if (status == ProjectStatus.Approved)
+          nowOpt <- if (status == ProjectStatus.Recruiting)
             EitherT.liftF(Clock[F].realTimeInstant).map(Some(_))
           else
             EitherT.pure[F, AppError](None)
@@ -390,7 +390,7 @@ object ProjectService:
             ValidationError.Invalid("INVALID_STATUS_TRANSITION", s"Cannot transition project status from ${existingProject.status} to ${req.verdict}"): AppError
           )
 
-          nowOpt <- if req.verdict == ProjectStatus.Approved then
+          nowOpt <- if req.verdict == ProjectStatus.Recruiting then
             EitherT.liftF(Clock[F].realTimeInstant).map(Some(_))
           else
             EitherT.pure[F, AppError](None)

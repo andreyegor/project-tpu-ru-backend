@@ -366,7 +366,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "ROLES_OCCUPIED")
       case _ => fail("Expected ROLES_OCCUPIED")
 
-  test("updateProjectStatus should succeed when user is admin, project is Pending and target status is Approved"):
+  test("updateProjectStatus should succeed when user is admin, project is Pending and target status is Recruiting"):
     val adminId = UserId(99)
     val mockCaps = new CheckCapabilities[IO]:
       def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
@@ -399,11 +399,11 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
     val service = ProjectService.impl[IO](repoMock, noopUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
-    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Approved).value.unsafeRunSync()
+    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Recruiting).value.unsafeRunSync()
 
     assert(result.isRight)
     assert(updateCalled)
-    assertEquals(updatedStatus, Some(ProjectStatus.Approved))
+    assertEquals(updatedStatus, Some(ProjectStatus.Recruiting))
 
   test("updateProjectStatus should fail if project is not Pending"):
     val adminId = UserId(99)
@@ -413,7 +413,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       def subsetOrError(u: UserId, caps: Set[UserCapability]) =
         isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
-    val activeProject = existingProject.copy(status = ProjectStatus.Active)
+    val activeProject = existingProject.copy(status = ProjectStatus.InProgress)
 
     val repoMock = new ProjectRepository[IO]:
       override def find(id: ProjectId) = EitherT.pure(Some(activeProject))
@@ -434,7 +434,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
     val service = ProjectService.impl[IO](repoMock, noopUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
-    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Approved).value.unsafeRunSync()
+    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Recruiting).value.unsafeRunSync()
 
     assert(result.isLeft)
     result match
@@ -639,7 +639,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "COMMENT_REQUIRED")
       case _ => fail("Expected COMMENT_REQUIRED")
 
-  test("reviewProject should successfully transition Pending project to Approved by Moderator"):
+  test("reviewProject should successfully transition Pending project to Recruiting by Moderator"):
     val moderatorId = UserId(10)
     val moderatorUser = User(
       userId = moderatorId,
@@ -692,10 +692,10 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val reviewReq = ReviewProjectRequest(verdict = ProjectStatus.Approved, comment = None)
+    val reviewReq = ReviewProjectRequest(verdict = ProjectStatus.Recruiting, comment = None)
     val service = ProjectService.impl[IO](mockProjectRepo, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
 
     val result = service.reviewProject(moderatorId, testProjectId, reviewReq).value.unsafeRunSync()
 
     assert(result.isRight)
-    assertEquals(updatedStatus, Some(ProjectStatus.Approved))
+    assertEquals(updatedStatus, Some(ProjectStatus.Recruiting))
