@@ -124,6 +124,12 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def createOrUpdate(dto: DtoUserUpdate): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
+    override def setCustomProfilePicture(
+      userId: UserId,
+      profilePicture: Option[LimitedString[0, 2047]]
+    ): EitherT[IO, RepositoryError, Int] =
+      EitherT.pure(1)
+
     override def createOrUpdateRole[R <: ru.tpu.project.core.domain.user.roles.Role](role: ru.tpu.project.core.domain.user.roles.Role): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
