@@ -31,5 +31,5 @@ object GradingState:
     Codec.string.mapDecode(s =>
       fromString(s) match
         case Some(v) => DecodeResult.Value(v)
-        case None    => DecodeResult.Error(s, new Exception(s"Invalid GradingState: $s"))
+        case None => DecodeResult.Error(s, new Exception(s"Invalid GradingState: $s"))
     )(_.str)

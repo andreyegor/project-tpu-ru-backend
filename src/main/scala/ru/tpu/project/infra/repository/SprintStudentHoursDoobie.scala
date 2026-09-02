@@ -47,7 +47,7 @@ object SprintStudentHoursDoobie:
 
         runDoobie(for {
           prev <- prevQuery
-          _    <- upsertQuery
+          _ <- upsertQuery
         } yield prev)
 
       override def findHoursForSprint(

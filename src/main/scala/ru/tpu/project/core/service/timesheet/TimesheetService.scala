@@ -3,20 +3,32 @@ package ru.tpu.project.core.service.timesheet
 import cats.data.EitherT
 import cats.effect.Async
 import cats.syntax.all.*
-import ru.tpu.project.core.algebra.repository.project.{ProjectOverrideRepository, ProjectRepository}
+import scala.math.Ordered.orderingToOrdered
+
+import java.time.Clock
+import java.time.LocalDate
+
+import ru.tpu.project.core.algebra.repository.project.ProjectOverrideRepository
+import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.algebra.repository.score.StudentWalletRepository
-import ru.tpu.project.core.algebra.repository.sprint.{SprintRepository, SprintStudentHoursRepository}
+import ru.tpu.project.core.algebra.repository.sprint.SprintRepository
+import ru.tpu.project.core.algebra.repository.sprint.SprintStudentHoursRepository
 import ru.tpu.project.core.algebra.repository.user.UserRepository
-import ru.tpu.project.core.domain.error.{AccessError, AppError, RepositoryError}
+import ru.tpu.project.core.domain.error.AccessError
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.ProjectId
-import ru.tpu.project.core.domain.project.sprint.{GradingState, ProjectOverride, SprintId, WeekNumber}
+import ru.tpu.project.core.domain.project.sprint.GradingState
+import ru.tpu.project.core.domain.project.sprint.ProjectOverride
+import ru.tpu.project.core.domain.project.sprint.SprintId
+import ru.tpu.project.core.domain.project.sprint.WeekNumber
 import ru.tpu.project.core.domain.project.sprint.dto.*
-import ru.tpu.project.core.domain.score.{ScoreAmount, ScoreTransaction, TransactionId, TransactionType}
+import ru.tpu.project.core.domain.score.ScoreAmount
+import ru.tpu.project.core.domain.score.ScoreTransaction
+import ru.tpu.project.core.domain.score.TransactionId
+import ru.tpu.project.core.domain.score.TransactionType
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.admin.Admin
-
-import java.time.{Clock, LocalDate}
-import scala.math.Ordered.orderingToOrdered
 
 trait TimesheetService[F[_]]:
   def getGradingStatus(
@@ -68,11 +80,11 @@ object TimesheetService:
         }
 
         activeStudentIds <- hoursRepo.findActiveStudentIds(projectId).leftWiden[AppError]
-        activeUsers      <- userRepo.findMany(activeStudentIds).leftWiden[AppError]
-        hoursList        <- hoursRepo.findHoursForSprint(sprintId, projectId)
+        activeUsers <- userRepo.findMany(activeStudentIds).leftWiden[AppError]
+        hoursList <- hoursRepo.findHoursForSprint(sprintId, projectId)
 
         nowInstant = clock.instant()
-        nowDate    = LocalDate.ofInstant(nowInstant, clock.getZone)
+        nowDate = LocalDate.ofInstant(nowInstant, clock.getZone)
 
         hasUngradedPast <- hoursRepo.hasUngradedPastSprints(projectId, activeStudentIds, nowDate).leftWiden[AppError]
         isOverrideActive <- overrideRepo.isOverrideActive(projectId, nowInstant).leftWiden[AppError]
@@ -82,9 +94,9 @@ object TimesheetService:
         hoursMap = hoursList.map { case (uId, wNum, h) => ((uId, wNum.value), h) }.toMap
 
         w1Thursday = sprint.startDate.plusDays(3)
-        w1End      = sprint.startDate.plusDays(6)
+        w1End = sprint.startDate.plusDays(6)
         w2Thursday = sprint.startDate.plusDays(10)
-        sprintEnd  = sprint.endDate
+        sprintEnd = sprint.endDate
 
         studentStatuses = activeUsers.map { user =>
           val w1Hours = hoursMap.get((user.userId, 1))
@@ -141,7 +153,7 @@ object TimesheetService:
         )
 
         nowInstant = clock.instant()
-        nowDate    = LocalDate.ofInstant(nowInstant, clock.getZone)
+        nowDate = LocalDate.ofInstant(nowInstant, clock.getZone)
 
         isOverrideActive <- overrideRepo.isOverrideActive(projectId, nowInstant).leftWiden[AppError]
 

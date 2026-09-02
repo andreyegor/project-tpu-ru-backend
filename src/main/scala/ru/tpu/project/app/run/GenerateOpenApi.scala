@@ -32,7 +32,7 @@ object GenerateOpenApi extends IOApp.Simple:
     cookie[Option[SessionAccessToken]]("accessToken")
 
   def run: IO[Unit] =
-    val publicEndpoints = AuthRoutes.publicEndpoints ++ UserRoutes.publicEndpoints ++ PartnerRoutes.publicEndpoints ++ ProjectRoutes.publicEndpoints ++ SkillsRoutes.publicEndpoints ++ TagRoutes.publicEndpoints ++ TagGroupRoutes.publicEndpoints ++  PlatformRoutes.publicEndpoints ++ ProjectRoleTypeRoutes.publicEndpoints ++ CheckpointRoutes.publicEndpoints
+    val publicEndpoints = AuthRoutes.publicEndpoints ++ UserRoutes.publicEndpoints ++ PartnerRoutes.publicEndpoints ++ ProjectRoutes.publicEndpoints ++ SkillsRoutes.publicEndpoints ++ TagRoutes.publicEndpoints ++ TagGroupRoutes.publicEndpoints ++ PlatformRoutes.publicEndpoints ++ ProjectRoleTypeRoutes.publicEndpoints ++ CheckpointRoutes.publicEndpoints
     val authedEndpoints = AuthRoutes.authedEndpoints ++ UserRoutes.authedEndpoints ++ PartnerRoutes.authedEndpoints ++ ProjectRoutes.authedEndpoints ++ SkillsRoutes.authedEndpoints ++ TagRoutes.authedEndpoints ++ TagGroupRoutes.authedEndpoints ++ PlatformRoutes.authedEndpoints ++ ProjectRoleTypeRoutes.authedEndpoints ++ CheckpointRoutes.authedEndpoints ++ ApplicationRoutes.authedEndpoints ++ UploadRoutes.authedEndpoints ++ TimesheetRoutes.authedEndpoints
 
     val allEndpoints = publicEndpoints ++ authedEndpoints.map(_.in(accessCookieInput))

@@ -55,7 +55,7 @@ object TimesheetRoutes:
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
       .serverLogic { (userId: UserId) => (projectId, sprintId) =>
-          timesheetService.getGradingStatus(projectId, sprintId, userId).value.map(_.leftMap(appErrorToTapir))
+        timesheetService.getGradingStatus(projectId, sprintId, userId).value.map(_.leftMap(appErrorToTapir))
       }
 
     val submitHoursServer = submitSprintHoursEndpoint
