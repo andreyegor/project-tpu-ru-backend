@@ -60,6 +60,9 @@ object ModulesBuilder:
       applicationRepo = infra.repository.ApplicationDoobie.impl(xa)
       likeRepo = infra.repository.LikeDoobie.impl(xa)
       sprintRepo = infra.repository.SprintDoobie.impl(xa)
+      hoursRepo = infra.repository.SprintStudentHoursDoobie.impl(xa)
+      walletRepo = infra.repository.StudentWalletDoobie.impl(xa)
+      overrideRepo = infra.repository.ProjectOverrideDoobie.impl(xa)
       draftRepo = infra.repository.ProjectDraftDoobie.impl(xa)
 
       authServiseAlg = auth.AuthService.impl(
@@ -86,6 +89,7 @@ object ModulesBuilder:
       checkpointServiceAlg = service.checkpoint.CheckpointService.impl(checkpointRepo, checkCapabilities)
       projectRoleTypeServiceAlg = service.projectRoleType.ProjectRoleTypeService.impl(roleTypeRepo, checkCapabilities)
       sprintServiceAlg = service.sprint.SprintService.impl(projectRepo, sprintRepo)
+      timesheetServiceAlg = service.timesheet.TimesheetService.impl(projectRepo, sprintRepo, hoursRepo, walletRepo, overrideRepo, userRepo)
 
       fileStorage = infra.storage.LocalFileStorage.impl[F](secrets.uploadDir)
 
@@ -104,6 +108,7 @@ object ModulesBuilder:
         platformServiceAlg,
         projectRoleTypeServiceAlg,
         sprintServiceAlg,
+        timesheetServiceAlg,
         securityCookiesProvider,
         oauthSessionRepo,
         userRepo,
