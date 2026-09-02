@@ -3359,6 +3359,108 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/sprints/{sprintId}/grading-status:
+    get:
+      tags:
+      - timesheet
+      operationId: getProjectsProjectidSprintsSprintidGrading-status
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sprintId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Матрица оценивания студентов за спринт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintGradingStatusResponse'
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/sprints/{sprintId}/hours:
+    post:
+      tags:
+      - timesheet
+      operationId: postProjectsProjectidSprintsSprintidHours
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sprintId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Пакетная передача часов студентов за недели спринта
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitSprintHoursPayload'
+        required: true
+      responses:
+        '204':
+          description: Часы успешно сохранены
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /admin/projects/{projectId}/unblock:
+    post:
+      tags:
+      - timesheet
+      operationId: postAdminProjectsProjectidUnblock
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Проект успешно временно разблокирован
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
 components:
   schemas:
     AdminUseCase:
@@ -3873,6 +3975,16 @@ components:
         limit:
           type: integer
           format: int32
+    GradingState:
+      title: GradingState
+      type: string
+      enum:
+      - BlockedOverdue
+      - Closed
+      - DangerNeedsGrading
+      - LockedBeforeMidweek
+      - Open
+      - WarningNeedsGrading
     ListApplicationsResponse:
       title: ListApplicationsResponse
       type: object
@@ -4456,6 +4568,57 @@ components:
           type: string
         roleTypeId:
           type: string
+    SprintGradingStatusResponse:
+      title: SprintGradingStatusResponse
+      type: object
+      required:
+      - sprintId
+      - overallState
+      properties:
+        sprintId:
+          description: 'Уникальный идентификатор спринта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        overallState:
+          $ref: '#/components/schemas/GradingState'
+        students:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentGradingStatus'
+    StudentGradingStatus:
+      title: StudentGradingStatus
+      type: object
+      required:
+      - studentId
+      - studentName
+      properties:
+        studentId:
+          type: integer
+          format: int32
+        studentName:
+          type: string
+        weeks:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeekGradingStatus'
+    StudentHoursInput:
+      title: StudentHoursInput
+      type: object
+      required:
+      - studentId
+      - weekNumber
+      - hours
+      properties:
+        studentId:
+          type: integer
+          format: int32
+        weekNumber:
+          type: integer
+          format: int32
+        hours:
+          type: integer
+          format: int32
     StudentMeta:
       title: StudentMeta
       type: object
@@ -4647,6 +4810,14 @@ components:
           type: boolean
         isLikedByMe:
           type: boolean
+    SubmitSprintHoursPayload:
+      title: SubmitSprintHoursPayload
+      type: object
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentHoursInput'
     TagGroup:
       title: TagGroup
       type: object
@@ -5004,3 +5175,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Skill'
+    WeekGradingStatus:
+      title: WeekGradingStatus
+      type: object
+      required:
+      - weekNumber
+      - state
+      properties:
+        weekNumber:
+          type: integer
+          format: int32
+        hours:
+          type: integer
+          format: int32
+        state:
+          $ref: '#/components/schemas/GradingState'
