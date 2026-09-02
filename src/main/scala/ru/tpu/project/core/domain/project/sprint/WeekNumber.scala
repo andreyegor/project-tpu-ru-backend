@@ -11,7 +11,12 @@ import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.ValidationError
 
 opaque type WeekNumber = Int
+
 object WeekNumber:
+
+  val First: WeekNumber = 1
+  val Second: WeekNumber = 2
+
   def fromInt(w: Int): Either[AppError, WeekNumber] =
     Either.cond(w == 1 || w == 2, w, ValidationError.Invalid("INVALID_WEEK", "Week must be 1 or 2"))
 
