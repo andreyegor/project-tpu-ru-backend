@@ -57,6 +57,7 @@ jobs:
           username: ${{ secrets.DEV_SERVER_USER }}
           key: ${{ secrets.DEV_SERVER_SSH_KEY }}
           debug: true
+          timeout: 2m
           source: "dev-server/*"
           strip_components: 1
           target: "~/dev-backend/dev-server"
@@ -68,6 +69,7 @@ jobs:
           username: ${{ secrets.DEV_SERVER_USER }}
           key: ${{ secrets.DEV_SERVER_SSH_KEY }}
           debug: true
+          timeout: 2m
           source: "openapi.yaml"
           target: "~/dev-backend"
       - name: Deploy via SSH
@@ -78,6 +80,7 @@ jobs:
           username: ${{ secrets.DEV_SERVER_USER }}
           key: ${{ secrets.DEV_SERVER_SSH_KEY }}
           debug: true
+          timeout: 2m
           script: |
             cd ~/dev-backend/dev-server
             docker compose pull
