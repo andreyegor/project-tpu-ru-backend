@@ -14,5 +14,5 @@ case class DtoProjectUpdate(
   tagsToDelete: Set[ProjectTagId],
   repository: List[ProjectPlatformLink],
   taskTracker: List[ProjectPlatformLink],
-  designEnvironment: List[ProjectPlatformLink]
+  otherPlatforms: List[ProjectPlatformLink]
 )

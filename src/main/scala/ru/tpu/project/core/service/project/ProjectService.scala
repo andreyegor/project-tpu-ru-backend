@@ -97,12 +97,12 @@ object ProjectService:
       private def validatePlatformLinks(
         repository: List[ProjectPlatformLink],
         taskTracker: List[ProjectPlatformLink],
-        designEnvironment: List[ProjectPlatformLink]
+        otherPlatforms: List[ProjectPlatformLink]
       ): EitherT[F, AppError, Unit] =
         val fields: List[(PlatformCategory, List[ProjectPlatformLink])] = List(
           PlatformCategory.Repository -> repository,
           PlatformCategory.TaskTracker -> taskTracker,
-          PlatformCategory.DesignEnvironment -> designEnvironment
+          PlatformCategory.OtherPlatforms -> otherPlatforms
         )
 
         val emptyFields = fields.collect { case (category, links) if links.isEmpty => category }
@@ -148,7 +148,7 @@ object ProjectService:
 
           _ <- validateRoleSkills(req.roles)
 
-          _ <- validatePlatformLinks(req.repository, req.taskTracker, req.designEnvironment)
+          _ <- validatePlatformLinks(req.repository, req.taskTracker, req.otherPlatforms)
 
           now <- EitherT.liftF(Clock[F].realTimeInstant)
 
@@ -260,7 +260,7 @@ object ProjectService:
             tagsToDelete = existingTagIds -- incomingTagIds,
             repository = req.repository,
             taskTracker = req.taskTracker,
-            designEnvironment = req.designEnvironment
+            otherPlatforms = req.otherPlatforms
           )
 
           _ <- projectRepo.updateProjectAggregated(projectId, updateDto).leftWiden[AppError]
@@ -424,7 +424,7 @@ object ProjectService:
           now <- EitherT.liftF(Clock[F].realTimeInstant)
           _ <- likeRepo.like(projectId, userId, now).leftMap:
             case RepositoryError.NotFound(_, _) => RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError
-            case other => other: AppError
+            case err => err: AppError
         } yield ()
 
       override def unlikeProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =

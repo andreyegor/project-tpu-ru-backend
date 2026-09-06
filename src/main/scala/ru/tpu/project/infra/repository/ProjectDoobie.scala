@@ -184,7 +184,7 @@ object ProjectDoobie:
               """.update.run
           }
 
-          _ <- (p.repository ++ p.taskTracker ++ p.designEnvironment).traverse { link =>
+          _ <- (p.repository ++ p.taskTracker ++ p.otherPlatforms).traverse { link =>
             sql"""
                 INSERT INTO project_platform_links (project_id, platform_id, url)
                 VALUES (${p.id.value}, ${link.platformId.value}, ${link.url.value})
@@ -351,7 +351,7 @@ object ProjectDoobie:
                 val projectLinks = linksByProject.getOrElse(pId, List.empty)
                 val repository = projectLinks.collect { case ("Repository", link) => link }
                 val taskTracker = projectLinks.collect { case ("TaskTracker", link) => link }
-                val designEnvironment = projectLinks.collect { case ("DesignEnvironment", link) => link }
+                val otherPlatforms = projectLinks.collect { case ("OtherPlatforms", link) => link }
 
                 typeName match
                   case "Study" =>
@@ -361,7 +361,7 @@ object ProjectDoobie:
                         StudyProject(id, owner, partner, status, checkpoints, roles, primaryTag, tags, meta,
                           StudyPrdMeta(SafeString.trust(prereq), SafeString.trust(goal),
                             LimitedList.trust(keyFunc.map(SafeString.trust))),
-                          repository, taskTracker, designEnvironment,
+                          repository, taskTracker, otherPlatforms,
                           createdAt, editedAt, approvedAt, isPromoted)
                       }
                   case "Case" =>
@@ -372,7 +372,7 @@ object ProjectDoobie:
                         CaseProject(id, owner, partner, status, checkpoints, roles, primaryTag, tags, meta,
                           CasePrdMeta(SafeString.trust(prereq), audience, SafeString.trust(goal),
                             functional.map(SafeString.trust), SafeString.trust(problemStatement)),
-                          repository, taskTracker, designEnvironment,
+                          repository, taskTracker, otherPlatforms,
                           createdAt, editedAt, approvedAt, isPromoted)
                       }
                   case "Real" =>
@@ -384,7 +384,7 @@ object ProjectDoobie:
                           RealPrdMeta(SafeString.trust(pv), audience, SafeString.trust(pg), SafeString.trust(bg),
                             functional.map(SafeString.trust), nonFunctional.map(SafeString.trust),
                             businessMetrics.map(SafeString.trust), projectPlan.map(SafeString.trust)),
-                          repository, taskTracker, designEnvironment,
+                          repository, taskTracker, otherPlatforms,
                           createdAt, editedAt, approvedAt, isPromoted)
                       }
                   case unknown =>
@@ -474,7 +474,7 @@ object ProjectDoobie:
           }
 
           _ <- sql"DELETE FROM project_platform_links WHERE project_id=${projectId.value}".update.run.void
-          _ <- (updateDto.repository ++ updateDto.taskTracker ++ updateDto.designEnvironment).traverse { link =>
+          _ <- (updateDto.repository ++ updateDto.taskTracker ++ updateDto.otherPlatforms).traverse { link =>
             sql"INSERT INTO project_platform_links (project_id, platform_id, url) VALUES (${projectId.value}, ${link.platformId.value}, ${link.url.value})".update.run
           }
 

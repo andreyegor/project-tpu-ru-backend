@@ -22,7 +22,7 @@ trait Project:
   def prdMeta: ProjectPrdMeta
   def repository: List[ProjectPlatformLink]
   def taskTracker: List[ProjectPlatformLink]
-  def designEnvironment: List[ProjectPlatformLink]
+  def otherPlatforms: List[ProjectPlatformLink]
   def createdAt: Instant
   def editedAt: Option[Instant]
   def approvedAt: Option[Instant]
@@ -41,7 +41,7 @@ case class StudyProject(
   prdMeta: StudyPrdMeta,
   repository: List[ProjectPlatformLink],
   taskTracker: List[ProjectPlatformLink],
-  designEnvironment: List[ProjectPlatformLink],
+  otherPlatforms: List[ProjectPlatformLink],
   createdAt: Instant,
   editedAt: Option[Instant],
   approvedAt: Option[Instant],
@@ -61,7 +61,7 @@ case class CaseProject(
   prdMeta: CasePrdMeta,
   repository: List[ProjectPlatformLink],
   taskTracker: List[ProjectPlatformLink],
-  designEnvironment: List[ProjectPlatformLink],
+  otherPlatforms: List[ProjectPlatformLink],
   createdAt: Instant,
   editedAt: Option[Instant],
   approvedAt: Option[Instant],
@@ -81,7 +81,7 @@ case class RealProject(
   prdMeta: RealPrdMeta,
   repository: List[ProjectPlatformLink],
   taskTracker: List[ProjectPlatformLink],
-  designEnvironment: List[ProjectPlatformLink],
+  otherPlatforms: List[ProjectPlatformLink],
   createdAt: Instant,
   editedAt: Option[Instant],
   approvedAt: Option[Instant],

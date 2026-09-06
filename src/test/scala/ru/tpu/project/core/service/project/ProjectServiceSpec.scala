@@ -116,12 +116,12 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   val testPlatforms: List[Platform] = List(
     Platform(repoPlatformId, SafeString.trust("Репозиторий"), PlatformCategory.Repository),
     Platform(taskTrackerPlatformId, SafeString.trust("Трекер"), PlatformCategory.TaskTracker),
-    Platform(designPlatformId, SafeString.trust("Дизайн"), PlatformCategory.DesignEnvironment)
+    Platform(designPlatformId, SafeString.trust("Дизайн"), PlatformCategory.OtherPlatforms)
   )
 
   val repositoryLinks: List[ProjectPlatformLink] = List(ProjectPlatformLink(repoPlatformId, Link.trust("https://example.com/repo")))
   val taskTrackerLinks: List[ProjectPlatformLink] = List(ProjectPlatformLink(taskTrackerPlatformId, Link.trust("https://example.com/tracker")))
-  val designEnvironmentLinks: List[ProjectPlatformLink] = List(ProjectPlatformLink(designPlatformId, Link.trust("https://example.com/design")))
+  val otherPlatformLinks: List[ProjectPlatformLink] = List(ProjectPlatformLink(designPlatformId, Link.trust("https://example.com/design")))
 
   val noopPlatformRepo: PlatformRepository[IO] = new PlatformRepository[IO]:
     override def findAll = EitherT.pure(testPlatforms)
@@ -176,7 +176,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     tagIds = Set(ProjectTagId.random),
     repository = repositoryLinks,
     taskTracker = taskTrackerLinks,
-    designEnvironment = designEnvironmentLinks
+    otherPlatforms = otherPlatformLinks
   )
 
   val oldRoleId = ProjectRoleId.random
@@ -219,7 +219,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     prdMeta = reqPrdMeta,
     repository = List.empty,
     taskTracker = List.empty,
-    designEnvironment = List.empty,
+    otherPlatforms = List.empty,
     createdAt = Instant.now(),
     editedAt = None,
     approvedAt = None
@@ -307,7 +307,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       tagIds = Set.empty,
       repository = List.empty,
       taskTracker = List.empty,
-      designEnvironment = List.empty
+      otherPlatforms = List.empty
     )
 
     val adminUser = User(
@@ -552,7 +552,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       tagIds = Set.empty,
       repository = List.empty,
       taskTracker = List.empty,
-      designEnvironment = List.empty
+      otherPlatforms = List.empty
     )
 
     val service = ProjectService.impl[IO](new ProjectRepository[IO] {

@@ -37,7 +37,7 @@ sealed trait CreateProjectRequest:
   def tagIds: Set[ProjectTagId]
   def repository: List[ProjectPlatformLink]
   def taskTracker: List[ProjectPlatformLink]
-  def designEnvironment: List[ProjectPlatformLink]
+  def otherPlatforms: List[ProjectPlatformLink]
 
   def toCreateProjectPayload(ownerId: UserId)(using now: Instant): Either[AppError, CreateProjectPayload] =
     val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
@@ -70,7 +70,7 @@ object CreateProjectRequest:
     tagIds: Set[ProjectTagId],
     repository: List[ProjectPlatformLink],
     taskTracker: List[ProjectPlatformLink],
-    designEnvironment: List[ProjectPlatformLink]
+    otherPlatforms: List[ProjectPlatformLink]
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
@@ -95,7 +95,7 @@ object CreateProjectRequest:
     tagIds: Set[ProjectTagId],
     repository: List[ProjectPlatformLink],
     taskTracker: List[ProjectPlatformLink],
-    designEnvironment: List[ProjectPlatformLink]
+    otherPlatforms: List[ProjectPlatformLink]
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
@@ -120,7 +120,7 @@ object CreateProjectRequest:
     tagIds: Set[ProjectTagId],
     repository: List[ProjectPlatformLink],
     taskTracker: List[ProjectPlatformLink],
-    designEnvironment: List[ProjectPlatformLink]
+    otherPlatforms: List[ProjectPlatformLink]
   ) extends CreateProjectRequest:
 
     override protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
