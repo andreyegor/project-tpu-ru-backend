@@ -4626,6 +4626,8 @@ components:
           $ref: '#/components/schemas/UserMessengers'
         portfolioLink:
           type: string
+        interests:
+          type: string
     UpdateProjectRequest:
       title: UpdateProjectRequest
       oneOf:
@@ -4822,6 +4824,8 @@ components:
         messengers:
           $ref: '#/components/schemas/UserMessengers'
         portfolioLink:
+          type: string
+        interests:
           type: string
     UserResponse:
       title: UserResponse
