@@ -4686,6 +4686,12 @@ components:
           type: string
         interests:
           type: string
+    UpdateProfilePictureRequest:
+      title: UpdateProfilePictureRequest
+      type: object
+      properties:
+        profilePicture:
+          type: string
     UpdateProjectRequest:
       title: UpdateProjectRequest
       oneOf:
