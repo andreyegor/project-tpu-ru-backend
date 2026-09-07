@@ -12,7 +12,8 @@ case class UserMeta(
   bio: SafeString[0, 511],
   skills: List[UserRoleTypeSkills],
   messengers: UserMessengers,
-  portfolioLink: Option[Link] = None
+  portfolioLink: Option[Link] = None,
+  interests: Option[SafeString[100, 500]] = None
 )
 
 object UserMeta:
