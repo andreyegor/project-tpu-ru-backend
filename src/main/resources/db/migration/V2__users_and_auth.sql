@@ -60,6 +60,7 @@ CREATE TABLE
         user_id INT PRIMARY KEY,
         email VARCHAR(255) NOT NULL,
         profile_picture VARCHAR(2047),
+        is_custom_profile_picture BOOLEAN NOT NULL DEFAULT FALSE,
         first_name VARCHAR(255) NOT NULL,
         last_name VARCHAR(255) NOT NULL,
         bio VARCHAR(511) NOT NULL,

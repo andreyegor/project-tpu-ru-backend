@@ -2103,6 +2103,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /users/me/profilePicture:
+    put:
+      tags:
+      - user
+      operationId: putUsersMeProfilepicture
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: URL кастомного аватара (например, из POST /files/upload). После
+          установки аватар перестаёт синхронизироваться c API университета. null очищает
+          аватар.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfilePictureRequest'
+        required: true
+      responses:
+        '200':
+          description: Аватар обновлен
+        '400':
+          description: 'Ошибка валидации запроса, возможные коды: КОД_ПЕНИС, INVALID_LENGTH'
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: КОД_ПЕНИС
+                msg: 'Inappropriate phrase found: ${word}'
+        '403':
+          description: Отсутствует или недействителен access token. Требуется авторизация.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTHORIZATION_FAILED
+                msg: Access token cookie is missing or invalid. Authorization failed
+        '422':
+          description: Пользователь не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: USER_NOT_FOUND
+                msg: User not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /users/{targetId}/roles/{roleName}:
     put:
       tags:

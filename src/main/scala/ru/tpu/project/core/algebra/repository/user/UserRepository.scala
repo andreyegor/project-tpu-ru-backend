@@ -1,6 +1,7 @@
 package ru.tpu.project.core.algebra.repository.user
 import cats.data.EitherT
 
+import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.user.*
 import ru.tpu.project.core.domain.user.roles.Role
@@ -10,6 +11,11 @@ import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 trait UserRepository[F[_]]:
   def createOrUpdate(u: DtoUserUpdate): EitherT[F, RepositoryError, Int]
+  def setCustomProfilePicture(
+    userId: UserId,
+    profilePicture: Option[LimitedString[0, 2047]]
+  ): EitherT[F, RepositoryError, Int]
+
   def find(u: UserId): EitherT[F, RepositoryError, Option[User]]
   def find(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, FindUserPayload]
   def createOrUpdateRole[R <: Role](r: Role): EitherT[F, RepositoryError, Int]

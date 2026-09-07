@@ -5,6 +5,8 @@ import cats.effect.Sync
 import cats.implicits.toBifunctorOps
 
 import ru.tpu.project.core.algebra.repository.user.UserRepository
+import ru.tpu.project.core.domain.common.strings.LimitedString
+import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
@@ -22,6 +24,7 @@ trait UserService[F[_]]:
   def findUsersCards(query: Option[String], offset: Int, limit: Int): EitherT[F, AppError, FindUserCardResponse]
   def getUserProfile(userId: UserId): EitherT[F, AppError, UserResponse]
   def updateProfileMeta(userId: UserId, updateReq: UpdateProfileMetaRequest): EitherT[F, AppError, Unit]
+  def updateProfilePicture(userId: UserId, profilePicture: Option[Link]): EitherT[F, AppError, Unit]
   def assignRole(adminId: UserId, role: Role): EitherT[F, AppError, Unit]
   def revokeRole(adminId: UserId, targetId: UserId, Role: RoleObject): EitherT[F, AppError, Unit]
 
@@ -86,6 +89,16 @@ object UserService:
           )
 
           _ <- userRepo.createOrUpdate(updateDto).leftWiden[AppError]
+        } yield ()
+
+      override def updateProfilePicture(
+        userId: UserId,
+        profilePicture: Option[Link]
+      ): EitherT[F, AppError, Unit] =
+        for {
+          _ <- ensureUserExists(userId)
+          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanUpdateProfileDescription))
+          _ <- userRepo.setCustomProfilePicture(userId, profilePicture.map(p => LimitedString.unsafe[0, 2047](p.value))).leftWiden[AppError]
         } yield ()
 
       override def assignRole(adminId: UserId, role: Role): EitherT[F, AppError, Unit] =
