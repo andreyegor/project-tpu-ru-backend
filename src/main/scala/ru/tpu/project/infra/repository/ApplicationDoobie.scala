@@ -47,20 +47,22 @@ object ApplicationDoobie:
       override def findById(id: ProjectRoleApplicationId): EitherT[F, RepositoryError, Option[ProjectRoleApplication]] =
         val query =
           sql"""
-            SELECT a.application_id, a.role_id, a.user_id,
+            SELECT a.application_id, a.role_id, pr.project_id, a.user_id,
                    s.application_status_name, a.created_at, t.application_type_name
             FROM project_role_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
             JOIN project_role_application_types_catalog t
               ON a.application_type_id = t.application_type_id
+            JOIN project_roles pr ON a.role_id = pr.role_id
             WHERE a.application_id = $id
-          """.query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant, ProjectRoleApplicationType)]
-            .map { case (appId, roleId, userId, status, createdAt, appType) =>
+          """.query[(ProjectRoleApplicationId, ProjectRoleId, ProjectId, UserId, ProjectRoleApplicationStatus, Instant, ProjectRoleApplicationType)]
+            .map { case (appId, roleId, projectId, userId, status, createdAt, appType) =>
               ProjectRoleApplication(
                 applicationID = appId,
                 studentID = userId,
                 roleID = roleId,
+                projectID = projectId,
                 createdAt = createdAt,
                 status = status,
                 applicationType = appType,
@@ -151,6 +153,7 @@ object ApplicationDoobie:
       private def mapApplication(
         appId: ProjectRoleApplicationId,
         roleId: ProjectRoleId,
+        projectId: ProjectId,
         uid: UserId,
         status: ProjectRoleApplicationStatus,
         createdAt: Instant,
@@ -160,6 +163,7 @@ object ApplicationDoobie:
           applicationID = appId,
           studentID = uid,
           roleID = roleId,
+          projectID = projectId,
           createdAt = createdAt,
           status = status,
           applicationType = appType,
@@ -203,16 +207,17 @@ object ApplicationDoobie:
           """ ++ tf ++ sf ++ pf).query[Long].unique
 
           applications <- (fr"""
-            SELECT a.application_id, a.role_id, a.user_id,
+            SELECT a.application_id, a.role_id, pr.project_id, a.user_id,
                    s.application_status_name, a.created_at, t.application_type_name
             FROM project_role_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
             JOIN project_role_application_types_catalog t
               ON a.application_type_id = t.application_type_id
+            JOIN project_roles pr ON a.role_id = pr.role_id
             WHERE a.user_id = $userId
           """ ++ tf ++ sf ++ pf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
-            .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant, ProjectRoleApplicationType)]
+            .query[(ProjectRoleApplicationId, ProjectRoleId, ProjectId, UserId, ProjectRoleApplicationStatus, Instant, ProjectRoleApplicationType)]
             .map(mapApplication.tupled)
             .to[List]
         } yield FindUserApplicationsResult(applications, total, offset, limit)
@@ -264,7 +269,7 @@ object ApplicationDoobie:
           """ ++ tf ++ sf ++ pf).query[Long].unique
 
           applications <- (fr"""
-            SELECT a.application_id, a.role_id, a.user_id,
+            SELECT a.application_id, a.role_id, pr.project_id, a.user_id,
                    s.application_status_name, a.created_at, t.application_type_name
             FROM project_role_applications a
             JOIN project_role_applications_statuses_catalog s
@@ -275,7 +280,7 @@ object ApplicationDoobie:
             JOIN projects p ON pr.project_id = p.project_id
             WHERE p.owner_id = $ownerId
           """ ++ tf ++ sf ++ pf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
-            .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant, ProjectRoleApplicationType)]
+            .query[(ProjectRoleApplicationId, ProjectRoleId, ProjectId, UserId, ProjectRoleApplicationStatus, Instant, ProjectRoleApplicationType)]
             .map(mapApplication.tupled)
             .to[List]
         } yield FindUserApplicationsResult(applications, total, offset, limit)
