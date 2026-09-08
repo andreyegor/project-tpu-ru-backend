@@ -35,6 +35,7 @@ import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.roles.mentor.Mentor
 import ru.tpu.project.core.domain.user.roles.moderator.Moderator
 import ru.tpu.project.core.service.common.CheckCapabilities
+import ru.tpu.project.core.service.user.UserCard
 
 trait ProjectService[F[_]]:
   def createProject(managerId: UserId, req: CreateProjectRequest): EitherT[F, AppError, CreateProjectResponse]
@@ -51,6 +52,7 @@ trait ProjectService[F[_]]:
   def getMyManagedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
   def getMyParticipatingProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
   def getMyAppliedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
+  def getProjectTeam(projectId: ProjectId): EitherT[F, AppError, List[UserCard]]
 
 object ProjectService:
   def impl[F[_]: Async](
@@ -478,3 +480,14 @@ object ProjectService:
           (ids, total) <- applicationRepo.findProjectIdsByApplicant(userId, offset, limit).leftWiden[AppError]
           result <- loadWithLikes(userId, ids, total, offset, limit)
         } yield result
+
+      override def getProjectTeam(projectId: ProjectId): EitherT[F, AppError, List[UserCard]] =
+        for {
+          projectOpt <- projectRepo.find(projectId).leftWiden[AppError]
+          _ <- EitherT.fromOption[F](
+            projectOpt,
+            RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError
+          )
+          userIds <- projectRepo.findTeam(projectId).leftWiden[AppError]
+          users <- userRepo.findMany(userIds).leftWiden[AppError]
+        } yield users.map(UserCard.fromUser)

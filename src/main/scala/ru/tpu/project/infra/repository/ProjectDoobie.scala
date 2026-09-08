@@ -198,6 +198,16 @@ object ProjectDoobie:
       inline override def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]] =
         findMany(List(id)).map(_.headOption)
 
+      override def findTeam(id: ProjectId): EitherT[F, RepositoryError, List[UserId]] =
+        runDoobie(
+          sql"""
+            SELECT DISTINCT p.user_id
+            FROM project_role_places p
+            JOIN project_roles r ON p.role_id = r.role_id
+            WHERE r.project_id = ${id.value}
+          """.query[Int].to[List].map(_.map(UserId.apply))
+        )
+
       override def findMany(ids: List[ProjectId]): EitherT[F, RepositoryError, List[Project]] =
         if ids.isEmpty then EitherT.pure(List.empty)
         else

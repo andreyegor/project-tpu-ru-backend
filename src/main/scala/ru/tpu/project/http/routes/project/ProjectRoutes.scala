@@ -29,6 +29,7 @@ import ru.tpu.project.core.service.project.ProjectService
 import ru.tpu.project.core.service.project.PromoteProjectRequest
 import ru.tpu.project.core.service.project.ReviewProjectRequest
 import ru.tpu.project.core.service.project.UpdateProjectRequest
+import ru.tpu.project.core.service.user.UserCard
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.openapi.OpenApiCommon.appErrorToTapir
@@ -167,8 +168,14 @@ object ProjectRoutes:
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Черновик удален"))
     .errorOut(getProjectErrorOutput)
 
+  // GET /api/projects/{projectId}/team
+  private val getProjectTeamEndpoint = endpoint.get
+    .in("projects" / path[ProjectId]("projectId") / "team")
+    .out(jsonBody[List[UserCard]].description("Список участников проекта"))
+    .errorOut(getProjectErrorOutput)
+
   def publicEndpoints: List[AnyEndpoint] =
-    List(getProjectEndpoint, searchProjectsEndpoint).map(_.tag("project"))
+    List(getProjectEndpoint, searchProjectsEndpoint, getProjectTeamEndpoint).map(_.tag("project"))
 
   def authedEndpoints: List[AnyEndpoint] =
     List(
@@ -354,6 +361,13 @@ object ProjectRoutes:
         projectDraftService.deleteMyDraft(userId).value.map(_.leftMap(appErrorToTapir))
       }
 
+    val getProjectTeamServer = getProjectTeamEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.optionalSecurityLogic(tokensBuilder))
+      .serverLogic { (_: Option[UserId]) => projectId =>
+        projectService.getProjectTeam(projectId).value.map(_.leftMap(_.toTapir))
+      }
+
     serverInterpreter[F].toRoutes(List(
       getProjectServer,
       searchProjectsServer,
@@ -371,5 +385,6 @@ object ProjectRoutes:
       myAppliedServer,
       getMyDraftServer,
       saveMyDraftServer,
-      deleteMyDraftServer
+      deleteMyDraftServer,
+      getProjectTeamServer
     ))
