@@ -166,7 +166,7 @@ object MeilisearchProjectClient:
   private val EmbedderName = "default"
 
   private val settings = MeiliSettings(
-    filterableAttributes = List("status", "tagIds", "roleTypeIds", "userIds", "managerId", "projectType"),
+    filterableAttributes = List("id", "status", "tagIds", "roleTypeIds", "userIds", "managerId", "projectType"),
     sortableAttributes = List("createdAt"),
     searchableAttributes = List(
       "title", "description", "tagNames",
@@ -195,11 +195,11 @@ object MeilisearchProjectClient:
     override def delete(id: ProjectId): EitherT[F, ClientError, Unit] =
       raw.deleteDocument(indexName, id.value)
 
-    override def search(query: ProjectSearchQuery, userVector: Option[Array[Double]] = None): EitherT[F, ClientError, ProjectSearchResult] =
+    override def search(query: ProjectSearchQuery, userVector: Option[Array[Double]] = None, restrictToIds: List[ProjectId] = List.empty): EitherT[F, ClientError, ProjectSearchResult] =
       val hybrid = userVector.map(_ => HybridConfig(semanticRatio = 0.5, embedder = EmbedderName))
       val body = MeiliSearchRequest(
         q = query.q,
-        filter = buildFilter(query),
+        filter = buildFilter(query, restrictToIds),
         sort = buildSort(query.sort),
         offset = query.offset,
         limit = query.limit,
@@ -249,8 +249,12 @@ object MeilisearchProjectClient:
 
       loop(0, List.empty)
 
-    private def buildFilter(query: ProjectSearchQuery): Option[String] =
+    private def buildFilter(query: ProjectSearchQuery, restrictToIds: List[ProjectId]): Option[String] =
       val parts = List.concat(
+        Option.when(restrictToIds.nonEmpty) {
+          val vals = restrictToIds.map(id => s""""${id.value}"""").mkString(", ")
+          s"id IN [$vals]"
+        }.toList,
         Option.when(query.statuses.nonEmpty) {
           val vals = query.statuses.map(s => s""""${s.toString}"""").mkString(", ")
           s"status IN [$vals]"

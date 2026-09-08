@@ -51,7 +51,8 @@ case class ProjectSearchQuery(
   managerIds: List[UserId],
   sort: SearchSort,
   offset: Int,
-  limit: Int
+  limit: Int,
+  onlyApplied: Boolean
 )
 
 case class ProjectSearchResult(
@@ -64,7 +65,7 @@ trait ProjectSearchClient[F[_]]:
   def index(project: Project): EitherT[F, ClientError, Unit]
   def indexMany(projects: List[Project], vectors: Map[ProjectId, Array[Double]] = Map.empty): EitherT[F, ClientError, Unit]
   def delete(id: ProjectId): EitherT[F, ClientError, Unit]
-  def search(query: ProjectSearchQuery, userVector: Option[Array[Double]] = None): EitherT[F, ClientError, ProjectSearchResult]
+  def search(query: ProjectSearchQuery, userVector: Option[Array[Double]] = None, restrictToIds: List[ProjectId] = List.empty): EitherT[F, ClientError, ProjectSearchResult]
   def getIndexStats: EitherT[F, ClientError, IndexStats]
   def getAllIds: EitherT[F, ClientError, List[ProjectId]]
 

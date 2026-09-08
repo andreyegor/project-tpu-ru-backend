@@ -552,17 +552,17 @@ object ProjectDoobie:
 
         runDoobie(query)
 
-      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[F, RepositoryError, (ownerId: UserId, status: ProjectStatus)] =
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[F, RepositoryError, (ownerId: UserId, projectId: ProjectId, status: ProjectStatus)] =
         val query =
           sql"""
-            SELECT p.owner_id, sc.status_name
+            SELECT p.owner_id, p.project_id, sc.status_name
             FROM project_roles pr
             JOIN projects p ON pr.project_id = p.project_id
             JOIN project_statuses_catalog sc ON p.status_id = sc.status_id
             WHERE pr.role_id = ${roleId.value}
-          """.query[(Int, String)].option
+          """.query[(Int, String, String)].option
         runDoobie(query).subflatMap(
-          _.map { case (ownerId, statusName) => (UserId(ownerId), ProjectStatus.valueOf(statusName)) }
+          _.map { case (ownerId, projectId, statusName) => (UserId(ownerId), ProjectId.unsafe(projectId), ProjectStatus.valueOf(statusName)) }
             .toRight(RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found"))
         )
 

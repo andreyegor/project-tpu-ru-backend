@@ -11,6 +11,7 @@ import org.typelevel.log4cats.Logger
 
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
+import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
 import ru.tpu.project.core.algebra.client.search.SearchSort
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
@@ -302,16 +303,29 @@ object ProjectService:
                 AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError
               )
 
-          userVector <-
-            if effectiveQuery.sort == SearchSort.Relevance then
+          appliedProjectIds <-
+            if effectiveQuery.onlyApplied then
               callerId match
-                case None => EitherT.pure[F, AppError](None)
-                case Some(uid) =>
-                  userRepo.findVectors(List(uid)).leftWiden[AppError].map { rows =>
-                    rows.headOption.flatMap(row => combineVectors(row.tagsVector, row.textVector))
-                  }
-            else EitherT.pure[F, AppError](None)
-          result <- searchClient.search(effectiveQuery, userVector).leftWiden[AppError]
+                case None => EitherT.pure[F, AppError](List.empty[ProjectId])
+                case Some(uid) => applicationRepo.findAllAppliedProjectIds(uid).leftWiden[AppError]
+            else EitherT.pure[F, AppError](List.empty[ProjectId])
+
+          result <-
+            if effectiveQuery.onlyApplied && appliedProjectIds.isEmpty then
+              EitherT.pure[F, AppError](ProjectSearchResult(List.empty, 0L))
+            else
+              for {
+                userVector <-
+                  if effectiveQuery.sort == SearchSort.Relevance then
+                    callerId match
+                      case None => EitherT.pure[F, AppError](None)
+                      case Some(uid) =>
+                        userRepo.findVectors(List(uid)).leftWiden[AppError].map { rows =>
+                          rows.headOption.flatMap(row => combineVectors(row.tagsVector, row.textVector))
+                        }
+                  else EitherT.pure[F, AppError](None)
+                r <- searchClient.search(effectiveQuery, userVector, appliedProjectIds).leftWiden[AppError]
+              } yield r
           projects <- projectRepo.findMany(result.ids).leftWiden[AppError]
           likedIds <- callerId match
             case None => EitherT.pure[F, AppError](Set.empty[ProjectId])
