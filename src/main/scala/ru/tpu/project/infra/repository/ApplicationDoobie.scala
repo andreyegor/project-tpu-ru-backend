@@ -244,6 +244,16 @@ object ApplicationDoobie:
         } yield (ids, total)
         runDoobie(query)
 
+      override def findAllAppliedProjectIds(userId: UserId): EitherT[F, RepositoryError, List[ProjectId]] =
+        val query = sql"""
+          SELECT pr.project_id
+          FROM project_role_applications a
+          JOIN project_roles pr ON a.role_id = pr.role_id
+          WHERE a.user_id = ${userId.value}
+          GROUP BY pr.project_id
+        """.query[String].to[List].map(_.map(ProjectId.unsafe))
+        runDoobie(query)
+
       override def findAsOwner(
         ownerId: UserId,
         applicationType: Option[ProjectRoleApplicationType],

@@ -49,6 +49,7 @@ object ProjectRoutes:
       .and(query[SearchSort]("sort").description("Сортировка: relevance | created_asc | created_desc").default(SearchSort.Relevance))
       .and(query[Int]("offset").description("Смещение").default(0))
       .and(query[Int]("limit").description("Лимит (макс. 100)").default(20))
+      .and(query[Boolean]("onlyApplied").description("Только проекты, на которые текущий пользователь подал заявку").default(false))
       .mapTo[ProjectSearchQuery]
 
   // GET /api/projects/{projectId}

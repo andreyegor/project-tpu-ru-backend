@@ -81,7 +81,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def index(project: Project) = EitherT.pure(())
     override def indexMany(projects: List[Project], vectors: Map[ProjectId, Array[Double]] = Map.empty) = EitherT.pure(())
     override def delete(id: ProjectId) = EitherT.pure(())
-    override def search(query: ProjectSearchQuery, userVector: Option[Array[Double]] = None) = EitherT.pure(ProjectSearchResult(List.empty, 0))
+    override def search(query: ProjectSearchQuery, userVector: Option[Array[Double]] = None, restrictToIds: List[ProjectId] = List.empty) = EitherT.pure(ProjectSearchResult(List.empty, 0))
     override def getIndexStats = EitherT.pure(IndexStats(0, None))
     override def getAllIds = EitherT.pure(List.empty)
 
@@ -100,6 +100,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def approve(applicationId: ProjectRoleApplicationId, studentId: UserId, roleId: ProjectRoleId) = EitherT.pure((approved = false, hasFreeSpots = false))
     override def closePendingForRole(roleId: ProjectRoleId) = EitherT.pure(())
     override def findProjectIdsByApplicant(userId: UserId, offset: Int, limit: Int) = EitherT.pure((List.empty[ProjectId], 0L))
+    override def findAllAppliedProjectIds(userId: UserId) = EitherT.pure(List.empty[ProjectId])
 
   val noopSkillsRepo: SkillsRepository[IO] = new SkillsRepository[IO]:
     override def create(skill: Skill) = EitherT.pure(1)
