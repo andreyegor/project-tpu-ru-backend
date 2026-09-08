@@ -648,6 +648,13 @@ paths:
           default: 20
           type: integer
           format: int32
+      - name: onlyApplied
+        in: query
+        description: Только проекты, на которые текущий пользователь подал заявку
+        required: false
+        schema:
+          default: false
+          type: boolean
       responses:
         '200':
           description: ''
@@ -658,7 +665,8 @@ paths:
         '400':
           description: 'Invalid value for: query parameter userId, Invalid value for:
             query parameter managerId, Invalid value for: query parameter offset,
-            Invalid value for: query parameter limit'
+            Invalid value for: query parameter limit, Invalid value for: query parameter
+            onlyApplied'
           content:
             text/plain:
               schema:
