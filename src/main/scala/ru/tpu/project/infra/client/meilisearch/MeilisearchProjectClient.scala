@@ -162,7 +162,7 @@ object MeilisearchProjectClient:
   private object MeiliSettings:
     given Encoder[MeiliSettings] = deriveEncoder
 
-  private val VectorDimensions = 768
+  private val VectorDimensions = 312
   private val EmbedderName = "default"
 
   private val settings = MeiliSettings(
