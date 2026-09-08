@@ -30,7 +30,7 @@ sealed trait UpdateProjectRequest:
   def tagIds: Set[ProjectTagId]
   def repository: List[ProjectPlatformLink]
   def taskTracker: List[ProjectPlatformLink]
-  def designEnvironment: List[ProjectPlatformLink]
+  def otherPlatforms: List[ProjectPlatformLink]
 
   def toDetailsUpdate: DtoProjectDetailsUpdate
 
@@ -45,7 +45,7 @@ object UpdateProjectRequest:
     tagIds: Set[ProjectTagId],
     repository: List[ProjectPlatformLink],
     taskTracker: List[ProjectPlatformLink],
-    designEnvironment: List[ProjectPlatformLink],
+    otherPlatforms: List[ProjectPlatformLink],
     prdMeta: UpdateStudyPrdMeta
   ) extends UpdateProjectRequest:
 
@@ -60,7 +60,7 @@ object UpdateProjectRequest:
     tagIds: Set[ProjectTagId],
     repository: List[ProjectPlatformLink],
     taskTracker: List[ProjectPlatformLink],
-    designEnvironment: List[ProjectPlatformLink],
+    otherPlatforms: List[ProjectPlatformLink],
     prdMeta: UpdateCasePrdMeta
   ) extends UpdateProjectRequest:
 
@@ -75,7 +75,7 @@ object UpdateProjectRequest:
     tagIds: Set[ProjectTagId],
     repository: List[ProjectPlatformLink],
     taskTracker: List[ProjectPlatformLink],
-    designEnvironment: List[ProjectPlatformLink],
+    otherPlatforms: List[ProjectPlatformLink],
     prdMeta: UpdateRealPrdMeta
   ) extends UpdateProjectRequest:
 

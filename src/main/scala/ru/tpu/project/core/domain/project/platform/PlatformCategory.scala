@@ -12,7 +12,7 @@ import sttp.tapir.Validator
 enum PlatformCategory:
   case Repository
   case TaskTracker
-  case DesignEnvironment
+  case OtherPlatforms
 
 object PlatformCategory:
   def fromString(s: String): Option[PlatformCategory] =

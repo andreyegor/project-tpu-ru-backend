@@ -36,7 +36,7 @@ sealed trait ProjectResponse:
   def meta: ProjectMeta
   def repository: List[ProjectPlatformLink]
   def taskTracker: List[ProjectPlatformLink]
-  def designEnvironment: List[ProjectPlatformLink]
+  def otherPlatforms: List[ProjectPlatformLink]
   def isPromoted: Boolean
   def isLikedByMe: Option[Boolean]
 
@@ -54,7 +54,7 @@ object ProjectResponse:
     prdMeta: StudyPrdMeta,
     repository: List[ProjectPlatformLink],
     taskTracker: List[ProjectPlatformLink],
-    designEnvironment: List[ProjectPlatformLink],
+    otherPlatforms: List[ProjectPlatformLink],
     isPromoted: Boolean,
     isLikedByMe: Option[Boolean]
   ) extends ProjectResponse
@@ -71,7 +71,7 @@ object ProjectResponse:
     prdMeta: CasePrdMeta,
     repository: List[ProjectPlatformLink],
     taskTracker: List[ProjectPlatformLink],
-    designEnvironment: List[ProjectPlatformLink],
+    otherPlatforms: List[ProjectPlatformLink],
     isPromoted: Boolean,
     isLikedByMe: Option[Boolean]
   ) extends ProjectResponse
@@ -88,7 +88,7 @@ object ProjectResponse:
     prdMeta: RealPrdMeta,
     repository: List[ProjectPlatformLink],
     taskTracker: List[ProjectPlatformLink],
-    designEnvironment: List[ProjectPlatformLink],
+    otherPlatforms: List[ProjectPlatformLink],
     isPromoted: Boolean,
     isLikedByMe: Option[Boolean]
   ) extends ProjectResponse
@@ -115,11 +115,11 @@ object ProjectResponse:
   def fromProject(p: Project, isLikedByMe: Option[Boolean] = None): ProjectResponse =
     p match
       case s: StudyProject =>
-        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.primaryTag, s.tags, s.prdMeta, s.repository, s.taskTracker, s.designEnvironment, s.isPromoted, isLikedByMe)
+        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.primaryTag, s.tags, s.prdMeta, s.repository, s.taskTracker, s.otherPlatforms, s.isPromoted, isLikedByMe)
       case c: CaseProject =>
-        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles, c.primaryTag, c.tags, c.prdMeta, c.repository, c.taskTracker, c.designEnvironment, c.isPromoted, isLikedByMe)
+        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles, c.primaryTag, c.tags, c.prdMeta, c.repository, c.taskTracker, c.otherPlatforms, c.isPromoted, isLikedByMe)
       case r: RealProject =>
-        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles, r.primaryTag, r.tags, r.prdMeta, r.repository, r.taskTracker, r.designEnvironment, r.isPromoted, isLikedByMe)
+        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles, r.primaryTag, r.tags, r.prdMeta, r.repository, r.taskTracker, r.otherPlatforms, r.isPromoted, isLikedByMe)
 
   given Decoder[ProjectResponse] =
     summon[Decoder[StudyProjectResponse]].map(identity[ProjectResponse])

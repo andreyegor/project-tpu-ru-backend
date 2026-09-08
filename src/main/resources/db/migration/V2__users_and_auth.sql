@@ -68,7 +68,8 @@ CREATE TABLE
         messenger_telegram VARCHAR(255),
         messenger_vk VARCHAR(255),
         messenger_element VARCHAR(255),
-        portfolio_link VARCHAR(2047)
+        portfolio_link VARCHAR(2047),
+        interests VARCHAR(500)
     );
 
 CREATE TABLE

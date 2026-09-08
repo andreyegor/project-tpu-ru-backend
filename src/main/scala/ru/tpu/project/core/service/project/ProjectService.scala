@@ -97,12 +97,12 @@ object ProjectService:
       private def validatePlatformLinks(
         repository: List[ProjectPlatformLink],
         taskTracker: List[ProjectPlatformLink],
-        designEnvironment: List[ProjectPlatformLink]
+        otherPlatforms: List[ProjectPlatformLink]
       ): EitherT[F, AppError, Unit] =
         val fields: List[(PlatformCategory, List[ProjectPlatformLink])] = List(
           PlatformCategory.Repository -> repository,
           PlatformCategory.TaskTracker -> taskTracker,
-          PlatformCategory.DesignEnvironment -> designEnvironment
+          PlatformCategory.OtherPlatforms -> otherPlatforms
         )
 
         val emptyFields = fields.collect { case (category, links) if links.isEmpty => category }
@@ -148,7 +148,7 @@ object ProjectService:
 
           _ <- validateRoleSkills(req.roles)
 
-          _ <- validatePlatformLinks(req.repository, req.taskTracker, req.designEnvironment)
+          _ <- validatePlatformLinks(req.repository, req.taskTracker, req.otherPlatforms)
 
           now <- EitherT.liftF(Clock[F].realTimeInstant)
 
@@ -260,7 +260,7 @@ object ProjectService:
             tagsToDelete = existingTagIds -- incomingTagIds,
             repository = req.repository,
             taskTracker = req.taskTracker,
-            designEnvironment = req.designEnvironment
+            otherPlatforms = req.otherPlatforms
           )
 
           _ <- projectRepo.updateProjectAggregated(projectId, updateDto).leftWiden[AppError]
@@ -291,9 +291,9 @@ object ProjectService:
             if canSearchAny then EitherT.rightT[F, AppError](query)
             else
               val normalized = query.copy(
-                statuses = if query.statuses.isEmpty then List(ProjectStatus.Approved, ProjectStatus.Active, ProjectStatus.Completed) else query.statuses
+                statuses = if query.statuses.isEmpty then List(ProjectStatus.Recruiting, ProjectStatus.RecruitmentCompleted, ProjectStatus.InProgress, ProjectStatus.Completed) else query.statuses
               )
-              val publicStatusesOnly = (normalized.statuses.toSet -- Set(ProjectStatus.Approved, ProjectStatus.Active, ProjectStatus.Completed)).isEmpty
+              val publicStatusesOnly = (normalized.statuses.toSet -- Set(ProjectStatus.Recruiting, ProjectStatus.RecruitmentCompleted, ProjectStatus.InProgress, ProjectStatus.Completed)).isEmpty
               EitherT.cond[F](
                 publicStatusesOnly,
                 normalized,
@@ -342,7 +342,7 @@ object ProjectService:
             ValidationError.Invalid("INVALID_PROJECT_STATUS", "Project status must be Pending to change it"): AppError
           )
 
-          nowOpt <- if (status == ProjectStatus.Approved)
+          nowOpt <- if (status == ProjectStatus.Recruiting)
             EitherT.liftF(Clock[F].realTimeInstant).map(Some(_))
           else
             EitherT.pure[F, AppError](None)
@@ -390,7 +390,7 @@ object ProjectService:
             ValidationError.Invalid("INVALID_STATUS_TRANSITION", s"Cannot transition project status from ${existingProject.status} to ${req.verdict}"): AppError
           )
 
-          nowOpt <- if req.verdict == ProjectStatus.Approved then
+          nowOpt <- if req.verdict == ProjectStatus.Recruiting then
             EitherT.liftF(Clock[F].realTimeInstant).map(Some(_))
           else
             EitherT.pure[F, AppError](None)
@@ -424,7 +424,7 @@ object ProjectService:
           now <- EitherT.liftF(Clock[F].realTimeInstant)
           _ <- likeRepo.like(projectId, userId, now).leftMap:
             case RepositoryError.NotFound(_, _) => RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError
-            case other => other: AppError
+            case err => err: AppError
         } yield ()
 
       override def unlikeProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =

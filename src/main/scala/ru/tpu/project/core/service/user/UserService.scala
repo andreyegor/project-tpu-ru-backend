@@ -83,7 +83,8 @@ object UserService:
               bio = updateReq.bio,
               skillIds = updateReq.skills,
               messengers = updateReq.messengers,
-              portfolioLink = updateReq.portfolioLink
+              portfolioLink = updateReq.portfolioLink,
+              interests = updateReq.interests,
             ))
           )
 

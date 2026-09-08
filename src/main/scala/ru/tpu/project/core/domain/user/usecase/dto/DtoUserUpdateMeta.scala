@@ -11,5 +11,6 @@ case class DtoUserUpdateMeta(
   bio: Option[SafeString[0, 512]] = None,
   skillIds: Option[List[UserRoleTypeSkillIds]] = None,
   messengers: Option[UserMessengers] = None,
-  portfolioLink: Option[Option[Link]] = None
+  portfolioLink: Option[Option[Link]] = None,
+  interests: Option[SafeString[100, 500]] = None
 )

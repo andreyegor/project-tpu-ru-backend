@@ -41,7 +41,7 @@ object ProjectRoutes:
   private val searchQuery: EndpointInput[ProjectSearchQuery] =
     query[String]("q").description("Текстовый запрос").default("")
       .and(query[List[ProjectType]]("projectType").description("Фильтр по типу проекта: Study | Case | Real").default(Nil))
-      .and(query[List[ProjectStatus]]("status").description("Фильтр по статусу (можно несколько). Для статусов кроме Active/Completed нужна capability CanSearchAnyProjects").default(Nil))
+      .and(query[List[ProjectStatus]]("status").description("Фильтр по статусу (можно несколько). Для статусов кроме Recruiting/RecruitmentCompleted/InProgress/Completed нужна capability CanSearchAnyProjects").default(Nil))
       .and(query[List[ProjectTagId]]("tagId").description("Фильтр по ID тега (можно несколько)").default(Nil))
       .and(query[List[ProjectRoleTypeId]]("roleTypeId").description("Фильтр по ID типа роли (можно несколько)").default(Nil))
       .and(query[List[UserId]]("userId").description("Фильтр по ID участника роли (можно несколько)").default(Nil))
@@ -244,10 +244,10 @@ object ProjectRoutes:
       .serverLogic { (adminId: UserId) => (projectId, status) =>
 
         val targetStatusEither: Either[AppError, ProjectStatus] =
-          if (status == ProjectStatus.Approved || status == ProjectStatus.Rejected)
+          if (status == ProjectStatus.Recruiting || status == ProjectStatus.Rejected)
             Right(status)
           else
-            Left(ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are 'approved', 'rejected'"))
+            Left(ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are 'Recruiting', 'Rejected'"))
 
         targetStatusEither match
           case Left(error) =>

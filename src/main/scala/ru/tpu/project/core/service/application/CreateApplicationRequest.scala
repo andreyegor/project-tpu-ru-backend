@@ -7,9 +7,13 @@ import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationType
+import ru.tpu.project.core.domain.user.UserId
 
 case class CreateApplicationRequest(
-  roleId: ProjectRoleId
+  roleId: ProjectRoleId,
+  `type`: ProjectRoleApplicationType,
+  studentId: Option[UserId],
 )
 
 object CreateApplicationRequest:

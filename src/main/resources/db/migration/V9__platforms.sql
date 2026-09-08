@@ -3,7 +3,7 @@ CREATE TABLE
         platform_id VARCHAR(16) PRIMARY KEY,
         name VARCHAR(64) NOT NULL,
         category VARCHAR(31) NOT NULL CHECK (
-            category IN ('Repository', 'TaskTracker', 'DesignEnvironment')
+            category IN ('Repository', 'TaskTracker', 'OtherPlatforms')
         ),
         UNIQUE (name, category)
     );

@@ -579,7 +579,7 @@ paths:
             type: string
       - name: status
         in: query
-        description: Фильтр по статусу (можно несколько). Для статусов кроме Active/Completed
+        description: Фильтр по статусу (можно несколько). Для статусов кроме Recruiting/RecruitmentCompleted/InProgress/Completed
           нужна capability CanSearchAnyProjects
         required: false
         schema:
@@ -3102,6 +3102,12 @@ paths:
         required: true
         schema:
           type: string
+      - name: type
+        in: query
+        description: 'Фильтр по типу: Application или Invitation (опционально)'
+        required: false
+        schema:
+          type: string
       - name: status
         in: query
         description: Фильтр по статусу заявки (опционально)
@@ -3184,7 +3190,7 @@ paths:
         schema:
           type: string
       requestBody:
-        description: Данные для подачи заявки на роль
+        description: Данные для создания заявки или приглашения на роль
         content:
           application/json:
             schema:
@@ -3395,7 +3401,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
-        designEnvironment:
+        otherPlatforms:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
@@ -3435,7 +3441,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
-        designEnvironment:
+        otherPlatforms:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
@@ -3521,7 +3527,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
-        designEnvironment:
+        otherPlatforms:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
@@ -3566,9 +3572,15 @@ components:
       type: object
       required:
       - roleId
+      - type
       properties:
         roleId:
           type: string
+        type:
+          $ref: '#/components/schemas/ProjectRoleApplicationType'
+        studentId:
+          type: integer
+          format: int32
     CreateApplicationResponse:
       title: CreateApplicationResponse
       type: object
@@ -3638,7 +3650,7 @@ components:
           enum:
           - Repository
           - TaskTracker
-          - DesignEnvironment
+          - OtherPlatforms
     CreatePlatformResponse:
       title: CreatePlatformResponse
       type: object
@@ -3908,7 +3920,7 @@ components:
           enum:
           - Repository
           - TaskTracker
-          - DesignEnvironment
+          - OtherPlatforms
     PlatformCategoryWithPlatformsResponse:
       title: PlatformCategoryWithPlatformsResponse
       type: object
@@ -3920,7 +3932,7 @@ components:
           enum:
           - Repository
           - TaskTracker
-          - DesignEnvironment
+          - OtherPlatforms
         platforms:
           type: array
           items:
@@ -4033,6 +4045,7 @@ components:
       - roleID
       - createdAt
       - status
+      - applicationType
       properties:
         applicationID:
           description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
@@ -4049,14 +4062,23 @@ components:
           format: date-time
         status:
           $ref: '#/components/schemas/ProjectRoleApplicationStatus'
+        applicationType:
+          $ref: '#/components/schemas/ProjectRoleApplicationType'
     ProjectRoleApplicationStatus:
       title: ProjectRoleApplicationStatus
       type: string
       enum:
       - Approved
+      - Cancelled
       - Closed
       - Pending
       - Rejected
+    ProjectRoleApplicationType:
+      title: ProjectRoleApplicationType
+      type: string
+      enum:
+      - Application
+      - Invitation
     ProjectRoleType:
       title: ProjectRoleType
       type: object
@@ -4093,12 +4115,13 @@ components:
       title: ProjectStatus
       type: string
       enum:
-      - Active
-      - Approved
-      - Archived
       - Completed
+      - InProgress
       - NeedsRework
+      - NotImplemented
       - Pending
+      - Recruiting
+      - RecruitmentCompleted
       - Rejected
     ProjectTag:
       title: ProjectTag
@@ -4167,7 +4190,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
-        designEnvironment:
+        otherPlatforms:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
@@ -4207,7 +4230,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
-        designEnvironment:
+        otherPlatforms:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
@@ -4305,7 +4328,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
-        designEnvironment:
+        otherPlatforms:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
@@ -4439,7 +4462,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
-        designEnvironment:
+        otherPlatforms:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
@@ -4479,7 +4502,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
-        designEnvironment:
+        otherPlatforms:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
@@ -4558,7 +4581,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
-        designEnvironment:
+        otherPlatforms:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
@@ -4646,7 +4669,7 @@ components:
           enum:
           - Repository
           - TaskTracker
-          - DesignEnvironment
+          - OtherPlatforms
     UpdateProfileMetaRequest:
       title: UpdateProfileMetaRequest
       type: object
@@ -4660,6 +4683,8 @@ components:
         messengers:
           $ref: '#/components/schemas/UserMessengers'
         portfolioLink:
+          type: string
+        interests:
           type: string
     UpdateProfilePictureRequest:
       title: UpdateProfilePictureRequest
@@ -4863,6 +4888,8 @@ components:
         messengers:
           $ref: '#/components/schemas/UserMessengers'
         portfolioLink:
+          type: string
+        interests:
           type: string
     UserResponse:
       title: UserResponse

@@ -18,6 +18,7 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationType
 import ru.tpu.project.core.domain.user.UserId
 
 object ApplicationDoobie:
@@ -29,14 +30,16 @@ object ApplicationDoobie:
         val query =
           sql"""
             INSERT INTO project_role_applications
-              (application_id, role_id, user_id, application_status_id, created_at)
+              (application_id, role_id, user_id, application_status_id, created_at, application_type_id)
             VALUES (
               ${application.applicationID},
               ${application.roleID},
               ${application.studentID},
               (SELECT application_status_id FROM project_role_applications_statuses_catalog
                WHERE application_status_name = ${application.status.name}),
-              ${application.createdAt}
+              ${application.createdAt},
+              (SELECT application_type_id FROM project_role_application_types_catalog
+               WHERE application_type_name = ${application.applicationType.name})
             )
           """.update.run.void
         runDoobie(query)
@@ -45,19 +48,22 @@ object ApplicationDoobie:
         val query =
           sql"""
             SELECT a.application_id, a.role_id, a.user_id,
-                   s.application_status_name, a.created_at
+                   s.application_status_name, a.created_at, t.application_type_name
             FROM project_role_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
+            JOIN project_role_application_types_catalog t
+              ON a.application_type_id = t.application_type_id
             WHERE a.application_id = $id
-          """.query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant)]
-            .map { case (appId, roleId, userId, status, createdAt) =>
+          """.query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant, ProjectRoleApplicationType)]
+            .map { case (appId, roleId, userId, status, createdAt, appType) =>
               ProjectRoleApplication(
                 applicationID = appId,
                 studentID = userId,
                 roleID = roleId,
                 createdAt = createdAt,
                 status = status,
+                applicationType = appType,
               )
             }
             .option
@@ -147,7 +153,8 @@ object ApplicationDoobie:
         roleId: ProjectRoleId,
         uid: UserId,
         status: ProjectRoleApplicationStatus,
-        createdAt: Instant
+        createdAt: Instant,
+        appType: ProjectRoleApplicationType,
       ) =
         ProjectRoleApplication(
           applicationID = appId,
@@ -155,6 +162,7 @@ object ApplicationDoobie:
           roleID = roleId,
           createdAt = createdAt,
           status = status,
+          applicationType = appType,
         )
 
       private def statusFilter(status: Option[ProjectRoleApplicationStatus]): Fragment =
@@ -167,13 +175,20 @@ object ApplicationDoobie:
           fr"AND a.role_id IN (SELECT role_id FROM project_roles WHERE project_id = $pid)"
         )
 
+      private def typeFilter(applicationType: Option[ProjectRoleApplicationType]): Fragment =
+        applicationType.fold(Fragment.empty)(t =>
+          fr"AND t.application_type_name = ${t.name}"
+        )
+
       override def findAsStudent(
         userId: UserId,
+        applicationType: Option[ProjectRoleApplicationType],
         status: Option[ProjectRoleApplicationStatus],
         projectId: Option[ProjectId],
         offset: Int,
         limit: Int
       ): EitherT[F, RepositoryError, FindUserApplicationsResult] =
+        val tf = typeFilter(applicationType)
         val sf = statusFilter(status)
         val pf = projectFilter(projectId)
         val query: ConnectionIO[FindUserApplicationsResult] = for {
@@ -182,18 +197,22 @@ object ApplicationDoobie:
             FROM project_role_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
+            JOIN project_role_application_types_catalog t
+              ON a.application_type_id = t.application_type_id
             WHERE a.user_id = $userId
-          """ ++ sf ++ pf).query[Long].unique
+          """ ++ tf ++ sf ++ pf).query[Long].unique
 
           applications <- (fr"""
             SELECT a.application_id, a.role_id, a.user_id,
-                   s.application_status_name, a.created_at
+                   s.application_status_name, a.created_at, t.application_type_name
             FROM project_role_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
+            JOIN project_role_application_types_catalog t
+              ON a.application_type_id = t.application_type_id
             WHERE a.user_id = $userId
-          """ ++ sf ++ pf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
-            .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant)]
+          """ ++ tf ++ sf ++ pf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
+            .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant, ProjectRoleApplicationType)]
             .map(mapApplication.tupled)
             .to[List]
         } yield FindUserApplicationsResult(applications, total, offset, limit)
@@ -222,11 +241,13 @@ object ApplicationDoobie:
 
       override def findAsOwner(
         ownerId: UserId,
+        applicationType: Option[ProjectRoleApplicationType],
         status: Option[ProjectRoleApplicationStatus],
         projectId: Option[ProjectId],
         offset: Int,
         limit: Int
       ): EitherT[F, RepositoryError, FindUserApplicationsResult] =
+        val tf = typeFilter(applicationType)
         val sf = statusFilter(status)
         val pf = projectFilter(projectId)
         val query: ConnectionIO[FindUserApplicationsResult] = for {
@@ -235,22 +256,26 @@ object ApplicationDoobie:
             FROM project_role_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
+            JOIN project_role_application_types_catalog t
+              ON a.application_type_id = t.application_type_id
             JOIN project_roles pr ON a.role_id = pr.role_id
             JOIN projects p ON pr.project_id = p.project_id
             WHERE p.owner_id = $ownerId
-          """ ++ sf ++ pf).query[Long].unique
+          """ ++ tf ++ sf ++ pf).query[Long].unique
 
           applications <- (fr"""
             SELECT a.application_id, a.role_id, a.user_id,
-                   s.application_status_name, a.created_at
+                   s.application_status_name, a.created_at, t.application_type_name
             FROM project_role_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
+            JOIN project_role_application_types_catalog t
+              ON a.application_type_id = t.application_type_id
             JOIN project_roles pr ON a.role_id = pr.role_id
             JOIN projects p ON pr.project_id = p.project_id
             WHERE p.owner_id = $ownerId
-          """ ++ sf ++ pf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
-            .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant)]
+          """ ++ tf ++ sf ++ pf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
+            .query[(ProjectRoleApplicationId, ProjectRoleId, UserId, ProjectRoleApplicationStatus, Instant, ProjectRoleApplicationType)]
             .map(mapApplication.tupled)
             .to[List]
         } yield FindUserApplicationsResult(applications, total, offset, limit)

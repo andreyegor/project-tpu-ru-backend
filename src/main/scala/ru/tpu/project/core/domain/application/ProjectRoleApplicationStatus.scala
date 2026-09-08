@@ -15,6 +15,7 @@ enum ProjectRoleApplicationStatus(val name: String):
   case Approved extends ProjectRoleApplicationStatus("Approved")
   case Rejected extends ProjectRoleApplicationStatus("Rejected")
   case Closed extends ProjectRoleApplicationStatus("Closed")
+  case Cancelled extends ProjectRoleApplicationStatus("Cancelled")
 
 object ProjectRoleApplicationStatus:
   private def fromStringUnsafe(name: String): ProjectRoleApplicationStatus =

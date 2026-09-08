@@ -10,7 +10,8 @@ VALUES
     ('Pending'),
     ('Approved'),
     ('Rejected'),
-    ('Closed');
+    ('Closed'),
+    ('Cancelled');
 
 CREATE TABLE
     project_role_applications (
