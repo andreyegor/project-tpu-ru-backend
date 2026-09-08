@@ -47,8 +47,9 @@ services:
 
   sentence-transformer:
     image: michaelf34/infinity:latest-cpu
+    platform: linux/amd64
     restart: always
-    command: ["v2", "--model-id", "sentence-transformers/all-mpnet-base-v2", "--port", "7997", "--engine", "torch", "--no-model-warmup"]
+    command: ["v2", "--model-id", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", "--port", "7997", "--engine", "torch", "--no-model-warmup"]
     expose:
       - 7997
     volumes:
