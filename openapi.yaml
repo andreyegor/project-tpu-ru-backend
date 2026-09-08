@@ -3478,7 +3478,7 @@ components:
       required:
       - id
       - ownerId
-      - partnerId
+      - partner
       - status
       - meta
       - checkpoints
@@ -3494,11 +3494,8 @@ components:
         ownerId:
           type: integer
           format: int32
-        partnerId:
-          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
-            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
-          type: string
-          format: nanoid
+        partner:
+          $ref: '#/components/schemas/ProjectPartner'
         status:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
@@ -3989,14 +3986,33 @@ components:
           type: string
         description:
           type: string
+    ProjectPartner:
+      title: ProjectPartner
+      type: object
+      required:
+      - projectPartnerId
+      - name
+      properties:
+        projectPartnerId:
+          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        name:
+          type: string
+        profilePicture:
+          type: string
     ProjectPlatformLink:
       title: ProjectPlatformLink
       type: object
       required:
       - platformId
+      - name
       - url
       properties:
         platformId:
+          type: string
+        name:
           type: string
         url:
           type: string
@@ -4279,7 +4295,7 @@ components:
       required:
       - id
       - ownerId
-      - partnerId
+      - partner
       - status
       - meta
       - checkpoints
@@ -4295,11 +4311,8 @@ components:
         ownerId:
           type: integer
           format: int32
-        partnerId:
-          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
-            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
-          type: string
-          format: nanoid
+        partner:
+          $ref: '#/components/schemas/ProjectPartner'
         status:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
@@ -4532,7 +4545,7 @@ components:
       required:
       - id
       - ownerId
-      - partnerId
+      - partner
       - status
       - meta
       - checkpoints
@@ -4548,11 +4561,8 @@ components:
         ownerId:
           type: integer
           format: int32
-        partnerId:
-          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
-            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
-          type: string
-          format: nanoid
+        partner:
+          $ref: '#/components/schemas/ProjectPartner'
         status:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
