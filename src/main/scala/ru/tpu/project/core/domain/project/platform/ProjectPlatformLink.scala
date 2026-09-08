@@ -7,9 +7,11 @@ import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.common.strings.Link
+import ru.tpu.project.core.domain.common.strings.SafeString
 
 case class ProjectPlatformLink(
   platformId: PlatformId,
+  name: SafeString[1, 64],
   url: Link
 )
 
