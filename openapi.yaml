@@ -4043,6 +4043,7 @@ components:
       - applicationID
       - studentID
       - roleID
+      - projectID
       - createdAt
       - status
       - applicationType
@@ -4057,6 +4058,11 @@ components:
           format: int32
         roleID:
           type: string
+        projectID:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
         createdAt:
           type: string
           format: date-time
