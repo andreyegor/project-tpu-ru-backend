@@ -33,6 +33,7 @@ import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.partner.ProjectPartner
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
@@ -119,9 +120,9 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     Platform(designPlatformId, SafeString.trust("Дизайн"), PlatformCategory.OtherPlatforms)
   )
 
-  val repositoryLinks: List[ProjectPlatformLink] = List(ProjectPlatformLink(repoPlatformId, Link.trust("https://example.com/repo")))
-  val taskTrackerLinks: List[ProjectPlatformLink] = List(ProjectPlatformLink(taskTrackerPlatformId, Link.trust("https://example.com/tracker")))
-  val otherPlatformLinks: List[ProjectPlatformLink] = List(ProjectPlatformLink(designPlatformId, Link.trust("https://example.com/design")))
+  val repositoryLinks: List[ProjectPlatformLink] = List(ProjectPlatformLink(repoPlatformId, SafeString.trust("Репозиторий"), Link.trust("https://example.com/repo")))
+  val taskTrackerLinks: List[ProjectPlatformLink] = List(ProjectPlatformLink(taskTrackerPlatformId, SafeString.trust("Трекер"), Link.trust("https://example.com/tracker")))
+  val otherPlatformLinks: List[ProjectPlatformLink] = List(ProjectPlatformLink(designPlatformId, SafeString.trust("Дизайн"), Link.trust("https://example.com/design")))
 
   val noopPlatformRepo: PlatformRepository[IO] = new PlatformRepository[IO]:
     override def findAll = EitherT.pure(testPlatforms)
@@ -193,7 +194,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   val existingProject = StudyProject(
     id = testProjectId,
     ownerId = managerId,
-    partner = ProjectPartnerId.random,
+    partner = ProjectPartner(ProjectPartnerId.random, SafeString.trust("Тест"), None),
     status = ProjectStatus.Pending,
     checkpoints = ProjectCheckpoints(ProjectCheckpointId.random, name = SafeString.trust("chk_1"), checkpoints = List(ProjectCheckpoint(SafeString.trust("ЗАГОЛОВОК ЧЕКПОИНТА"), now))),
     roles = Set(

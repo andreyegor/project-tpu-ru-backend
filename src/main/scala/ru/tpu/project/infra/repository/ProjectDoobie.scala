@@ -17,6 +17,7 @@ import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.partner.ProjectPartner
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
@@ -215,10 +216,27 @@ object ProjectDoobie:
               .query[(String, String, String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant], Boolean, String, String, String)]
               .to[List]
 
-            partnersEither = baseRows.traverse { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _, _, _, _, _) =>
-              realPartId match
-                case Some(rId) => Right(pId -> ProjectPartnerId.unsafe(rId))
-                case None => Left(new IllegalStateException(s"Project $pId has no partner!"))
+            realPartnerIdByProject = baseRows.flatMap { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _, _, _, _, _) =>
+              realPartId.map(rId => pId -> rId)
+            }.toMap
+
+            distinctPartnerIds = NonEmptyList.fromList(realPartnerIdByProject.values.toList.distinct)
+            partnerDataById <- distinctPartnerIds match
+              case None => FC.pure(Map.empty[String, ProjectPartner])
+              case Some(pIds) =>
+                (fr"SELECT partner_id, name, profile_picture_link FROM project_partners WHERE" ++
+                  Fragments.in(fr"partner_id", pIds))
+                  .query[(String, String, Option[String])]
+                  .to[List]
+                  .map(_.map { case (id, name, pic) =>
+                    id -> ProjectPartner(ProjectPartnerId.unsafe(id), SafeString.trust[0, 127](name), pic.map(Link.trust))
+                  }.toMap)
+
+            partnersEither = baseRows.traverse { case (pId, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _) =>
+              realPartnerIdByProject.get(pId)
+                .flatMap(rId => partnerDataById.get(rId))
+                .toRight(new IllegalStateException(s"Project $pId has no partner!"))
+                .map(pId -> _)
             }
             partners <- partnersEither.liftTo[ConnectionIO]
             partnerByProject = partners.toMap
@@ -290,12 +308,12 @@ object ProjectDoobie:
             tagsByProject = tagsRows.groupMap(_._1)(t => ProjectTag(ProjectTagId.unsafe(t._2), SafeString.trust(t._3), TagGroupId.unsafe(t._4)))
 
             platformLinkRows <- (fr"""
-              SELECT ppl.project_id, pl.category, ppl.platform_id, ppl.url
+              SELECT ppl.project_id, pl.category, ppl.platform_id, pl.name, ppl.url
               FROM project_platform_links ppl
               JOIN platforms pl ON ppl.platform_id = pl.platform_id
               WHERE""" ++ Fragments.in(fr"ppl.project_id", idStrs))
-              .query[(String, String, String, String)].to[List]
-            linksByProject = platformLinkRows.groupMap(_._1)(t => (t._2, ProjectPlatformLink(PlatformId.unsafe(t._3), Link.trust(t._4))))
+              .query[(String, String, String, String, String)].to[List]
+            linksByProject = platformLinkRows.groupMap(_._1)(t => (t._2, ProjectPlatformLink(PlatformId.unsafe(t._3), SafeString.trust(t._4), Link.trust(t._5))))
 
             byType = baseRows.groupBy(_._7)
 
