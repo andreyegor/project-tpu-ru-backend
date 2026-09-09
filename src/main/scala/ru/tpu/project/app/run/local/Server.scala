@@ -95,6 +95,18 @@ object ShowcasebackendServer:
             .drain
         )
       )(_ => Async[F].unit)
+      _ <- Resource.make(
+        Async[F].start(
+          (Stream.emit(()) ++ Stream.awakeEvery[F](24.hours))
+            .evalMap { _ =>
+              AdvanceProjectStatusJob.run(modules.projectRepo).recoverWith { case e =>
+                Logger[F].error(e)("Error running AdvanceProjectStatusJob")
+              }
+            }
+            .compile
+            .drain
+        )
+      )(_ => Async[F].unit)
       _ <- EmberServerBuilder
         .default[F]
         .withHost(ipv4"0.0.0.0")
