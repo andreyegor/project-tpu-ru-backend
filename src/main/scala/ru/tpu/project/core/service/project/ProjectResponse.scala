@@ -20,7 +20,7 @@ import ru.tpu.project.core.domain.project.StudyPrdMeta
 import ru.tpu.project.core.domain.project.StudyProject
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
-import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.user.UserId
 
@@ -30,7 +30,7 @@ sealed trait ProjectResponse:
   def partner: ProjectPartner
   def status: ProjectStatus
   def checkpoints: ProjectCheckpoints
-  def roles: Set[ProjectRole]
+  def roles: Set[ProjectRoleView]
   def primaryTag: ProjectTag
   def tags: Set[ProjectTag]
   def meta: ProjectMeta
@@ -48,7 +48,7 @@ object ProjectResponse:
     status: ProjectStatus,
     meta: ProjectMeta,
     checkpoints: ProjectCheckpoints,
-    roles: Set[ProjectRole],
+    roles: Set[ProjectRoleView],
     primaryTag: ProjectTag,
     tags: Set[ProjectTag],
     prdMeta: StudyPrdMeta,
@@ -65,7 +65,7 @@ object ProjectResponse:
     status: ProjectStatus,
     meta: ProjectMeta,
     checkpoints: ProjectCheckpoints,
-    roles: Set[ProjectRole],
+    roles: Set[ProjectRoleView],
     primaryTag: ProjectTag,
     tags: Set[ProjectTag],
     prdMeta: CasePrdMeta,
@@ -82,7 +82,7 @@ object ProjectResponse:
     status: ProjectStatus,
     meta: ProjectMeta,
     checkpoints: ProjectCheckpoints,
-    roles: Set[ProjectRole],
+    roles: Set[ProjectRoleView],
     primaryTag: ProjectTag,
     tags: Set[ProjectTag],
     prdMeta: RealPrdMeta,
@@ -112,14 +112,26 @@ object ProjectResponse:
       summon[Encoder[RealProjectResponse]].apply(r)
         .deepMerge(Json.obj("type" -> Json.fromString("Real")))
 
-  def fromProject(p: Project, isLikedByMe: Option[Boolean] = None): ProjectResponse =
+  def fromProject(
+    p: Project,
+    isLikedByMe: Option[Boolean] = None,
+    applicationCountsByRole: Map[ProjectRoleId, Int] = Map.empty,
+    appliedRoleIds: Set[ProjectRoleId] = Set.empty,
+    callerIsAuthenticated: Boolean = false
+  ): ProjectResponse =
+    def toView(role: ru.tpu.project.core.domain.project.role.ProjectRole) =
+      ProjectRoleView.fromRole(
+        role,
+        count = applicationCountsByRole.getOrElse(role.roleId, 0),
+        isApplied = if callerIsAuthenticated then Some(appliedRoleIds.contains(role.roleId)) else None
+      )
     p match
       case s: StudyProject =>
-        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles, s.primaryTag, s.tags, s.prdMeta, s.repository, s.taskTracker, s.otherPlatforms, s.isPromoted, isLikedByMe)
+        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles.map(toView), s.primaryTag, s.tags, s.prdMeta, s.repository, s.taskTracker, s.otherPlatforms, s.isPromoted, isLikedByMe)
       case c: CaseProject =>
-        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles, c.primaryTag, c.tags, c.prdMeta, c.repository, c.taskTracker, c.otherPlatforms, c.isPromoted, isLikedByMe)
+        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles.map(toView), c.primaryTag, c.tags, c.prdMeta, c.repository, c.taskTracker, c.otherPlatforms, c.isPromoted, isLikedByMe)
       case r: RealProject =>
-        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles, r.primaryTag, r.tags, r.prdMeta, r.repository, r.taskTracker, r.otherPlatforms, r.isPromoted, isLikedByMe)
+        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles.map(toView), r.primaryTag, r.tags, r.prdMeta, r.repository, r.taskTracker, r.otherPlatforms, r.isPromoted, isLikedByMe)
 
   given Decoder[ProjectResponse] =
     summon[Decoder[StudyProjectResponse]].map(identity[ProjectResponse])

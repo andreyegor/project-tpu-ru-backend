@@ -52,3 +52,7 @@ trait ApplicationRepository[F[_]]:
   def findProjectIdsByApplicant(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)]
 
   def findAllAppliedProjectIds(userId: UserId): EitherT[F, RepositoryError, List[ProjectId]]
+
+  def countApplicantsByRole(projectId: ProjectId): EitherT[F, RepositoryError, Map[ProjectRoleId, Int]]
+
+  def findAppliedRoleIds(userId: UserId, projectId: ProjectId): EitherT[F, RepositoryError, Set[ProjectRoleId]]

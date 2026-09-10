@@ -254,6 +254,26 @@ object ApplicationDoobie:
         """.query[String].to[List].map(_.map(ProjectId.unsafe))
         runDoobie(query)
 
+      override def countApplicantsByRole(projectId: ProjectId): EitherT[F, RepositoryError, Map[ProjectRoleId, Int]] =
+        val query = sql"""
+          SELECT a.role_id, COUNT(a.application_id)
+          FROM project_role_applications a
+          JOIN project_roles pr ON a.role_id = pr.role_id
+          WHERE pr.project_id = ${projectId.value}
+          GROUP BY a.role_id
+        """.query[(String, Int)].to[List].map(_.map { case (rId, cnt) => ProjectRoleId.unsafe(rId) -> cnt }.toMap)
+        runDoobie(query)
+
+      override def findAppliedRoleIds(userId: UserId, projectId: ProjectId): EitherT[F, RepositoryError, Set[ProjectRoleId]] =
+        val query = sql"""
+          SELECT DISTINCT a.role_id
+          FROM project_role_applications a
+          JOIN project_roles pr ON a.role_id = pr.role_id
+          WHERE a.user_id = ${userId.value}
+            AND pr.project_id = ${projectId.value}
+        """.query[String].to[List].map(_.map(ProjectRoleId.unsafe).toSet)
+        runDoobie(query)
+
       override def findAsOwner(
         ownerId: UserId,
         applicationType: Option[ProjectRoleApplicationType],
