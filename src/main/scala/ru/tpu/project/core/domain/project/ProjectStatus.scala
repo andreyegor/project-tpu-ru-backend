@@ -15,14 +15,14 @@ import ru.tpu.project.core.domain.user.roles.mentor.Mentor
 import ru.tpu.project.core.domain.user.roles.moderator.Moderator
 
 enum ProjectStatus(val str: String):
-  case Pending extends ProjectStatus("pending")
-  case NeedsRework extends ProjectStatus("needsrework")
-  case Recruiting extends ProjectStatus("recruiting")
-  case RecruitmentCompleted extends ProjectStatus("recruitmentcompleted")
-  case InProgress extends ProjectStatus("inprogress")
-  case Completed extends ProjectStatus("completed")
-  case NotImplemented extends ProjectStatus("notimplemented")
-  case Rejected extends ProjectStatus("rejected")
+  case Pending extends ProjectStatus("Pending")
+  case NeedsRework extends ProjectStatus("NeedsRework")
+  case Recruiting extends ProjectStatus("Recruiting")
+  case RecruitmentCompleted extends ProjectStatus("RecruitmentCompleted")
+  case InProgress extends ProjectStatus("InProgress")
+  case Completed extends ProjectStatus("Completed")
+  case NotImplemented extends ProjectStatus("NotImplemented")
+  case Rejected extends ProjectStatus("Rejected")
 
   def canTransitionTo(newStatus: ProjectStatus, userRole: Role): Boolean =
     canTransitionTo(newStatus, userRole.typeMeta)
