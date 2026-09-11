@@ -4,21 +4,24 @@ import cats.data.EitherT
 import cats.effect.Async
 import cats.effect.Clock
 import cats.implicits.toBifunctorOps
-
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
+import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
+import ru.tpu.project.core.domain.project.ProjectType
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationType
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.roles.student.Course
+import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 trait ApplicationService[F[_]]:
@@ -38,6 +41,7 @@ object ApplicationService:
   def impl[F[_]: Async](
     applicationRepo: ApplicationRepository[F],
     projectRepo: ProjectRepository[F],
+    userRepo: UserRepository[F],
     checkCapabilities: CheckCapabilities[F]
   ): ApplicationService[F] =
     new ApplicationService[F]:
@@ -48,8 +52,19 @@ object ApplicationService:
             for {
               _ <- checkCapabilities.subsetOrError(callerId, Set(UserCapability.CanApplyOnProjectRoles))
 
+              student <- userRepo.find(callerId).map(_.get.roles.filter(_.isInstanceOf[Student]).toList(0).asInstanceOf[Student])
+
               project <- projectRepo.getProjectOwnerStatusByRoleId(req.roleId).leftWiden[AppError]
 
+              _ <- EitherT.cond[F](
+                (
+                  (project.projectType == ProjectType.Study && Set(Course.First, Course.Second).contains(student.course)) ||
+                    (project.projectType == ProjectType.Real && Set(Course.Third, Course.Fourth).contains(student.course)) ||
+                    (project.projectType == ProjectType.Case && Set(Course.First, Course.Second, Course.Third, Course.Fourth).contains(student.course))
+                ),
+                (),
+                ValidationError.Invalid("WRONG_COURSE", "You can't apply on this project")
+              )
               _ <- EitherT.cond[F](
                 project.status == ProjectStatus.Recruiting,
                 (),
@@ -94,6 +109,18 @@ object ApplicationService:
                 project.ownerId == callerId,
                 (),
                 AccessError.Forbidden("ACCESS_DENIED", "You can only invite to your own projects"): AppError
+              )
+
+              student <- userRepo.find(studentId).map(_.get.roles.filter(_.isInstanceOf[Student]).toList(0).asInstanceOf[Student])
+
+              _ <- EitherT.cond[F](
+                (
+                  (project.projectType == ProjectType.Study && Set(Course.First, Course.Second).contains(student.course)) ||
+                    (project.projectType == ProjectType.Real && Set(Course.Third, Course.Fourth).contains(student.course)) ||
+                    (project.projectType == ProjectType.Case && Set(Course.First, Course.Second, Course.Third, Course.Fourth).contains(student.course))
+                ),
+                (),
+                ValidationError.Invalid("WRONG_COURSE", "You can't invite this student to this project"): AppError
               )
 
               _ <- EitherT.cond[F](
