@@ -563,8 +563,8 @@ object ProjectDoobie:
             WHERE pr.role_id = ${roleId.value}
           """.query[(Int, String, String, String)].option
         runDoobie(query).subflatMap(
-          _.map { case (ownerId, projectId, statusName, projectType) => (UserId(ownerId), ProjectId.unsafe(projectId), ProjectStatus.valueOf(statusName), ProjectType.fromString(projectType).get)}
-            .toRight(RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found"):RepositoryError)
+          _.map { case (ownerId, projectId, statusName, projectType) => (UserId(ownerId), ProjectId.unsafe(projectId), ProjectStatus.valueOf(statusName), ProjectType.fromString(projectType).get) }
+            .toRight(RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found"): RepositoryError)
         )
 
       override def hasFreeSpots(roleId: ProjectRoleId): EitherT[F, RepositoryError, Boolean] =

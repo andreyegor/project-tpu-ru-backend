@@ -7,10 +7,10 @@ import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
+import ru.tpu.project.core.domain.project.ProjectType
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.project.ProjectType
 
 trait ProjectRepository[F[_]]:
   def create(project: CreateProjectPayload): EitherT[F, RepositoryError, Unit]
@@ -40,7 +40,7 @@ trait ProjectRepository[F[_]]:
 
   def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[F, RepositoryError, Unit]
 
-  def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[F, RepositoryError, (ownerId: UserId, projectId: ProjectId, status: ProjectStatus, projectType:ProjectType)]
+  def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId): EitherT[F, RepositoryError, (ownerId: UserId, projectId: ProjectId, status: ProjectStatus, projectType: ProjectType)]
 
   def hasFreeSpots(roleId: ProjectRoleId): EitherT[F, RepositoryError, Boolean]
 
