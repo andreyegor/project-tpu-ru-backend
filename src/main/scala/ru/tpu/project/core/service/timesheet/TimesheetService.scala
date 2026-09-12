@@ -203,7 +203,7 @@ object TimesheetService:
           case HoursSubmitOutcome.DecreaseRejected(studentId, weekNumber, prevHours, requestedHours) =>
             EitherT.leftT[F, Unit](
               ValidationError.Invalid(
-                "HOURS_DECREASE_NOT_SUPPORTED", //TODO: уточнить про изменение часов в меньшую сторону, позже обновить отдельным pr если надо
+                "HOURS_DECREASE_NOT_SUPPORTED", // TODO: уточнить про изменение часов в меньшую сторону, позже обновить отдельным pr если надо
                 s"Уменьшение проставленных часов не поддерживается " +
                   s"(student ${studentId.value}, week ${weekNumber.value}: было $prevHours, запрос $requestedHours часов). " +
                   "Скорректируйте через администратора"
@@ -239,11 +239,10 @@ object TimesheetService:
         _ <- overrideRepo.saveOverride(overrideObj).leftWiden[AppError]
       } yield ()
 
-
     private def projectSprintRange(project: Project): Either[AppError, (LocalDate, LocalDate)] =
       val sortedCheckpoints = project.checkpoints.checkpoints.sortBy(_.deadline)
       sortedCheckpoints match
-      // Вообще гарантировано минимум три чекпоинта, но на всякий случай обработал другие случаи.
+        // Вообще гарантировано минимум три чекпоинта, но на всякий случай обработал другие случаи.
         case Nil =>
           Left(ValidationError.Invalid("NO_CHECKPOINTS", s"Project ${project.id} has no checkpoints"): AppError)
         case single :: Nil =>
