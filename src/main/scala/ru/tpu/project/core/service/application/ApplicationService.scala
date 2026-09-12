@@ -4,7 +4,6 @@ import cats.data.EitherT
 import cats.effect.Async
 import cats.effect.Clock
 import cats.implicits.toBifunctorOps
-
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.algebra.repository.user.UserRepository
@@ -53,7 +52,12 @@ object ApplicationService:
             for {
               _ <- checkCapabilities.subsetOrError(callerId, Set(UserCapability.CanApplyOnProjectRoles))
 
-              student <- userRepo.find(callerId).map(_.get.roles.filter(_.isInstanceOf[Student]).toList(0).asInstanceOf[Student])
+              user <- userRepo.find(callerId).leftWiden[AppError]
+                .subflatMap(_.toRight(RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError))
+                
+              student <- EitherT.fromOption[F](user.roles.collectFirst { case s: Student => s },
+                ValidationError.Invalid("NOT_A_STUDENT", "User does not have a student profile"): AppError
+              )
 
               project <- projectRepo.getProjectOwnerStatusByRoleId(req.roleId).leftWiden[AppError]
 
@@ -112,7 +116,12 @@ object ApplicationService:
                 AccessError.Forbidden("ACCESS_DENIED", "You can only invite to your own projects"): AppError
               )
 
-              student <- userRepo.find(studentId).map(_.get.roles.filter(_.isInstanceOf[Student]).toList(0).asInstanceOf[Student])
+              user <- userRepo.find(callerId).leftWiden[AppError]
+                .subflatMap(_.toRight(RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError))
+
+              student <- EitherT.fromOption[F](user.roles.collectFirst { case s: Student => s },
+                ValidationError.Invalid("NOT_A_STUDENT", "User does not have a student profile"): AppError
+              )
 
               _ <- EitherT.cond[F](
                 (
