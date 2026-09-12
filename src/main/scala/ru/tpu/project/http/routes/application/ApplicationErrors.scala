@@ -38,7 +38,8 @@ object ApplicationErrors:
       )) {
         case (_, p: ErrorPayload) =>
           p.code == "ROLE_FULL" || p.code == "PROJECT_NOT_ACCEPTING" ||
-          p.code == "INVALID_STATUS" || p.code == "INVALID_APPLICATION_STATUS"
+          p.code == "INVALID_STATUS" || p.code == "INVALID_APPLICATION_STATUS" ||
+          p.code == "TOO_MANY_ACTIVE_APPLICATIONS"
         case _ => false
       },
       oneOfDefaultVariant(statusCode.and(jsonBody[ErrorPayload]))
