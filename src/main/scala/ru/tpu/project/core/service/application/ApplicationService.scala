@@ -54,9 +54,16 @@ object ApplicationService:
 
               user <- userRepo.find(callerId).leftWiden[AppError]
                 .subflatMap(_.toRight(RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError))
-                
+
               student <- EitherT.fromOption[F](user.roles.collectFirst { case s: Student => s },
                 ValidationError.Invalid("NOT_A_STUDENT", "User does not have a student profile"): AppError
+              )
+              pendingCount <- applicationRepo.countPendingApplications(callerId).leftWiden[AppError]
+
+              _ <- EitherT.cond[F](
+                pendingCount < 5,
+                (),
+                ValidationError.Invalid("TOO_MANY_ACTIVE_APPLICATIONS", "You cannot have more than 5 active applications at the same time"): AppError
               )
 
               project <- projectRepo.getProjectOwnerStatusByRoleId(req.roleId).leftWiden[AppError]

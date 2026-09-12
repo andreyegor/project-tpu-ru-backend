@@ -52,3 +52,5 @@ trait ApplicationRepository[F[_]]:
   def findProjectIdsByApplicant(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)]
 
   def findAllAppliedProjectIds(userId: UserId): EitherT[F, RepositoryError, List[ProjectId]]
+
+  def countPendingApplications(userId: UserId): EitherT[F, RepositoryError, Int]
