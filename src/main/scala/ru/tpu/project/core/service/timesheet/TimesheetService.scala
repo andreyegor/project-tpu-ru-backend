@@ -10,23 +10,22 @@ import java.time.LocalDate
 
 import ru.tpu.project.core.algebra.repository.project.ProjectOverrideRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
-import ru.tpu.project.core.algebra.repository.score.StudentWalletRepository
+import ru.tpu.project.core.algebra.repository.sprint.HoursSubmitOutcome
 import ru.tpu.project.core.algebra.repository.sprint.SprintRepository
 import ru.tpu.project.core.algebra.repository.sprint.SprintStudentHoursRepository
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.sprint.GradingState
 import ru.tpu.project.core.domain.project.sprint.ProjectOverride
+import ru.tpu.project.core.domain.project.sprint.Sprint
 import ru.tpu.project.core.domain.project.sprint.SprintId
 import ru.tpu.project.core.domain.project.sprint.WeekNumber
 import ru.tpu.project.core.domain.project.sprint.dto.*
-import ru.tpu.project.core.domain.score.ScoreAmount
-import ru.tpu.project.core.domain.score.ScoreTransaction
-import ru.tpu.project.core.domain.score.TransactionId
-import ru.tpu.project.core.domain.score.TransactionType
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.admin.Admin
 
@@ -55,7 +54,6 @@ object TimesheetService:
     projectRepo: ProjectRepository[F],
     sprintRepo: SprintRepository[F],
     hoursRepo: SprintStudentHoursRepository[F],
-    walletRepo: StudentWalletRepository[F],
     overrideRepo: ProjectOverrideRepository[F],
     userRepo: UserRepository[F],
     clock: Clock = Clock.systemUTC()
@@ -79,14 +77,20 @@ object TimesheetService:
           EitherT.fromOption[F](opt, RepositoryError.NotFound("SPRINT_NOT_FOUND", s"Sprint $sprintId not found"): AppError)
         }
 
+        _ <- validateSprintBelongsToProject(sprint, project)
+
         activeStudentIds <- hoursRepo.findActiveStudentIds(projectId).leftWiden[AppError]
         activeUsers <- userRepo.findMany(activeStudentIds).leftWiden[AppError]
-        hoursList <- hoursRepo.findHoursForSprint(sprintId, projectId)
+        hoursList <- hoursRepo.findHoursForSprint(sprintId, projectId).leftWiden[AppError]
 
         nowInstant = clock.instant()
         nowDate = LocalDate.ofInstant(nowInstant, clock.getZone)
 
-        hasUngradedPast <- hoursRepo.hasUngradedPastSprints(projectId, activeStudentIds, nowDate).leftWiden[AppError]
+        (projectStart, projectEnd) <- EitherT.fromEither[F](projectSprintRange(project))
+
+        hasUngradedPast <- hoursRepo
+          .hasUngradedPastSprints(projectId, projectStart, projectEnd, activeStudentIds, nowDate)
+          .leftWiden[AppError]
         isOverrideActive <- overrideRepo.isOverrideActive(projectId, nowInstant).leftWiden[AppError]
 
         isBlocked = hasUngradedPast && !isOverrideActive
@@ -145,6 +149,8 @@ object TimesheetService:
           EitherT.fromOption[F](opt, RepositoryError.NotFound("SPRINT_NOT_FOUND", s"Sprint $sprintId not found"): AppError)
         }
 
+        _ <- validateSprintBelongsToProject(sprint, project)
+
         // Check mentor/admin permissions
         _ <- EitherT.cond[F](
           project.ownerId == currentUser.userId || currentUser.roles.exists(_.typeMeta == Admin),
@@ -167,37 +173,42 @@ object TimesheetService:
         activeStudentIds <- hoursRepo.findActiveStudentIds(projectId).leftWiden[AppError]
 
         // Fail-Fast project blocking check
-        hasUngradedPast <- hoursRepo.hasUngradedPastSprints(projectId, activeStudentIds, nowDate).leftWiden[AppError]
+        (projectStart, projectEnd) <- EitherT.fromEither[F](projectSprintRange(project))
+        hasUngradedPast <- hoursRepo
+          .hasUngradedPastSprints(projectId, projectStart, projectEnd, activeStudentIds, nowDate)
+          .leftWiden[AppError]
         _ <- EitherT.cond[F](
           !hasUngradedPast || isOverrideActive,
           (),
           AccessError.Forbidden("PROJECT_BLOCKED", "Проект заблокирован из-за задолженностей по прошедшим спринтам"): AppError
         )
 
-        // Process each record and update wallet on positive delta
-        _ <- payload.records.traverse_ { rec =>
-          for {
-            prevHours <- hoursRepo.upsertHours(sprintId, projectId, rec.studentId, rec.weekNumber, rec.hours).leftWiden[AppError]
-            delta = rec.hours.value - prevHours.map(_.value).getOrElse(0)
-            _ <- if delta > 0 then
-              for {
-                earnedAmount <- EitherT.fromEither[F](ScoreAmount.fromInt(delta)).leftMap(err => AccessError.Forbidden("INVALID_SCORE", err.msg): AppError)
-                wallet <- walletRepo.findWallet(rec.studentId).leftWiden[AppError]
-                updatedWallet = wallet.addEarnedHours(earnedAmount)
-                _ <- walletRepo.saveWallet(rec.studentId, updatedWallet).leftWiden[AppError]
-                tx = ScoreTransaction(
-                  id = TransactionId.random,
-                  studentId = rec.studentId,
-                  amount = earnedAmount,
-                  isCredit = true,
-                  transactionType = TransactionType.EarnedFromSprint(sprintId, projectId, rec.weekNumber),
-                  createdAt = nowInstant
-                )
-                _ <- walletRepo.addTransaction(tx).leftWiden[AppError]
-              } yield ()
-            else EitherT.rightT[F, AppError](())
-          } yield ()
-        }
+        // Проверка на то, что студенты в payload участники проекта
+        invalidStudents = payload.records.map(_.studentId).distinct.filterNot(activeStudentIds.toSet)
+        _ <- EitherT.cond[F](
+          invalidStudents.isEmpty,
+          (),
+          ValidationError.Invalid(
+            "STUDENTS_NOT_IN_PROJECT",
+            s"Students not in project $projectId: ${invalidStudents.map(_.value).mkString(", ")}"
+          ): AppError
+        )
+
+        _ <- validateWeekWindows(sprint, payload.records.map(_.weekNumber).distinct, nowDate)
+
+        // Часы + кошелёк + транзакции в единой Doobie-транзакции,
+        outcome <- hoursRepo.submitHoursBatch(sprintId, projectId, payload.records, nowInstant).leftWiden[AppError]
+        _ <- outcome match
+          case HoursSubmitOutcome.Applied => EitherT.rightT[F, AppError](())
+          case HoursSubmitOutcome.DecreaseRejected(studentId, weekNumber, prevHours, requestedHours) =>
+            EitherT.leftT[F, Unit](
+              ValidationError.Invalid(
+                "HOURS_DECREASE_NOT_SUPPORTED", //TODO: уточнить про изменение часов в меньшую сторону, позже обновить отдельным pr если надо
+                s"Уменьшение проставленных часов не поддерживается " +
+                  s"(student ${studentId.value}, week ${weekNumber.value}: было $prevHours, запрос $requestedHours часов). " +
+                  "Скорректируйте через администратора"
+              ): AppError
+            )
 
       } yield ()
 
@@ -227,6 +238,62 @@ object TimesheetService:
 
         _ <- overrideRepo.saveOverride(overrideObj).leftWiden[AppError]
       } yield ()
+
+
+    private def projectSprintRange(project: Project): Either[AppError, (LocalDate, LocalDate)] =
+      val sortedCheckpoints = project.checkpoints.checkpoints.sortBy(_.deadline)
+      sortedCheckpoints match
+      // Вообще гарантировано минимум три чекпоинта, но на всякий случай обработал другие случаи.
+        case Nil =>
+          Left(ValidationError.Invalid("NO_CHECKPOINTS", s"Project ${project.id} has no checkpoints"): AppError)
+        case single :: Nil =>
+          Right((single.deadline, single.deadline))
+        case _ =>
+          Right((sortedCheckpoints(1).deadline, sortedCheckpoints.last.deadline))
+
+    /**
+     * Спринт относится к проекту, если его даты пересекаются с календарным окном проекта.
+     * Спринты создаются с привязкой к половинам месяца и могут
+     * вылезать за границы окна проекта
+     */
+    private def validateSprintBelongsToProject(sprint: Sprint, project: Project): EitherT[F, AppError, Unit] =
+      for {
+        (start, end) <- EitherT.fromEither[F](projectSprintRange(project))
+        _ <- EitherT.cond[F](
+          !sprint.endDate.isBefore(start) && !sprint.startDate.isAfter(end),
+          (),
+          AccessError.Forbidden(
+            "SPRINT_OUT_OF_PROJECT_RANGE",
+            s"Sprint ${sprint.sprintId.value} is outside of project ${project.id.value} period"
+          ): AppError
+        )
+      } yield ()
+
+    /**
+     * Проставление часов за неделю до четверга запрещён - LOCKED_BEFORE_MIDWEEK
+     * Пояснение откуда числа 3 и 10:
+     * неделя 1 = дни 0..6, её четверг = start + 3; неделя 2 = дни 7..13,
+     * её четверг = start + 10.
+     */
+    private def validateWeekWindows(
+      sprint: Sprint,
+      requestedWeeks: List[WeekNumber],
+      nowDate: LocalDate
+    ): EitherT[F, AppError, Unit] =
+      val w1Thursday = sprint.startDate.plusDays(3)
+      val w2Thursday = sprint.startDate.plusDays(10)
+
+      val firstLocked = requestedWeeks.contains(WeekNumber.First) && nowDate < w1Thursday
+      val secondLocked = requestedWeeks.contains(WeekNumber.Second) && nowDate < w2Thursday
+
+      EitherT.cond[F](
+        !firstLocked && !secondLocked,
+        (),
+        AccessError.Forbidden(
+          "WEEK_NOT_OPEN_FOR_GRADING",
+          s"Проставление часов за неделю открывается в четверг 00:00 (неделя 1: $w1Thursday, неделя 2: $w2Thursday)"
+        ): AppError
+      )
 
     private def calculateStudentWeekState(
       weekNumber: Int,
