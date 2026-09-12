@@ -518,15 +518,16 @@ object ProjectDoobie:
 
         runDoobie(ids)
 
-      override def findAllStatusSnapshots(): EitherT[F, RepositoryError, List[ProjectStatusSnapshot]] =
+      override def findAllStatusSnapshots(statuses: NonEmptyList[ProjectStatus]): EitherT[F, RepositoryError, List[ProjectStatusSnapshot]] =
+        val statusNames = statuses.map(_.toString)
         val query: ConnectionIO[List[ProjectStatusSnapshot]] = for {
           baseRows <-
-            sql"""
+            (fr"""
               SELECT p.project_id, psc.status_name, p.checkpoint_id
               FROM projects p
               JOIN project_statuses_catalog psc ON p.status_id = psc.status_id
-              WHERE psc.status_name IN ('Recruiting', 'RecruitmentCompleted', 'InProgress')
-            """.query[(String, String, String)].to[List]
+              WHERE""" ++ Fragments.in(fr"psc.status_name", statusNames))
+            .query[(String, String, String)].to[List]
 
           checkpointIdNel = NonEmptyList.fromList(baseRows.map(_._3).distinct)
           checkpointItemsById <- checkpointIdNel match

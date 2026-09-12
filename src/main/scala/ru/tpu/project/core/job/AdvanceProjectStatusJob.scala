@@ -6,6 +6,8 @@ import cats.effect.Clock
 import cats.syntax.all.*
 import org.typelevel.log4cats.Logger
 
+import cats.data.NonEmptyList
+
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.project.ProjectStatus
@@ -16,7 +18,11 @@ object AdvanceProjectStatusJob:
   )(using logger: Logger[F]
   ): F[Unit] =
     val job = for {
-      snapshots <- projectRepo.findAllStatusSnapshots().leftWiden[AppError]
+      snapshots <- projectRepo.findAllStatusSnapshots(NonEmptyList.of(
+                     ProjectStatus.Recruiting,
+                     ProjectStatus.RecruitmentCompleted,
+                     ProjectStatus.InProgress
+                   )).leftWiden[AppError]
       nowInstant <- EitherT.liftF(Clock[F].realTimeInstant)
       now = nowInstant.atZone(java.time.ZoneOffset.UTC).toLocalDate
       _ <- EitherT.liftF(snapshots.traverse_ { snapshot =>
