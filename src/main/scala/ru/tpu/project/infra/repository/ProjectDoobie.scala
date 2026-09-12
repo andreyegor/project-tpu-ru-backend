@@ -537,13 +537,14 @@ object ProjectDoobie:
                 .query[(String, String, LocalDate)].to[List]
                 .map(_.groupMap(_._1)(t => ProjectCheckpoint(SafeString.trust(t._2), t._3)))
 
-        } yield baseRows.map { case (pId, statusName, checkId) =>
-          ProjectStatusSnapshot(
-            ProjectId.unsafe(pId),
-            ProjectStatus.valueOf(statusName),
-            checkpointItemsById.getOrElse(checkId, List.empty)
-          )
-        }
+        } yield
+          baseRows.map { case (pId, statusName, checkId) =>
+            ProjectStatusSnapshot(
+              ProjectId.unsafe(pId),
+              ProjectStatus.valueOf(statusName),
+              checkpointItemsById.getOrElse(checkId, List.empty)
+            )
+          }
 
         runDoobie(query)
 
