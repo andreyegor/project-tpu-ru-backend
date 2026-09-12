@@ -105,7 +105,7 @@ object AuthService:
         )
         now <- EitherT.liftF(Clock[F].realTimeInstant)
         _ <- EitherT
-          .cond[F](session.isValid(now), (), NotValid("SESSION_EXPIRED", "The session has expired and can no longer be used"): AppError)
+          .cond[F](session.expiresAt.compareTo(now) > 0, (), NotValid("SESSION_EXPIRED", "The session has expired and can no longer be used"): AppError)
       } yield ()
 
       override def refresh(
@@ -120,7 +120,7 @@ object AuthService:
         )
         now <- EitherT.liftF(Clock[F].realTimeInstant)
         _ <- EitherT
-          .cond[F](session.isValid(now), (), NotValid("SESSION_EXPIRED", "The session has expired and can no longer be used"): AppError)
+          .cond[F](session.expiresAt.compareTo(now) > 0, (), NotValid("SESSION_EXPIRED", "The session has expired and can no longer be used"): AppError)
         access <- EitherT.liftF(tokensBuilder.buildAccessToken(session.userId))
         refresh = tokensBuilder.buildRefreshToken
         newSession = Session.create(session.userId, refresh, now)

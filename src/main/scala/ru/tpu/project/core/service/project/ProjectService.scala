@@ -8,7 +8,6 @@ import cats.implicits.catsSyntaxApplicativeError
 import cats.implicits.toBifunctorOps
 import cats.implicits.toFlatMapOps
 import org.typelevel.log4cats.Logger
-
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
@@ -108,7 +107,10 @@ object ProjectService:
           PlatformCategory.OtherPlatforms -> otherPlatforms
         )
 
-        val emptyFields = fields.collect { case (category, links) if links.isEmpty => category }
+        val emptyFields = List(
+          PlatformCategory.Repository -> repository,
+          PlatformCategory.TaskTracker -> taskTracker
+        ).collect { case (category, links) if links.isEmpty => category }
         val duplicateFields = fields.collect:
           case (category, links) if links.map(_.platformId.value).distinct.size != links.size => category
 
@@ -118,7 +120,7 @@ object ProjectService:
             (),
             ValidationError.Invalid(
               "PLATFORM_LINKS_REQUIRED",
-              s"В каждом из полей должна быть указана хотя бы одна платформа. Пустые поля: ${emptyFields.mkString(", ")}"
+              s"В каждом из полей repository и taskTracker должна быть указана хотя бы одна платформа. Пустые поля: ${emptyFields.mkString(", ")}"
             ): AppError
           )
           _ <- EitherT.cond[F](

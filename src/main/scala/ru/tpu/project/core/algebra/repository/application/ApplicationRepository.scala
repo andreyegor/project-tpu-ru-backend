@@ -54,3 +54,5 @@ trait ApplicationRepository[F[_]]:
   def findAllAppliedProjectIds(userId: UserId): EitherT[F, RepositoryError, List[ProjectId]]
 
   def isAcceptedInOtherProject(userId: UserId, excludeProjectId: ProjectId): EitherT[F, RepositoryError, Boolean]
+
+  def countPendingApplications(userId: UserId): EitherT[F, RepositoryError, Int]

@@ -48,6 +48,14 @@ object ApplicationService:
             for {
               _ <- checkCapabilities.subsetOrError(callerId, Set(UserCapability.CanApplyOnProjectRoles))
 
+              pendingCount <- applicationRepo.countPendingApplications(callerId).leftWiden[AppError]
+
+              _ <- EitherT.cond[F](
+                pendingCount < 5,
+                (),
+                ValidationError.Invalid("TOO_MANY_ACTIVE_APPLICATIONS", "You cannot have more than 5 active applications at the same time"): AppError
+              )
+
               project <- projectRepo.getProjectOwnerStatusByRoleId(req.roleId).leftWiden[AppError]
 
               _ <- EitherT.cond[F](

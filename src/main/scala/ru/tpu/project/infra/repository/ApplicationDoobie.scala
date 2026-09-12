@@ -260,6 +260,22 @@ object ApplicationDoobie:
           """.query[Boolean].unique
         runDoobie(query)
 
+      override def countPendingApplications(userId: UserId): EitherT[F, RepositoryError, Int] =
+        val query =
+          sql"""
+            SELECT COUNT(*)
+            FROM project_role_applications a
+            JOIN project_role_applications_statuses_catalog s
+              ON a.application_status_id = s.application_status_id
+            WHERE a.user_id = $userId
+              AND s.application_status_name = ${ProjectRoleApplicationStatus.Pending.name}
+              AND a.application_type_id = (
+                SELECT application_type_id FROM project_role_application_types_catalog
+                WHERE application_type_name = ${ProjectRoleApplicationType.Application.name}
+              )
+          """.query[Int].unique
+        runDoobie(query)
+
       override def findAllAppliedProjectIds(userId: UserId): EitherT[F, RepositoryError, List[ProjectId]] =
         val query = sql"""
           SELECT pr.project_id

@@ -103,6 +103,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def findProjectIdsByApplicant(userId: UserId, offset: Int, limit: Int) = EitherT.pure((List.empty[ProjectId], 0L))
     override def findAllAppliedProjectIds(userId: UserId) = EitherT.pure(List.empty[ProjectId])
     override def isAcceptedInOtherProject(userId: UserId, excludeProjectId: ProjectId) = EitherT.pure(false)
+    override def countPendingApplications(userId: UserId) = EitherT.pure(0)
 
   val noopSkillsRepo: SkillsRepository[IO] = new SkillsRepository[IO]:
     override def create(skill: Skill) = EitherT.pure(1)
