@@ -22,6 +22,8 @@ trait ProjectRepository[F[_]]:
 
   def findAllIds(): EitherT[F, RepositoryError, List[ProjectId]]
 
+  def findAllStatusSnapshots(): EitherT[F, RepositoryError, List[ProjectStatusSnapshot]] = ???
+
   def delete(id: ProjectId): EitherT[F, RepositoryError, Unit]
 
   def updateProjectAggregated(
