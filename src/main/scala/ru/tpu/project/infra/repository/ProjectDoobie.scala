@@ -559,7 +559,7 @@ object ProjectDoobie:
             FROM project_roles pr
             JOIN projects p ON pr.project_id = p.project_id
             JOIN project_statuses_catalog sc ON p.status_id = sc.status_id
-            JOIN project_types_catalog pt ON p.project_type_id = pt.type_id
+            JOIN project_types_catalog pt ON p.type_id = pt.type_id
             WHERE pr.role_id = ${roleId.value}
           """.query[(Int, String, String, String)].option
         runDoobie(query).subflatMap(
