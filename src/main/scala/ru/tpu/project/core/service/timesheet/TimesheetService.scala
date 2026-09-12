@@ -315,10 +315,17 @@ object TimesheetService:
         else if nowDate <= sprintEnd then GradingState.Open
         else GradingState.BlockedOverdue
 
+    // Приоритет состояний для агрегации: общий статус спринта - "худший" из статусов ячеек
+    private val gradingStateSeverity: Map[GradingState, Int] =
+      Map(
+        GradingState.Closed -> 0,
+        GradingState.LockedBeforeMidweek -> 1,
+        GradingState.Open -> 2,
+        GradingState.WarningNeedsGrading -> 3,
+        GradingState.DangerNeedsGrading -> 4,
+        GradingState.BlockedOverdue -> 5
+      )
+
+    // Пустой список (нет активных студентов) трактуется как Closed - оценивать нечего
     private def deriveOverallState(states: List[GradingState]): GradingState =
-      if states.contains(GradingState.BlockedOverdue) then GradingState.BlockedOverdue
-      else if states.contains(GradingState.DangerNeedsGrading) then GradingState.DangerNeedsGrading
-      else if states.contains(GradingState.WarningNeedsGrading) then GradingState.WarningNeedsGrading
-      else if states.contains(GradingState.Open) then GradingState.Open
-      else if states.forall(_ == GradingState.Closed) then GradingState.Closed
-      else GradingState.LockedBeforeMidweek
+      states.maxByOption(gradingStateSeverity).getOrElse(GradingState.Closed)
