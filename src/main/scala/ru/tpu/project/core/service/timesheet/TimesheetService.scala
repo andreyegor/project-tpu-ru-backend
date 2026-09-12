@@ -124,6 +124,15 @@ object TimesheetService:
           else deriveOverallState(studentStatuses.flatMap(_.weeks.map(_.state)))
 
         isMentorOrAdmin = project.ownerId == currentUser.userId || currentUser.roles.exists(_.typeMeta == Admin)
+        isStudentInProject = studentStatuses.exists(_.studentId == currentUser.userId)
+        _ <- EitherT.cond[F](
+          isMentorOrAdmin || isStudentInProject,
+          (),
+          AccessError.Forbidden(
+            "NOT_A_PROJECT_PARTICIPANT",
+            s"User ${currentUser.userId.value} is not a participant of project ${projectId.value}"
+          ): AppError
+        )
         filteredStudents =
           if isMentorOrAdmin then studentStatuses
           else studentStatuses.filter(_.studentId == currentUser.userId)
