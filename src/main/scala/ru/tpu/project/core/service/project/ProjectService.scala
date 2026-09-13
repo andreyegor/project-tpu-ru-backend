@@ -185,7 +185,11 @@ object ProjectService:
             case Some(uid) =>
               likeRepo.likedProjectIds(uid, List(projectId)).leftWiden[AppError]
                 .map(liked => Some(liked.contains(projectId)))
-        } yield ProjectResponse.fromProject(project, isLikedByMe)
+          applicationCountsByRole <- applicationRepo.countApplicantsByRole(projectId).leftWiden[AppError]
+          appliedRoleIds <- callerId match
+            case None => EitherT.pure[F, AppError](Set.empty[ProjectRoleId])
+            case Some(uid) => applicationRepo.findAppliedRoleIds(uid, projectId).leftWiden[AppError]
+        } yield ProjectResponse.fromProject(project, isLikedByMe, applicationCountsByRole, appliedRoleIds, callerId.isDefined)
 
       override def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse] =
         for {

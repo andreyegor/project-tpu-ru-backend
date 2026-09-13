@@ -3548,7 +3548,7 @@ components:
           type: array
           uniqueItems: true
           items:
-            $ref: '#/components/schemas/ProjectRole'
+            $ref: '#/components/schemas/ProjectRoleView'
         primaryTag:
           $ref: '#/components/schemas/ProjectTag'
         tags:
@@ -4064,36 +4064,6 @@ components:
       - $ref: '#/components/schemas/CaseProjectResponse'
       - $ref: '#/components/schemas/RealProjectResponse'
       - $ref: '#/components/schemas/StudyProjectResponse'
-    ProjectRole:
-      title: ProjectRole
-      type: object
-      required:
-      - roleId
-      - roleType
-      - placesCount
-      - minPlacesCount
-      properties:
-        roleId:
-          type: string
-        roleType:
-          $ref: '#/components/schemas/ProjectRoleType'
-        placesCount:
-          type: integer
-          format: int32
-        minPlacesCount:
-          type: integer
-          format: int32
-        places:
-          type: array
-          uniqueItems: true
-          items:
-            type: integer
-            format: int32
-        skills:
-          type: array
-          uniqueItems: true
-          items:
-            $ref: '#/components/schemas/Skill'
     ProjectRoleApplication:
       title: ProjectRoleApplication
       type: object
@@ -4154,6 +4124,42 @@ components:
           type: string
         name:
           type: string
+    ProjectRoleView:
+      title: ProjectRoleView
+      type: object
+      required:
+      - roleId
+      - roleType
+      - placesCount
+      - minPlacesCount
+      - applicationsCount
+      properties:
+        roleId:
+          type: string
+        roleType:
+          $ref: '#/components/schemas/ProjectRoleType'
+        placesCount:
+          type: integer
+          format: int32
+        minPlacesCount:
+          type: integer
+          format: int32
+        places:
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            format: int32
+        skills:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Skill'
+        applicationsCount:
+          type: integer
+          format: int32
+        isAppliedByMe:
+          type: boolean
     ProjectSearchResponse:
       title: ProjectSearchResponse
       type: object
@@ -4371,7 +4377,7 @@ components:
           type: array
           uniqueItems: true
           items:
-            $ref: '#/components/schemas/ProjectRole'
+            $ref: '#/components/schemas/ProjectRoleView'
         primaryTag:
           $ref: '#/components/schemas/ProjectTag'
         tags:
@@ -4621,7 +4627,7 @@ components:
           type: array
           uniqueItems: true
           items:
-            $ref: '#/components/schemas/ProjectRole'
+            $ref: '#/components/schemas/ProjectRoleView'
         primaryTag:
           $ref: '#/components/schemas/ProjectTag'
         tags:
