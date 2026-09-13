@@ -14,6 +14,7 @@ import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.application.FindUserApplicationsResult
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.ProjectId
+import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
@@ -242,6 +243,37 @@ object ApplicationDoobie:
             LIMIT $limit OFFSET $offset
           """.query[String].to[List].map(_.map(ProjectId.unsafe))
         } yield (ids, total)
+        runDoobie(query)
+
+      override def isAcceptedInOtherProject(userId: UserId, excludeProjectId: ProjectId): EitherT[F, RepositoryError, Boolean] =
+        val query =
+          sql"""
+            SELECT EXISTS (
+              SELECT 1 FROM project_role_places prp
+              JOIN project_roles pr ON prp.role_id = pr.role_id
+              JOIN projects p ON pr.project_id = p.project_id
+              JOIN project_statuses_catalog sc ON p.status_id = sc.status_id
+              WHERE prp.user_id = $userId
+                AND pr.project_id != $excludeProjectId
+                AND sc.status_name NOT IN (${ProjectStatus.Completed.toString}, ${ProjectStatus.NotImplemented.toString})
+            )
+          """.query[Boolean].unique
+        runDoobie(query)
+
+      override def countPendingApplications(userId: UserId): EitherT[F, RepositoryError, Int] =
+        val query =
+          sql"""
+            SELECT COUNT(*)
+            FROM project_role_applications a
+            JOIN project_role_applications_statuses_catalog s
+              ON a.application_status_id = s.application_status_id
+            WHERE a.user_id = $userId
+              AND s.application_status_name = ${ProjectRoleApplicationStatus.Pending.name}
+              AND a.application_type_id = (
+                SELECT application_type_id FROM project_role_application_types_catalog
+                WHERE application_type_name = ${ProjectRoleApplicationType.Application.name}
+              )
+          """.query[Int].unique
         runDoobie(query)
 
       override def findAllAppliedProjectIds(userId: UserId): EitherT[F, RepositoryError, List[ProjectId]] =
