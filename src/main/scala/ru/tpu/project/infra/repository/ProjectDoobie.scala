@@ -518,6 +518,36 @@ object ProjectDoobie:
 
         runDoobie(ids)
 
+      override def findAllStatusSnapshots(statuses: NonEmptyList[ProjectStatus]): EitherT[F, RepositoryError, List[ProjectStatusSnapshot]] =
+        val statusNames = statuses.map(_.toString)
+        val query: ConnectionIO[List[ProjectStatusSnapshot]] = for {
+          baseRows <- (fr"""
+              SELECT p.project_id, psc.status_name, p.checkpoint_id
+              FROM projects p
+              JOIN project_statuses_catalog psc ON p.status_id = psc.status_id
+              WHERE""" ++ Fragments.in(fr"psc.status_name", statusNames))
+            .query[(String, String, String)].to[List]
+
+          checkpointIdNel = NonEmptyList.fromList(baseRows.map(_._3).distinct)
+          checkpointItemsById <- checkpointIdNel match
+            case None => FC.pure(Map.empty[String, List[ProjectCheckpoint]])
+            case Some(cIds) =>
+              (fr"SELECT checkpoints_id, title, deadline FROM checkpoint_items WHERE" ++
+                Fragments.in(fr"checkpoints_id", cIds) ++ fr"ORDER BY deadline ASC")
+                .query[(String, String, LocalDate)].to[List]
+                .map(_.groupMap(_._1)(t => ProjectCheckpoint(SafeString.trust(t._2), t._3)))
+
+        } yield
+          baseRows.map { case (pId, statusName, checkId) =>
+            ProjectStatusSnapshot(
+              ProjectId.unsafe(pId),
+              ProjectStatus.valueOf(statusName),
+              checkpointItemsById.getOrElse(checkId, List.empty)
+            )
+          }
+
+        runDoobie(query)
+
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[F, RepositoryError, Set[ProjectRoleId]] =
         val idsAsStrings: NonEmptyList[String] = roleIds.map(_.value)
 
@@ -540,7 +570,7 @@ object ProjectDoobie:
           sql"""
             UPDATE projects
             SET status_id = (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${status.toString}),
-                approved_at = $approvedAt
+                approved_at = COALESCE($approvedAt, approved_at)
             WHERE project_id = ${id.value}
           """.update.run.void
 
