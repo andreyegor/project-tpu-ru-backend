@@ -1,12 +1,11 @@
 package ru.tpu.project.core.job
 
 import cats.data.EitherT
+import cats.data.NonEmptyList
 import cats.effect.Async
 import cats.effect.Clock
 import cats.syntax.all.*
 import org.typelevel.log4cats.Logger
-
-import cats.data.NonEmptyList
 
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.error.AppError
@@ -19,10 +18,10 @@ object AdvanceProjectStatusJob:
   ): F[Unit] =
     val job = for {
       snapshots <- projectRepo.findAllStatusSnapshots(NonEmptyList.of(
-                     ProjectStatus.Recruiting,
-                     ProjectStatus.RecruitmentCompleted,
-                     ProjectStatus.InProgress
-                   )).leftWiden[AppError]
+        ProjectStatus.Recruiting,
+        ProjectStatus.RecruitmentCompleted,
+        ProjectStatus.InProgress
+      )).leftWiden[AppError]
       nowInstant <- EitherT.liftF(Clock[F].realTimeInstant)
       now = nowInstant.atZone(java.time.ZoneOffset.UTC).toLocalDate
       _ <- EitherT.liftF(snapshots.traverse_ { snapshot =>

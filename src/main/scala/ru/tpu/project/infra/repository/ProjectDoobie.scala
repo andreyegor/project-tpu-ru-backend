@@ -521,8 +521,7 @@ object ProjectDoobie:
       override def findAllStatusSnapshots(statuses: NonEmptyList[ProjectStatus]): EitherT[F, RepositoryError, List[ProjectStatusSnapshot]] =
         val statusNames = statuses.map(_.toString)
         val query: ConnectionIO[List[ProjectStatusSnapshot]] = for {
-          baseRows <-
-            (fr"""
+          baseRows <- (fr"""
               SELECT p.project_id, psc.status_name, p.checkpoint_id
               FROM projects p
               JOIN project_statuses_catalog psc ON p.status_id = psc.status_id
