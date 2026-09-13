@@ -27,13 +27,13 @@ object AdvanceProjectStatusJob:
       now = nowInstant.atZone(java.time.ZoneOffset.UTC).toLocalDate
       _ <- EitherT.liftF(snapshots.traverse_ { snapshot =>
         val checkpoints = snapshot.checkpoints
-        val idxOpt = checkpoints.zipWithIndex.findLast { case (chk, _) => !chk.deadline.isAfter(now) }.map(_._2)
-        val update = idxOpt match
-          case Some(0) if snapshot.status == ProjectStatus.Recruiting =>
+        val deadline = (i: Int) => checkpoints.lift(i).exists(!_.deadline.isAfter(now))
+        val update = snapshot.status match
+          case ProjectStatus.Recruiting if deadline(0) =>
             projectRepo.updateStatus(snapshot.id, ProjectStatus.RecruitmentCompleted, None).leftWiden[AppError]
-          case Some(1) if snapshot.status == ProjectStatus.RecruitmentCompleted =>
+          case ProjectStatus.RecruitmentCompleted if deadline(1) =>
             projectRepo.updateStatus(snapshot.id, ProjectStatus.InProgress, None).leftWiden[AppError]
-          case Some(i) if i == checkpoints.size - 1 && snapshot.status == ProjectStatus.InProgress =>
+          case ProjectStatus.InProgress if deadline(checkpoints.length - 1) =>
             projectRepo.updateStatus(snapshot.id, ProjectStatus.Completed, None).leftWiden[AppError]
           case _ => EitherT.rightT[F, AppError](())
         update.value.flatMap:

@@ -571,7 +571,7 @@ object ProjectDoobie:
           sql"""
             UPDATE projects
             SET status_id = (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${status.toString}),
-                approved_at = $approvedAt
+                approved_at = COALESCE($approvedAt, approved_at)
             WHERE project_id = ${id.value}
           """.update.run.void
 
