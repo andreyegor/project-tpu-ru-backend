@@ -231,6 +231,12 @@ object ApplicationService:
                 _ <- targetStatus match
                   case ProjectRoleApplicationStatus.Approved =>
                     for {
+                      alreadyAccepted <- applicationRepo.isAcceptedInOtherProject(application.studentID, application.projectID).leftWiden[AppError]
+                      _ <- EitherT.cond[F](
+                        !alreadyAccepted,
+                        (),
+                        ValidationError.Invalid("ALREADY_IN_PROJECT", "Student is already accepted into another project"): AppError
+                      )
                       result <- applicationRepo.approve(application.applicationID, application.studentID, application.roleID).leftWiden[AppError]
                       _ <- if !result.approved then
                         EitherT.leftT[F, Unit](ValidationError.Invalid("ROLE_FULL", "No free spots available on this role"): AppError)
@@ -271,6 +277,12 @@ object ApplicationService:
                 _ <- targetStatus match
                   case ProjectRoleApplicationStatus.Approved =>
                     for {
+                      alreadyAccepted <- applicationRepo.isAcceptedInOtherProject(application.studentID, application.projectID).leftWiden[AppError]
+                      _ <- EitherT.cond[F](
+                        !alreadyAccepted,
+                        (),
+                        ValidationError.Invalid("ALREADY_IN_PROJECT", "Student is already accepted into another project"): AppError
+                      )
                       result <- applicationRepo.approve(application.applicationID, application.studentID, application.roleID).leftWiden[AppError]
                       _ <- if !result.approved then
                         EitherT.leftT[F, Unit](ValidationError.Invalid("ROLE_FULL", "No free spots available on this role"): AppError)
