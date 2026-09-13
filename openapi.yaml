@@ -987,6 +987,153 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /sprints/current:
+    get:
+      tags:
+      - sprint
+      operationId: getSprintsCurrent
+      responses:
+        '200':
+          description: Текущие активные спринты
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SprintResponse'
+        '400':
+          description: Invalid month parameter.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_MONTH
+                msg: Month must be between 1 and 12
+        '422':
+          description: Sprint not found.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SPRINT_NOT_FOUND
+                msg: Sprint not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /sprints:
+    get:
+      tags:
+      - sprint
+      operationId: getSprints
+      parameters:
+      - name: year
+        in: query
+        description: Год (например, 2026)
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: month
+        in: query
+        description: Месяц (1-12)
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: Список спринтов за указанный период
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SprintResponse'
+        '400':
+          description: Invalid month parameter.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_MONTH
+                msg: Month must be between 1 and 12
+        '422':
+          description: Sprint not found.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SPRINT_NOT_FOUND
+                msg: Sprint not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/sprints:
+    get:
+      tags:
+      - sprint
+      operationId: getProjectsProjectidSprints
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Список спринтов проекта
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SprintResponse'
+        '400':
+          description: Invalid month parameter.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_MONTH
+                msg: Month must be between 1 and 12
+        '422':
+          description: Sprint not found.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SPRINT_NOT_FOUND
+                msg: Sprint not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /tags:
     get:
       tags:
@@ -3359,6 +3506,108 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/sprints/{sprintId}/grading-status:
+    get:
+      tags:
+      - timesheet
+      operationId: getProjectsProjectidSprintsSprintidGrading-status
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sprintId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Матрица оценивания студентов за спринт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintGradingStatusResponse'
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/sprints/{sprintId}/hours:
+    post:
+      tags:
+      - timesheet
+      operationId: postProjectsProjectidSprintsSprintidHours
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sprintId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Пакетная передача часов студентов за недели спринта
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitSprintHoursPayload'
+        required: true
+      responses:
+        '204':
+          description: Часы успешно сохранены
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /admin/projects/{projectId}/unblock:
+    post:
+      tags:
+      - timesheet
+      operationId: postAdminProjectsProjectidUnblock
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Проект успешно временно разблокирован
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
 components:
   schemas:
     AdminUseCase:
@@ -3873,6 +4122,16 @@ components:
         limit:
           type: integer
           format: int32
+    GradingState:
+      title: GradingState
+      type: string
+      enum:
+      - BlockedOverdue
+      - Closed
+      - DangerNeedsGrading
+      - LockedBeforeMidweek
+      - Open
+      - WarningNeedsGrading
     ListApplicationsResponse:
       title: ListApplicationsResponse
       type: object
@@ -4462,6 +4721,79 @@ components:
           type: string
         roleTypeId:
           type: string
+    SprintGradingStatusResponse:
+      title: SprintGradingStatusResponse
+      type: object
+      required:
+      - sprintId
+      - overallState
+      properties:
+        sprintId:
+          description: 'Уникальный идентификатор спринта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        overallState:
+          $ref: '#/components/schemas/GradingState'
+        students:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentGradingStatus'
+    SprintResponse:
+      title: SprintResponse
+      type: object
+      required:
+      - id
+      - startDate
+      - endDate
+      - isCurrent
+      properties:
+        id:
+          description: 'Уникальный идентификатор спринта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        isCurrent:
+          type: boolean
+    StudentGradingStatus:
+      title: StudentGradingStatus
+      type: object
+      required:
+      - studentId
+      - studentName
+      properties:
+        studentId:
+          type: integer
+          format: int32
+        studentName:
+          type: string
+        weeks:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeekGradingStatus'
+    StudentHoursInput:
+      title: StudentHoursInput
+      type: object
+      required:
+      - studentId
+      - weekNumber
+      - hours
+      properties:
+        studentId:
+          type: integer
+          format: int32
+        weekNumber:
+          type: integer
+          format: int32
+        hours:
+          type: integer
+          format: int32
     StudentMeta:
       title: StudentMeta
       type: object
@@ -4653,6 +4985,14 @@ components:
           type: boolean
         isLikedByMe:
           type: boolean
+    SubmitSprintHoursPayload:
+      title: SubmitSprintHoursPayload
+      type: object
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentHoursInput'
     TagGroup:
       title: TagGroup
       type: object
@@ -5010,3 +5350,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Skill'
+    WeekGradingStatus:
+      title: WeekGradingStatus
+      type: object
+      required:
+      - weekNumber
+      - state
+      properties:
+        weekNumber:
+          type: integer
+          format: int32
+        hours:
+          type: integer
+          format: int32
+        state:
+          $ref: '#/components/schemas/GradingState'

@@ -35,6 +35,15 @@ object SprintDoobie:
           val update = Update[(SprintId, LocalDate, LocalDate)](sql).updateMany(sprints.map(s => (s.sprintId, s.startDate, s.endDate)))
           runDoobie(update.void)
 
+      override def find(id: SprintId): EitherT[F, RepositoryError, Option[Sprint]] =
+        val query = sql"""
+          SELECT sprint_id, start_date, end_date
+          FROM sprints
+          WHERE sprint_id = $id
+        """.query[Sprint].option
+
+        runDoobie(query)
+
       override def findCurrentSprints(today: LocalDate): EitherT[F, RepositoryError, List[Sprint]] =
         val query = sql"""
           SELECT sprint_id, start_date, end_date

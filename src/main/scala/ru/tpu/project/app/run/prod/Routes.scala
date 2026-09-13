@@ -16,6 +16,7 @@ import ru.tpu.project.http.routes.skills.SkillsRoutes
 import ru.tpu.project.http.routes.sprint.SprintRoutes
 import ru.tpu.project.http.routes.tag.TagGroupRoutes
 import ru.tpu.project.http.routes.tag.TagRoutes
+import ru.tpu.project.http.routes.timesheet.TimesheetRoutes
 import ru.tpu.project.http.routes.upload.FileRoutes
 import ru.tpu.project.http.routes.upload.UploadRoutes
 import ru.tpu.project.http.routes.user.UserRoutes
@@ -38,4 +39,6 @@ object Routes:
       ProjectRoleTypeRoutes.routes(modules.projectRoleTypeService, modules.tokensBuilder) <+>
       ApplicationRoutes.routes(modules.applicationService, modules.tokensBuilder) <+>
       UploadRoutes.routes(modules.fileStorage, modules.publicBaseUrl, modules.tokensBuilder) <+>
-      FileRoutes.routes(modules.fileStorage) <+> SprintRoutes.routes(modules.sprintService)
+      FileRoutes.routes(modules.fileStorage) <+>
+      SprintRoutes.routes(modules.sprintService) <+>
+      TimesheetRoutes.routes(modules.timesheetService, modules.tokensBuilder)
