@@ -118,8 +118,8 @@ object ApplicationDoobie:
                   """.update.run.void
                 _ <-
                   sql"""
-                    INSERT INTO project_role_places (role_id, user_id)
-                    VALUES ($roleId, $studentId)
+                    INSERT INTO project_role_places (role_id, user_id, joined_at)
+                    VALUES ($roleId, $studentId, NOW())
                   """.update.run.void
                 hasFreeSpots <-
                   sql"""

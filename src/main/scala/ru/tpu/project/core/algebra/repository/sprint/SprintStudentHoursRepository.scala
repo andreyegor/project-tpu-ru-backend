@@ -50,3 +50,7 @@ trait SprintStudentHoursRepository[F[_]]:
     records: List[StudentHoursInput],
     now: Instant
   ): EitherT[F, RepositoryError, HoursSubmitOutcome]
+
+  def findHoursForProject(
+    projectId: ProjectId
+  ): EitherT[F, RepositoryError, List[(UserId, SprintId, WeekNumber, WorkHours)]]

@@ -41,6 +41,17 @@ object SprintStudentHoursDoobie:
       ): EitherT[F, RepositoryError, List[(UserId, WeekNumber, WorkHours)]] =
         runDoobie(findHours(sprintId, projectId))
 
+      override def findHoursForProject(
+        projectId: ProjectId
+      ): EitherT[F, RepositoryError, List[(UserId, SprintId, WeekNumber, WorkHours)]] =
+        val query = sql"""
+          SELECT student_id, sprint_id, week_number, hours_worked
+          FROM sprint_student_hours
+          WHERE project_id = $projectId
+        """.query[(UserId, SprintId, WeekNumber, WorkHours)].to[List]
+
+        runDoobie(query)
+
       override def findActiveStudentIds(
         projectId: ProjectId
       ): EitherT[F, RepositoryError, List[UserId]] =
@@ -62,30 +73,33 @@ object SprintStudentHoursDoobie:
       ): EitherT[F, RepositoryError, Boolean] =
         if activeStudentIds.isEmpty then EitherT.rightT[F, RepositoryError](false)
         else
-          val studentIdValues = activeStudentIds.map(_.value)
-
-          /** CROSS JOIN даёт таблицу, в которой каждому студенту соответствуют записи по каждому спринту и все рабочие недели (1 и 2)
-           * Далее накладываются реальные часы из БД
-           * Если после джоина реальная оценка не найдена - значит наставник забыл проставить часы, и возвращается true
-           * Спринты фильтруются по календарному окну проекта: таблица sprints глобальная и только растёт,
-           * без фильтра по датам любой новый проект мгновенно оказывался бы заблокирован
-           * из-за спринтов, закончившихся до его появления
-          **/
           val query = sql"""
             SELECT EXISTS (
               SELECT 1
-              FROM sprints s
-              CROSS JOIN unnest($studentIdValues) AS st(student_id)
+              FROM (
+                -- Текущие студенты проекта и дата их вступления
+                SELECT p.user_id, MIN(p.joined_at) AS joined_at
+                FROM project_role_places p
+                JOIN project_roles r ON r.role_id = p.role_id
+                WHERE r.project_id = $projectId
+                GROUP BY p.user_id
+              ) st
+              -- Прошедшие спринты в окне проекта, которые завершились уже после вступления студента
+              JOIN sprints s
+                ON s.end_date < $currentDate
+               AND s.end_date >= $projectStartDate
+               AND s.start_date <= $projectEndDate
+               AND s.end_date >= st.joined_at::date
+
               CROSS JOIN (VALUES (1), (2)) AS w(week_number)
+
               LEFT JOIN sprint_student_hours h
                 ON h.sprint_id = s.sprint_id
                AND h.project_id = $projectId
-               AND h.student_id = st.student_id
+               AND h.student_id = st.user_id
                AND h.week_number = w.week_number
-              WHERE s.end_date < $currentDate
-                AND s.end_date >= $projectStartDate
-                AND s.start_date <= $projectEndDate
-                AND h.hours_worked IS NULL
+              -- Если часов нет хотя бы за одну неделю — проект заблокирован
+              WHERE h.hours_worked IS NULL
             )
           """.query[Boolean].unique
 
