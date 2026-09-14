@@ -34,6 +34,8 @@ enum UserCapability:
   case CanUpdateProjectStatus
   case CanPromoteProject
   case CanManageSystemSettings // Moderation mode, etc.
+  case CanGradeSprintHours
+  case CanManageAnyProjectTeams
   case CanGradeAnySprintHours
   case CanUnblockProjects
 
