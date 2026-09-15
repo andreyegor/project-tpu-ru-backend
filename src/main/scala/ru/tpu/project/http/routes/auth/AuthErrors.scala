@@ -23,6 +23,11 @@ object AuthErrors:
     "External auth provider error"
   )
 
+  private val upstreamInvalidJsonExample = ErrorPayload(
+    "UPSTREAM_INVALID_JSON",
+    "API ТПУ вернул неполные данные пользователя (например, отсутствует email или ФИО). Аккаунт не привязан к профилю ТПУ (такое оказывается бывает)."
+  )
+
   private val upstreamTimeoutExample = ErrorPayload(
     "UPSTREAM_TIMEOUT",
     "External auth provider timeout"
@@ -46,6 +51,14 @@ object AuthErrors:
         invalidReqExample
       )) {
         case (status: StatusCode, _) => status == StatusCode.BadRequest
+        case _ => false
+      },
+      oneOfVariantValueMatcher(fixedStatusError(
+        StatusCode.BadGateway,
+        "API ТПУ вернул неполные данные пользователя (например, отсутствует email или ФИО). Аккаунт не привязан к профилю ТПУ (такое оказывается бывает).",
+        upstreamInvalidJsonExample
+      )) {
+        case (status: StatusCode, payload: ErrorPayload) => status == StatusCode.BadGateway && payload.code == "UPSTREAM_INVALID_JSON"
         case _ => false
       },
       oneOfVariantValueMatcher(fixedStatusError(

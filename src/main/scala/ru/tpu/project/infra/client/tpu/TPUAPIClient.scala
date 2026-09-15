@@ -189,7 +189,9 @@ object TPUAPIClient:
         .use { resp =>
           resp.status match
             case Status.Ok =>
-              resp.as[D].map(Right(_))
+              resp.as[D].attempt.map:
+                case Right(value) => Right(value)
+                case Left(_) => Left(ClientError.InvalidJson("UPSTREAM_INVALID_JSON", "Failed to parse the response body from the university API"))
 
             case Status.Unauthorized | Status.Forbidden =>
               // Здесь и далее `UPSTREAM` в коде говорит о том, что ошибка произошла не на стороне бэкенда, а на стороннем API, от которого ожидался ответ
@@ -212,7 +214,7 @@ object TPUAPIClient:
             val error = ClientError.Timeout("UPSTREAM_TIMEOUT", "Connection to the university API timed out or was refused")
             logger.error(error)(s"Timeout/Connection error for ${req.method} ${req.uri}") >>
               Sync[F].pure(Left(error))
-          case _: org.http4s.MalformedMessageBodyFailure =>
+          case _: org.http4s.InvalidMessageBodyFailure | _: org.http4s.MalformedMessageBodyFailure =>
             val error = ClientError.InvalidJson("UPSTREAM_INVALID_JSON", "Failed to parse the response body from the university API")
             logger.error(error)(s"Invalid JSON response for ${req.method} ${req.uri}") >>
               Sync[F].pure(Left(error))
