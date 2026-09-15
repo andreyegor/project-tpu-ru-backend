@@ -3,8 +3,9 @@ package ru.tpu.project.core.domain.project.sprint.dto
 import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.generic.semiauto.*
-import ru.tpu.project.core.domain.project.ProjectId
 import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.sprint.GradingState
 import ru.tpu.project.core.domain.project.sprint.SprintId
 import ru.tpu.project.core.domain.project.sprint.WeekNumber
