@@ -3540,6 +3540,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/timesheet/summary:
+    get:
+      tags:
+      - timesheet
+      operationId: getProjectsProjectidTimesheetSummary
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Сводная ведомость часов студентов по всем спринтам проекта
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectTimesheetSummaryResponse'
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /projects/{projectId}/sprints/{sprintId}/hours:
     post:
       tags:
@@ -4466,6 +4495,21 @@ components:
           type: string
         groupId:
           type: string
+    ProjectTimesheetSummaryResponse:
+      title: ProjectTimesheetSummaryResponse
+      type: object
+      required:
+      - projectId
+      properties:
+        projectId:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        students:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentTimesheetSummary'
     PromoteProjectRequest:
       title: PromoteProjectRequest
       type: object
@@ -4802,6 +4846,46 @@ components:
       properties:
         group:
           type: string
+    StudentSprintHoursSummary:
+      title: StudentSprintHoursSummary
+      type: object
+      required:
+      - sprintId
+      - totalHours
+      properties:
+        sprintId:
+          description: 'Уникальный идентификатор спринта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        hoursByWeeks:
+          type: array
+          items:
+            type: integer
+            format: int32
+        totalHours:
+          type: integer
+          format: int32
+    StudentTimesheetSummary:
+      title: StudentTimesheetSummary
+      type: object
+      required:
+      - studentId
+      - studentName
+      - totalHours
+      properties:
+        studentId:
+          type: integer
+          format: int32
+        studentName:
+          type: string
+        totalHours:
+          type: integer
+          format: int32
+        sprints:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentSprintHoursSummary'
     StudentUseCase:
       title: StudentUseCase
       type: object
