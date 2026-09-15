@@ -108,7 +108,7 @@ object TPUAPIClient:
       session: OauthShortTermSession
     ): EitherT[F, ClientError, ApiUserData] =
       val userDataUri =
-        config.apiDomain.withPath(Uri.Path.unsafeFromString("/v2/auth/user"))
+        config.apiDomain.withPath(Uri.Path.unsafeFromString("/v2/client/user/auth/info?suppress_response_code=0"))
       val tokenValue = session.accessToken.value
       val userDataReq = Request[F](Method.GET, userDataUri).withHeaders(
         Header.Raw(ci"apiKey", config.apiKey),
@@ -116,7 +116,7 @@ object TPUAPIClient:
       )
       for {
         apiUserResp <- autoRun[ApiUserResp](userDataReq)
-        userPicUri = config.apiDomain.withPath(Uri.Path.unsafeFromString(s"/v2/lichnost/foto/${apiUserResp.user_id.value}"))
+        userPicUri = config.apiDomain.withPath(Uri.Path.unsafeFromString(s"/v2/lichnost/foto/${apiUserResp.data.user_id.value}"))
         userPicReq = Request[F](Method.GET, userPicUri).withHeaders(Header.Raw(ci"apiKey", config.apiKey))
         apiProfilePic <- autoRun[ApiProfilePic](userPicReq)
       } yield (apiUserResp.toApiUserData(apiProfilePic.url))

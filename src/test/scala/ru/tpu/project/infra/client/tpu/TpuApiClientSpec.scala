@@ -63,7 +63,7 @@ class TpuApiClientSpec extends CatsEffectSuite:
     val responseBody = if (requestUri.contains("lichnost/foto"))
       s"""{"exists":true,"url":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS9h4zxHYUJbMaRIyU_mZrwfEeBaGHuV-Cyw&s"}"""
     else
-      s"""{"user_id":12345,"email":"user@tpu.ru","lichnost":{"familiya":"Иванов","imya":"Иван"}}"""
+      s"""{"data":{"user_id":12345,"email":"user@tpu.ru","lichnost":{"familiya":"Иванов","imya":"Иван"}}}"""
 
     val response = Response[IO](status = Status.Ok).withEntity(responseBody)
     Resource.pure(response)

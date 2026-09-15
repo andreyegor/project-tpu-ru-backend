@@ -54,7 +54,8 @@ object MockAPIClient:
           Email.unsafe("a@b.ru"),
           None,
           LimitedString.unsafe[1, 128]("Иван"),
-          LimitedString.unsafe[1, 128]("Иванов")
+          LimitedString.unsafe[1, 128]("Иванов"),
+          None
         )
       )
 

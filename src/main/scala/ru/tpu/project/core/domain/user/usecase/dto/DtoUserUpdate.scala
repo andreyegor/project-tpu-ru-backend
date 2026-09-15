@@ -22,6 +22,7 @@ object DtoUserUpdate:
         DtoUserUpdateMeta(
           firstName = Some(apiUserData.firstName),
           lastName = Some(apiUserData.lastName),
+          patronym = apiUserData.patronym,
           messengers = Some(
             UserMessengers.empty.copy(element = UserMessengers.elementFromEmail(apiUserData.email))
           )
