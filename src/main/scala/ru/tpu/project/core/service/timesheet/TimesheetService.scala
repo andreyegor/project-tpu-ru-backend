@@ -3,11 +3,10 @@ package ru.tpu.project.core.service.timesheet
 import cats.data.EitherT
 import cats.effect.Async
 import cats.syntax.all.*
-import scala.math.Ordered.orderingToOrdered
 
+import scala.math.Ordered.orderingToOrdered
 import java.time.Clock
 import java.time.LocalDate
-
 import ru.tpu.project.core.algebra.repository.project.ProjectOverrideRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.algebra.repository.sprint.HoursSubmitOutcome
@@ -29,6 +28,7 @@ import ru.tpu.project.core.domain.project.sprint.dto.*
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.UserCapability
+import ru.tpu.project.core.domain.user.roles.UserCapability.CanGradeOwnSprintHours
 
 trait TimesheetService[F[_]]:
   def getGradingStatus(
@@ -324,8 +324,8 @@ object TimesheetService:
       } yield ()
 
     private def hasGradingAccess(user: User, project: Project): Boolean =
-      user.capabilities.contains(UserCapability.CanGradeSprintHours) &&
-        (project.ownerId == user.userId || user.capabilities.contains(UserCapability.CanUnblockProjects))
+      user.capabilities.contains(UserCapability.CanGradeAnySprintHours) ||
+        (user.userId == project.ownerId && user.capabilities.contains(UserCapability.CanGradeOwnSprintHours))
 
     private def projectSprintRange(project: Project): Either[AppError, (LocalDate, LocalDate)] =
       val sortedCheckpoints = project.checkpoints.checkpoints.sortBy(_.deadline)
