@@ -13,7 +13,6 @@ import java.time.LocalDate
 
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
-import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.common.strings.SafeString
@@ -30,6 +29,7 @@ import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.project.tag.TagGroupId
