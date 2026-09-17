@@ -54,6 +54,7 @@ trait ProjectService[F[_]]:
   def getMyParticipatingProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
   def getMyAppliedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
   def getProjectTeam(projectId: ProjectId): EitherT[F, AppError, List[UserCard]]
+  def removeTeamMember(callerId: UserId, projectId: ProjectId, targetUserId: UserId): EitherT[F, AppError, Unit]
 
 object ProjectService:
   def impl[F[_]: Async](
@@ -512,3 +513,44 @@ object ProjectService:
           userIds <- projectRepo.findTeam(projectId).leftWiden[AppError]
           users <- userRepo.findMany(userIds).leftWiden[AppError]
         } yield users.map(UserCard.fromUser)
+
+      override def removeTeamMember(
+        callerId: UserId,
+        projectId: ProjectId,
+        targetUserId: UserId
+      ): EitherT[F, AppError, Unit] =
+        for {
+          existingProject <- projectRepo.find(projectId)
+            .leftWiden[AppError]
+            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
+
+          callerCaps <- checkCapabilities.find(callerId)
+          isAdmin = callerCaps.contains(UserCapability.CanManageProjectTeams)
+          isOwner = existingProject.ownerId == callerId
+
+          _ <- EitherT.cond[F](
+            isAdmin || isOwner,
+            (),
+            AccessError.Forbidden("ACCESS_DENIED", "You do not have permission to manage this project's team"): AppError
+          )
+
+          _ <- EitherT.cond[F](
+            existingProject.status == ProjectStatus.Recruiting,
+            (),
+            ValidationError.Invalid("INVALID_PROJECT_STATUS", "Students can only be removed from team while project is in Recruiting status"): AppError
+          )
+
+          deletedCount <- projectRepo.removeTeamMember(projectId, targetUserId).leftWiden[AppError]
+
+          _ <- EitherT.cond[F](
+            deletedCount > 0,
+            (),
+            RepositoryError.NotFound("TEAM_MEMBER_NOT_FOUND", "User is not a member of this project team"): AppError
+          )
+
+          freshProject <- projectRepo.find(projectId)
+            .leftWiden[AppError]
+            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
+
+          _ <- EitherT.liftF(reindex(freshProject))
+        } yield ()
