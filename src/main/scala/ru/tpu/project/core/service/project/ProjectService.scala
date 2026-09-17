@@ -525,11 +525,11 @@ object ProjectService:
             .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
 
           callerCaps <- checkCapabilities.find(callerId)
-          isAdmin = callerCaps.contains(UserCapability.CanManageProjectTeams)
-          isOwner = existingProject.ownerId == callerId
+          isAdmin = callerCaps.contains(UserCapability.CanManageAnyProjectTeams)
+          isOwnerAndHasCap = existingProject.ownerId == callerId && callerCaps.contains(UserCapability.CanManageOwnProjectTeams)
 
           _ <- EitherT.cond[F](
-            isAdmin || isOwner,
+            isAdmin || isOwnerAndHasCap,
             (),
             AccessError.Forbidden("ACCESS_DENIED", "You do not have permission to manage this project's team"): AppError
           )
