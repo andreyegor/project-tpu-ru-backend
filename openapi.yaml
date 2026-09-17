@@ -3637,6 +3637,153 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /complaints:
+    post:
+      tags:
+      - complaint
+      operationId: postComplaints
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Жалоба на профиль студента
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FileComplaintRequest'
+        required: true
+      responses:
+        '200':
+          description: ID зарегистрированной жалобы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileComplaintResponse'
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Жалоба не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: COMPLAINT_NOT_FOUND
+                msg: Complaint not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /moderation/complaints:
+    get:
+      tags:
+      - complaint
+      operationId: getModerationComplaints
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Список ожидающих рассмотрения жалоб
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplaintSearchResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Жалоба не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: COMPLAINT_NOT_FOUND
+                msg: Complaint not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /moderation/complaints/{id}:
+    put:
+      tags:
+      - complaint
+      operationId: putModerationComplaintsId
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Решение модератора по жалобе
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveComplaintRequest'
+        required: true
+      responses:
+        '204':
+          description: Жалоба обработана
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Жалоба не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: COMPLAINT_NOT_FOUND
+                msg: Complaint not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
 components:
   schemas:
     AdminUseCase:
@@ -3884,6 +4031,69 @@ components:
           type: string
         codeVerifier:
           type: string
+    Complaint:
+      title: Complaint
+      type: object
+      required:
+      - id
+      - reporterId
+      - targetUserId
+      - reason
+      - status
+      - createdAt
+      properties:
+        id:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        reporterId:
+          type: integer
+          format: int32
+        targetUserId:
+          type: integer
+          format: int32
+        reason:
+          type: string
+        status:
+          $ref: '#/components/schemas/ComplaintStatus'
+        createdAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+        resolvedBy:
+          type: integer
+          format: int32
+    ComplaintSearchResponse:
+      title: ComplaintSearchResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Complaint'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+    ComplaintStatus:
+      title: ComplaintStatus
+      type: string
+      enum:
+      - Dismissed
+      - Pending
+      - Resolved
     CreateApplicationRequest:
       title: CreateApplicationRequest
       type: object
@@ -4130,6 +4340,29 @@ components:
           type: string
         msg:
           type: string
+    FileComplaintRequest:
+      title: FileComplaintRequest
+      type: object
+      required:
+      - targetUserId
+      - reason
+      properties:
+        targetUserId:
+          type: integer
+          format: int32
+        reason:
+          type: string
+    FileComplaintResponse:
+      title: FileComplaintResponse
+      type: object
+      required:
+      - id
+      properties:
+        id:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
     FindUserCardResponse:
       title: FindUserCardResponse
       type: object
@@ -4706,6 +4939,14 @@ components:
           type: boolean
         isLikedByMe:
           type: boolean
+    ResolveComplaintRequest:
+      title: ResolveComplaintRequest
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          $ref: '#/components/schemas/ComplaintStatus'
     ReviewProjectRequest:
       title: ReviewProjectRequest
       type: object
