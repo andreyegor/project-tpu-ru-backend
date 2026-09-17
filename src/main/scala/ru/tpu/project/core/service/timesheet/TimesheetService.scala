@@ -3,32 +3,18 @@ package ru.tpu.project.core.service.timesheet
 import cats.data.EitherT
 import cats.effect.Async
 import cats.syntax.all.*
-
-import scala.math.Ordered.orderingToOrdered
-import java.time.Clock
-import java.time.LocalDate
-import ru.tpu.project.core.algebra.repository.project.ProjectOverrideRepository
-import ru.tpu.project.core.algebra.repository.project.ProjectRepository
-import ru.tpu.project.core.algebra.repository.sprint.HoursSubmitOutcome
-import ru.tpu.project.core.algebra.repository.sprint.SprintRepository
-import ru.tpu.project.core.algebra.repository.sprint.SprintStudentHoursRepository
+import ru.tpu.project.core.algebra.repository.project.{ProjectOverrideRepository, ProjectRepository}
+import ru.tpu.project.core.algebra.repository.sprint.{HoursSubmitOutcome, SprintRepository, SprintStudentHoursRepository}
 import ru.tpu.project.core.algebra.repository.user.UserRepository
-import ru.tpu.project.core.domain.error.AccessError
-import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.error.ValidationError
-import ru.tpu.project.core.domain.project.Project
-import ru.tpu.project.core.domain.project.ProjectId
-import ru.tpu.project.core.domain.project.sprint.GradingState
-import ru.tpu.project.core.domain.project.sprint.ProjectOverride
-import ru.tpu.project.core.domain.project.sprint.Sprint
-import ru.tpu.project.core.domain.project.sprint.SprintId
-import ru.tpu.project.core.domain.project.sprint.WeekNumber
+import ru.tpu.project.core.domain.error.{AccessError, AppError, RepositoryError, ValidationError}
+import ru.tpu.project.core.domain.project.{Project, ProjectId}
+import ru.tpu.project.core.domain.project.sprint.*
 import ru.tpu.project.core.domain.project.sprint.dto.*
-import ru.tpu.project.core.domain.user.User
-import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.user.{User, UserId}
 import ru.tpu.project.core.domain.user.roles.UserCapability
-import ru.tpu.project.core.domain.user.roles.UserCapability.CanGradeOwnSprintHours
+
+import java.time.{Clock, LocalDate}
+import scala.math.Ordered.orderingToOrdered
 
 trait TimesheetService[F[_]]:
   def getGradingStatus(
