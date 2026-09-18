@@ -526,10 +526,12 @@ object ProjectService:
 
           callerCaps <- checkCapabilities.find(callerId)
           isAdmin = callerCaps.contains(UserCapability.CanManageAnyProjectTeams)
-          isOwnerAndHasCap = existingProject.ownerId == callerId && callerCaps.contains(UserCapability.CanManageOwnProjectTeams)
+
+          // TODO: пока что не даём доступ наставнику, позже будет добавлено
+          //isOwnerAndHasCap = existingProject.ownerId == callerId && callerCaps.contains(UserCapability.CanManageOwnProjectTeams)
 
           _ <- EitherT.cond[F](
-            isAdmin || isOwnerAndHasCap,
+            isAdmin,
             (),
             AccessError.Forbidden("ACCESS_DENIED", "You do not have permission to manage this project's team"): AppError
           )
