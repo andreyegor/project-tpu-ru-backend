@@ -9,5 +9,5 @@ case class ApiUserData(
   profilePicture: Option[LimitedString[0, 2047]],
   firstName: LimitedString[1, 128],
   lastName: LimitedString[1, 128],
-  patronym:Option[LimitedString[1, 128]]
+  patronym: Option[LimitedString[1, 128]]
 )

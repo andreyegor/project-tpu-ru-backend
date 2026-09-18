@@ -28,11 +28,11 @@ import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.platform.PlatformCategory
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
-import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRole
+import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.*
-import ru.tpu.project.core.domain.user.UserRoleTypeSkills
 import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.user.UserRoleTypeSkills
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.roles.mentor.Mentor
