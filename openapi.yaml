@@ -42,14 +42,19 @@ paths:
                 code: INVALID_REQ
                 msg: Invalid request
         '502':
-          description: API ТПУ вернул ошибку или недействительный ответ.
+          description: API ТПУ вернул неполные данные пользователя (например, отсутствует
+            email или ФИО). Аккаунт не привязан к профилю ТПУ (такое оказывается бывает).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorPayload'
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
               example:
-                code: UPSTREAM_ERROR
-                msg: External auth provider error
+                code: UPSTREAM_INVALID_JSON
+                msg: API ТПУ вернул неполные данные пользователя (например, отсутствует
+                  email или ФИО). Аккаунт не привязан к профилю ТПУ (такое оказывается
+                  бывает).
         '504':
           description: Запрос к API ТПУ истек по времени. Вероятно он сейчас лежит)
           content:
@@ -3050,6 +3055,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/team/{userId}:
+    delete:
+      tags:
+      - project
+      operationId: deleteProjectsProjectidTeamUserid
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Студент успешно исключен из команды проекта
+        '400':
+          description: 'Invalid value for: path parameter userId'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /role-types/{roleTypeId}:
     put:
       tags:
@@ -4654,6 +4705,7 @@ components:
       - placesCount
       - minPlacesCount
       - applicationsCount
+      - relevance
       properties:
         roleId:
           type: string
@@ -4681,6 +4733,9 @@ components:
           format: int32
         isAppliedByMe:
           type: boolean
+        relevance:
+          type: number
+          format: double
     ProjectSearchResponse:
       title: ProjectSearchResponse
       type: object
@@ -5607,6 +5662,8 @@ components:
         firstName:
           type: string
         lastName:
+          type: string
+        patronym:
           type: string
         bio:
           type: string

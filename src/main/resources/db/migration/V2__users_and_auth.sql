@@ -63,6 +63,7 @@ CREATE TABLE
         is_custom_profile_picture BOOLEAN NOT NULL DEFAULT FALSE,
         first_name VARCHAR(255) NOT NULL,
         last_name VARCHAR(255) NOT NULL,
+        patronym VARCHAR(255),
         bio VARCHAR(511) NOT NULL,
         excluded_capabilities TEXT[] NOT NULL DEFAULT '{}'::text[],
         messenger_telegram VARCHAR(255),

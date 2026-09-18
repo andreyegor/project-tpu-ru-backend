@@ -58,7 +58,7 @@ object UserDoobie:
     val runDoobie = RunDoobie.impl[F](xa)
     new UserRepository[F]:
 
-      private type UserRow = (Int, String, Option[String], String, String, String, Array[String], Option[String], Option[String], Option[String], Option[String], Option[String])
+      private type UserRow = (Int, String, Option[String], String, String, Option[String], String, Array[String], Option[String], Option[String], Option[String], Option[String], Option[String])
 
       private def loadUsersBatch(rows: List[UserRow]): ConnectionIO[List[User]] =
         if rows.isEmpty then List.empty.pure[ConnectionIO]
@@ -107,7 +107,7 @@ object UserDoobie:
 
           } yield
             rows.map { row =>
-              val (userId, email, profilePic, firstName, lastName, bio, excludedCaps, tg, vk, element, portfolioLink, interestsStr) = row
+              val (userId, email, profilePic, firstName, lastName, patronymStr, bio, excludedCaps, tg, vk, element, portfolioLink, interestsStr) = row
               val interestsOpt = interestsStr.flatMap(s => SafeString.from[100, 500](s).toOption)
               val roleNames = rolesByUser.getOrElse(userId, List.empty)
 
@@ -160,6 +160,7 @@ object UserDoobie:
                 meta = UserMeta(
                   firstName = LimitedString.from[1, 255](firstName).fold(_ => LimitedString.trust[1, 255]("Corrupted"), identity),
                   lastName = LimitedString.from[1, 255](lastName).fold(_ => LimitedString.trust[1, 255]("Corrupted"), identity),
+                  patronym = patronymStr.flatMap(p => LimitedString.from[1, 255](p).toOption),
                   bio = SafeString.from[0, 511](bio).fold(_ => SafeString.trust[0, 511](""), identity),
                   skills = skills,
                   messengers = UserMessengers(
@@ -175,7 +176,7 @@ object UserDoobie:
 
       private def loadUserById(userId: Int): ConnectionIO[Option[User]] =
         sql"""
-          SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
+          SELECT user_id, email, profile_picture, first_name, last_name, patronym, bio, excluded_capabilities,
                  messenger_telegram, messenger_vk, messenger_element, portfolio_link, interests
           FROM users
           WHERE user_id = $userId
@@ -189,6 +190,7 @@ object UserDoobie:
         val profilePictureValue = u.profilePicture.flatten.map(_.value)
         val firstName = u.meta.flatMap(_.firstName).map(_.value)
         val lastName = u.meta.flatMap(_.lastName).map(_.value)
+        val patronym = u.meta.flatMap(_.patronym).map(_.value)
         val bio = u.meta.flatMap(_.bio).map(_.value)
         val skillIds = u.meta.flatMap(_.skillIds)
         val telegramProvided = u.meta.flatMap(_.messengers).flatMap(_.telegram).isDefined
@@ -205,7 +207,7 @@ object UserDoobie:
         val upsertUser: ConnectionIO[Int] =
           sql"""
             INSERT INTO users (
-              user_id, email, profile_picture, first_name, last_name, bio, portfolio_link, messenger_element, interests
+              user_id, email, profile_picture, first_name, last_name, patronym, bio, portfolio_link, messenger_element, interests
             )
             VALUES (
               ${u.userID.value},
@@ -213,6 +215,7 @@ object UserDoobie:
               CASE WHEN $profilePictureProvided THEN $profilePictureValue ELSE NULL END,
               COALESCE($firstName, ''),
               COALESCE($lastName, ''),
+              $patronym,
               COALESCE($bio, ''),
               CASE WHEN $portfolioLinkProvided THEN $portfolioLinkValue ELSE NULL END,
               $elementValue,
@@ -227,6 +230,7 @@ object UserDoobie:
               END,
               first_name = CASE WHEN $firstName IS NOT NULL THEN $firstName ELSE users.first_name END,
               last_name = CASE WHEN $lastName IS NOT NULL THEN $lastName ELSE users.last_name END,
+              patronym = CASE WHEN $patronym IS NOT NULL THEN $patronym ELSE users.patronym END,
               bio = CASE WHEN $bio IS NOT NULL THEN $bio ELSE users.bio END,
               messenger_telegram = CASE WHEN $telegramProvided THEN $telegramValue ELSE users.messenger_telegram END,
               messenger_vk = CASE WHEN $vkProvided THEN $vkValue ELSE users.messenger_vk END,
@@ -280,7 +284,7 @@ object UserDoobie:
           val nel = NonEmptyList.fromListUnsafe(ids.map(_.value))
           runDoobie(
             (fr"""
-              SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
+              SELECT user_id, email, profile_picture, first_name, last_name, patronym, bio, excluded_capabilities,
                      messenger_telegram, messenger_vk, messenger_element, portfolio_link, interests
               FROM users
               WHERE """ ++ Fragments.in(fr"user_id", nel))
@@ -298,7 +302,7 @@ object UserDoobie:
                 SELECT COUNT(*) FROM users
               """.query[Int].unique
               rows <- sql"""
-                SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
+                SELECT user_id, email, profile_picture, first_name, last_name, patronym, bio, excluded_capabilities,
                        messenger_telegram, messenger_vk, messenger_element, portfolio_link, interests
                 FROM users
                 ORDER BY user_id
@@ -315,7 +319,7 @@ object UserDoobie:
                 WHERE lower($normalizedQuery) <% lower(email || ' ' || first_name || ' ' || last_name)
               """.query[Int].unique
               rows <- sql"""
-                SELECT user_id, email, profile_picture, first_name, last_name, bio, excluded_capabilities,
+                SELECT user_id, email, profile_picture, first_name, last_name, patronym, bio, excluded_capabilities,
                        messenger_telegram, messenger_vk, messenger_element, portfolio_link, interests
                 FROM users
                 WHERE lower($normalizedQuery) <% lower(email || ' ' || first_name || ' ' || last_name)

@@ -175,6 +175,12 @@ object ProjectRoutes:
     .out(jsonBody[List[UserCard]].description("Список участников проекта"))
     .errorOut(getProjectErrorOutput)
 
+  // DELETE /api/projects/{projectId}/team/{userId}
+  private val removeProjectTeamMemberEndpoint = endpoint.delete
+    .in("projects" / path[ProjectId]("projectId") / "team" / path[UserId]("userId"))
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Студент успешно исключен из команды проекта"))
+    .errorOut(getProjectErrorOutput)
+
   def publicEndpoints: List[AnyEndpoint] =
     List(getProjectEndpoint, searchProjectsEndpoint, getProjectTeamEndpoint).map(_.tag("project"))
 
@@ -185,7 +191,8 @@ object ProjectRoutes:
       likeProjectEndpoint, unlikeProjectEndpoint,
       myLikedProjectsEndpoint, myManagedProjectsEndpoint,
       myParticipatingProjectsEndpoint, myAppliedProjectsEndpoint,
-      getMyDraftEndpoint, saveMyDraftEndpoint, deleteMyDraftEndpoint
+      getMyDraftEndpoint, saveMyDraftEndpoint, deleteMyDraftEndpoint,
+      removeProjectTeamMemberEndpoint
     ).map(_.tag("project"))
 
   def routes[F[_]: Async](
@@ -369,6 +376,16 @@ object ProjectRoutes:
         projectService.getProjectTeam(projectId).value.map(_.leftMap(_.toTapir))
       }
 
+    val removeProjectTeamMemberServer = removeProjectTeamMemberEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (callerId: UserId) => (projectId, targetUserId) =>
+        projectService
+          .removeTeamMember(callerId, projectId, targetUserId)
+          .value
+          .map(_.leftMap(_.toTapir))
+      }
+
     serverInterpreter[F].toRoutes(List(
       getProjectServer,
       searchProjectsServer,
@@ -387,5 +404,6 @@ object ProjectRoutes:
       getMyDraftServer,
       saveMyDraftServer,
       deleteMyDraftServer,
-      getProjectTeamServer
+      getProjectTeamServer,
+      removeProjectTeamMemberServer
     ))

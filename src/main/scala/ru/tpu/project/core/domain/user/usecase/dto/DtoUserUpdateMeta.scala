@@ -8,6 +8,7 @@ import ru.tpu.project.core.domain.user.UserMessengers
 case class DtoUserUpdateMeta(
   firstName: Option[LimitedString[1, 128]] = None,
   lastName: Option[LimitedString[1, 128]] = None,
+  patronym: Option[LimitedString[1, 128]] = None,
   bio: Option[SafeString[0, 512]] = None,
   skillIds: Option[List[UserRoleTypeSkillIds]] = None,
   messengers: Option[UserMessengers] = None,

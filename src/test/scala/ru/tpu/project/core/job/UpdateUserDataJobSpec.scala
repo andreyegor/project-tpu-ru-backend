@@ -119,7 +119,8 @@ class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
       Email.trust("u@t.ru"),
       Some(LimitedString.trust[0, 2047]("pururu")),
       LimitedString.trust[1, 128]("A"),
-      LimitedString.trust[1, 128]("B")
+      LimitedString.trust[1, 128]("B"),
+      None
     )
 
     val studentData: ApiStudentData = ApiStudentData(
