@@ -90,6 +90,7 @@ jobs:
           key: ${{ secrets.DEV_SERVER_SSH_KEY }}
           debug: true
           script: |
+            set -e
             cd /home/app/dev-backend/dev-server
             docker compose pull
             docker compose down
