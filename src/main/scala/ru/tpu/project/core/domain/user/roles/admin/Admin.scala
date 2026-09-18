@@ -29,7 +29,7 @@ object Admin extends RoleObject:
     CanPromoteProject,
     CanManageSystemSettings,
     CanGradeAnySprintHours,
-    CanUnblockProjects
+    CanUnblockProjects,
     CanManageAnyProjectTeams
   )
   override val managedAutomatically = false
