@@ -117,13 +117,15 @@ object ProjectResponse:
     isLikedByMe: Option[Boolean] = None,
     applicationCountsByRole: Map[ProjectRoleId, Int] = Map.empty,
     appliedRoleIds: Set[ProjectRoleId] = Set.empty,
-    callerIsAuthenticated: Boolean = false
+    callerIsAuthenticated: Boolean = false,
+    roleRelevance: Map[ProjectRoleId, Double] = Map.empty
   ): ProjectResponse =
     def toView(role: ru.tpu.project.core.domain.project.role.ProjectRole) =
       ProjectRoleView.fromRole(
         role,
         count = applicationCountsByRole.getOrElse(role.roleId, 0),
-        isApplied = if callerIsAuthenticated then Some(appliedRoleIds.contains(role.roleId)) else None
+        isApplied = if callerIsAuthenticated then Some(appliedRoleIds.contains(role.roleId)) else None,
+        relevance = roleRelevance.getOrElse(role.roleId, 0.0)
       )
     p match
       case s: StudyProject =>

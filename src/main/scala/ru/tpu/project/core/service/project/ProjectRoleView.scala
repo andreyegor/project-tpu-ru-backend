@@ -21,6 +21,7 @@ case class ProjectRoleView(
   skills: Set[Skill],
   applicationsCount: Int,
   isAppliedByMe: Option[Boolean],
+  relevance: Double = 0.0,
 )
 
 object ProjectRoleView:
@@ -28,5 +29,5 @@ object ProjectRoleView:
   given Decoder[ProjectRoleView] = deriveDecoder
   given Schema[ProjectRoleView] = Schema.derived
 
-  def fromRole(role: ProjectRole, count: Int = 0, isApplied: Option[Boolean] = None): ProjectRoleView =
-    ProjectRoleView(role.roleId, role.roleType, role.placesCount, role.minPlacesCount, role.places, role.skills, count, isApplied)
+  def fromRole(role: ProjectRole, count: Int = 0, isApplied: Option[Boolean] = None, relevance: Double = 0.0): ProjectRoleView =
+    ProjectRoleView(role.roleId, role.roleType, role.placesCount, role.minPlacesCount, role.places, role.skills, count, isApplied, relevance)
