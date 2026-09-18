@@ -29,6 +29,7 @@ import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.project.tag.TagGroupId
@@ -207,6 +208,31 @@ object ProjectDoobie:
             WHERE r.project_id = ${id.value}
           """.query[Int].to[List].map(_.map(UserId.apply))
         )
+
+      override def removeTeamMember(projectId: ProjectId, userId: UserId): EitherT[F, RepositoryError, Int] =
+        val transaction: ConnectionIO[Int] = for {
+          _ <- sql"SELECT 1 FROM projects WHERE project_id = ${projectId.value} FOR UPDATE".query[Int].unique
+          deletedPlaces <- sql"""
+            DELETE FROM project_role_places
+            WHERE user_id = ${userId.value}
+              AND role_id IN (SELECT role_id FROM project_roles WHERE project_id = ${projectId.value})
+          """.update.run
+          _ <- sql"""
+            UPDATE project_role_applications
+            SET application_status_id = (
+              SELECT application_status_id FROM project_role_applications_statuses_catalog
+              WHERE application_status_name = ${ProjectRoleApplicationStatus.Rejected.name}
+            )
+            WHERE user_id = ${userId.value}
+              AND role_id IN (SELECT role_id FROM project_roles WHERE project_id = ${projectId.value})
+              AND application_status_id = (
+                SELECT application_status_id FROM project_role_applications_statuses_catalog
+                WHERE application_status_name = ${ProjectRoleApplicationStatus.Approved.name}
+              )
+          """.update.run
+        } yield deletedPlaces
+
+        runDoobie(transaction)
 
       override def findMany(ids: List[ProjectId]): EitherT[F, RepositoryError, List[Project]] =
         if ids.isEmpty then EitherT.pure(List.empty)

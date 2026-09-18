@@ -17,6 +17,7 @@ enum UserCapability:
   case CanManageOwnProjects
   case CanCreateProjects
   case CanManageOwnProjectsApplications
+  case CanManageOwnProjectTeams
 
   // Moderator
   case CanManageUserComplaints
@@ -33,6 +34,7 @@ enum UserCapability:
   case CanUpdateProjectStatus
   case CanPromoteProject
   case CanManageSystemSettings // Moderation mode, etc.
+  case CanManageAnyProjectTeams
 
 object UserCapability:
   given Encoder[UserCapability] = Encoder.encodeString.contramap[UserCapability](_.toString)
