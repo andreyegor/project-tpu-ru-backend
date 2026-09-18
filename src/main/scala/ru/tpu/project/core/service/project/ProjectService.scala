@@ -28,9 +28,11 @@ import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.platform.PlatformCategory
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
+import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.usecase.dto.*
 import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.user.UserRoleTypeSkills
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.roles.mentor.Mentor
@@ -335,13 +337,21 @@ object ProjectService:
                 r <- searchClient.search(effectiveQuery, userVector, appliedProjectIds).leftWiden[AppError]
               } yield r
           projects <- projectRepo.findMany(result.ids).leftWiden[AppError]
+          userSkills <- (callerId, effectiveQuery.sort) match
+            case (Some(uid), SearchSort.Relevance) =>
+              userRepo.find(uid).leftWiden[AppError].map(_.map(_.meta.skills).getOrElse(List.empty))
+            case _ => EitherT.pure[F, AppError](List.empty[UserRoleTypeSkills])
           likedIds <- callerId match
             case None => EitherT.pure[F, AppError](Set.empty[ProjectId])
             case Some(uid) => likeRepo.likedProjectIds(uid, projects.map(_.id)).leftWiden[AppError]
         } yield
           ProjectSearchResponse(
             hits = projects.map(p =>
-              ProjectResponse.fromProject(p, callerId.map(_ => likedIds.contains(p.id)))
+              ProjectResponse.fromProject(
+                p,
+                callerId.map(_ => likedIds.contains(p.id)),
+                roleRelevance = roleRelevance(p, userSkills)
+              )
             ),
             total = result.total,
             offset = query.offset,
@@ -460,6 +470,20 @@ object ProjectService:
           case (Some(t), None) => Some(t)
           case (None, Some(tx)) => Some(tx)
           case (None, None) => None
+
+      private def roleRelevance(project: Project, userSkills: List[UserRoleTypeSkills]): Map[ProjectRoleId, Double] =
+        if userSkills.isEmpty then Map.empty
+        else project.roles.map(r => r.roleId -> roleRelevanceScore(r, userSkills)).toMap
+
+      private def roleRelevanceScore(role: ProjectRole, userSkills: List[UserRoleTypeSkills]): Double =
+        if role.skills.isEmpty then 0.0
+        else
+          val userSkillIds = userSkills
+            .filter(_.roleTypeId == role.roleType.id)
+            .flatMap(_.skills.map(_.skillId))
+            .toSet
+          val matched = role.skills.count(s => userSkillIds.contains(s.skillId))
+          math.round(matched.toDouble / role.skills.size * 100.0) / 100.0
 
       private def loadWithLikes(userId: UserId, ids: List[ProjectId], total: Long, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse] =
         for {

@@ -4443,6 +4443,7 @@ components:
       - placesCount
       - minPlacesCount
       - applicationsCount
+      - relevance
       properties:
         roleId:
           type: string
@@ -4470,6 +4471,9 @@ components:
           format: int32
         isAppliedByMe:
           type: boolean
+        relevance:
+          type: number
+          format: double
     ProjectSearchResponse:
       title: ProjectSearchResponse
       type: object
