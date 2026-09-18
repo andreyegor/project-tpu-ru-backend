@@ -30,6 +30,12 @@ object TimesheetRoutes:
     .out(jsonBody[SprintGradingStatusResponse].description("Матрица оценивания студентов за спринт"))
     .errorOut(timesheetErrorOutput)
 
+  // GET /api/projects/{projectId}/timesheet/summary
+  private val getProjectTimesheetSummaryEndpoint = endpoint.get
+    .in("projects" / path[ProjectId]("projectId") / "timesheet" / "summary")
+    .out(jsonBody[ProjectTimesheetSummaryResponse].description("Сводная ведомость часов студентов по всем спринтам проекта"))
+    .errorOut(timesheetErrorOutput)
+
   // POST /api/projects/{projectId}/sprints/{sprintId}/hours
   private val submitSprintHoursEndpoint = endpoint.post
     .in("projects" / path[ProjectId]("projectId") / "sprints" / path[SprintId]("sprintId") / "hours")
@@ -44,7 +50,12 @@ object TimesheetRoutes:
     .errorOut(timesheetErrorOutput)
 
   def authedEndpoints: List[AnyEndpoint] =
-    List(getGradingStatusEndpoint, submitSprintHoursEndpoint, unblockProjectEndpoint).map(_.tag("timesheet"))
+    List(
+      getGradingStatusEndpoint,
+      getProjectTimesheetSummaryEndpoint,
+      submitSprintHoursEndpoint,
+      unblockProjectEndpoint
+    ).map(_.tag("timesheet"))
 
   def routes[F[_]: Async](
     timesheetService: TimesheetService[F],
@@ -56,6 +67,13 @@ object TimesheetRoutes:
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
       .serverLogic { (userId: UserId) => (projectId, sprintId) =>
         timesheetService.getGradingStatus(projectId, sprintId, userId).value.map(_.leftMap(appErrorToTapir))
+      }
+
+    val summaryServer = getProjectTimesheetSummaryEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (userId: UserId) => projectId =>
+        timesheetService.getProjectTimesheetSummary(projectId, userId).value.map(_.leftMap(appErrorToTapir))
       }
 
     val submitHoursServer = submitSprintHoursEndpoint
@@ -71,11 +89,11 @@ object TimesheetRoutes:
     val unblockServer = unblockProjectEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (userId: UserId) => (projectId) =>
+      .serverLogic { (userId: UserId) => projectId =>
         timesheetService
           .unblockProject(projectId, userId)
           .value
           .map(_.leftMap(appErrorToTapir))
       }
 
-    serverInterpreter[F].toRoutes(List(statusServer, submitHoursServer, unblockServer))
+    serverInterpreter[F].toRoutes(List(statusServer, summaryServer, submitHoursServer, unblockServer))

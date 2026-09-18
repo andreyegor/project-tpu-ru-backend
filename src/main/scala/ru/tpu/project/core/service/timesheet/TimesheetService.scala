@@ -20,14 +20,11 @@ import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
-import ru.tpu.project.core.domain.project.sprint.GradingState
-import ru.tpu.project.core.domain.project.sprint.ProjectOverride
-import ru.tpu.project.core.domain.project.sprint.Sprint
-import ru.tpu.project.core.domain.project.sprint.SprintId
-import ru.tpu.project.core.domain.project.sprint.WeekNumber
+import ru.tpu.project.core.domain.project.sprint.*
 import ru.tpu.project.core.domain.project.sprint.dto.*
+import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.domain.user.roles.admin.Admin
+import ru.tpu.project.core.domain.user.roles.UserCapability
 
 trait TimesheetService[F[_]]:
   def getGradingStatus(
@@ -35,6 +32,11 @@ trait TimesheetService[F[_]]:
     sprintId: SprintId,
     currentUserId: UserId
   ): EitherT[F, AppError, SprintGradingStatusResponse]
+
+  def getProjectTimesheetSummary(
+    projectId: ProjectId,
+    currentUserId: UserId
+  ): EitherT[F, AppError, ProjectTimesheetSummaryResponse]
 
   def submitSprintHours(
     projectId: ProjectId,
@@ -123,10 +125,10 @@ object TimesheetService:
           if isBlocked then GradingState.BlockedOverdue
           else deriveOverallState(studentStatuses.flatMap(_.weeks.map(_.state)))
 
-        isMentorOrAdmin = project.ownerId == currentUser.userId || currentUser.roles.exists(_.typeMeta == Admin)
+        canGrade = hasGradingAccess(currentUser, project)
         isStudentInProject = studentStatuses.exists(_.studentId == currentUser.userId)
         _ <- EitherT.cond[F](
-          isMentorOrAdmin || isStudentInProject,
+          canGrade || isStudentInProject,
           (),
           AccessError.Forbidden(
             "NOT_A_PROJECT_PARTICIPANT",
@@ -134,10 +136,78 @@ object TimesheetService:
           ): AppError
         )
         filteredStudents =
-          if isMentorOrAdmin then studentStatuses
+          if canGrade then studentStatuses
           else studentStatuses.filter(_.studentId == currentUser.userId)
 
       } yield SprintGradingStatusResponse(sprintId, overallState, filteredStudents)
+
+    override def getProjectTimesheetSummary(
+      projectId: ProjectId,
+      currentUserId: UserId
+    ): EitherT[F, AppError, ProjectTimesheetSummaryResponse] =
+      for {
+        currentUser <- userRepo.find(currentUserId).leftWiden[AppError].flatMap { opt =>
+          EitherT.fromOption[F](opt, RepositoryError.NotFound("USER_NOT_FOUND", s"User $currentUserId not found"): AppError)
+        }
+
+        project <- projectRepo.find(projectId).leftWiden[AppError].flatMap { opt =>
+          EitherT.fromOption[F](opt, RepositoryError.NotFound("PROJECT_NOT_FOUND", s"Project $projectId not found"): AppError)
+        }
+
+        (projectStart, projectEnd) <- EitherT.fromEither[F](projectSprintRange(project))
+        projectSprints <- sprintRepo.findByDateRange(projectStart, projectEnd).leftWiden[AppError]
+        sortedSprints = projectSprints.sortBy(_.startDate)
+
+        activeStudentIds <- hoursRepo.findActiveStudentIds(projectId).leftWiden[AppError]
+        allHours <- hoursRepo.findHoursForProject(projectId).leftWiden[AppError]
+
+        allStudentIds = (activeStudentIds ++ allHours.map(_._1)).distinct
+        usersList <- userRepo.findMany(allStudentIds).leftWiden[AppError]
+        usersMap = usersList.map(u => u.userId -> u).toMap
+
+        canGrade = hasGradingAccess(currentUser, project)
+        isStudentInProject = allStudentIds.contains(currentUser.userId)
+        _ <- EitherT.cond[F](
+          canGrade || isStudentInProject,
+          (),
+          AccessError.Forbidden(
+            "NOT_A_PROJECT_PARTICIPANT",
+            s"User ${currentUser.userId.value} is not a participant of project ${projectId.value}"
+          ): AppError
+        )
+
+        hoursMap = allHours.map { case (uId, sId, wNum, h) => ((uId, sId, wNum.value), h) }.toMap
+
+        studentSummaries = allStudentIds.flatMap { uId =>
+          usersMap.get(uId).map { user =>
+            val sprints = sortedSprints.map { sprint =>
+              val w1 = hoursMap.get((user.userId, sprint.sprintId, 1))
+              val w2 = hoursMap.get((user.userId, sprint.sprintId, 2))
+              val hoursByWeeks = List(w1, w2)
+              val sprintTotal = hoursByWeeks.flatten.map(_.value).sum
+
+              StudentSprintHoursSummary(
+                sprintId = sprint.sprintId,
+                hoursByWeeks = hoursByWeeks,
+                totalHours = sprintTotal
+              )
+            }
+            val overallTotal = sprints.map(_.totalHours).sum
+
+            StudentTimesheetSummary(
+              studentId = user.userId,
+              studentName = s"${user.meta.lastName} ${user.meta.firstName}",
+              totalHours = overallTotal,
+              sprints = sprints
+            )
+          }
+        }
+
+        filteredStudents =
+          if canGrade then studentSummaries
+          else studentSummaries.filter(_.studentId == currentUser.userId)
+
+      } yield ProjectTimesheetSummaryResponse(projectId, filteredStudents)
 
     override def submitSprintHours(
       projectId: ProjectId,
@@ -160,11 +230,11 @@ object TimesheetService:
 
         _ <- validateSprintBelongsToProject(sprint, project)
 
-        // Check mentor/admin permissions
+        // Капабилити mentor/admin
         _ <- EitherT.cond[F](
-          project.ownerId == currentUser.userId || currentUser.roles.exists(_.typeMeta == Admin),
+          hasGradingAccess(currentUser, project),
           (),
-          AccessError.Forbidden("FORBIDDEN", "Only project owner or admin can grade sprint hours"): AppError
+          AccessError.Forbidden("FORBIDDEN", "Only project owner with grading capability or admin can grade sprint hours"): AppError
         )
 
         nowInstant = clock.instant()
@@ -230,8 +300,9 @@ object TimesheetService:
           EitherT.fromOption[F](opt, RepositoryError.NotFound("USER_NOT_FOUND", s"User $adminUserId not found"): AppError)
         }
 
-        _ <- EitherT.fromOption[F](
-          adminUser.roles.find(_.typeMeta == Admin),
+        _ <- EitherT.cond[F](
+          adminUser.capabilities.contains(UserCapability.CanUnblockProjects),
+          (),
           AccessError.Forbidden("FORBIDDEN", "Only admin can unblock projects"): AppError
         )
 
@@ -247,6 +318,10 @@ object TimesheetService:
 
         _ <- overrideRepo.saveOverride(overrideObj).leftWiden[AppError]
       } yield ()
+
+    private def hasGradingAccess(user: User, project: Project): Boolean =
+      user.capabilities.contains(UserCapability.CanGradeAnySprintHours) ||
+        (user.userId == project.ownerId && user.capabilities.contains(UserCapability.CanGradeOwnSprintHours))
 
     private def projectSprintRange(project: Project): Either[AppError, (LocalDate, LocalDate)] =
       val sortedCheckpoints = project.checkpoints.checkpoints.sortBy(_.deadline)

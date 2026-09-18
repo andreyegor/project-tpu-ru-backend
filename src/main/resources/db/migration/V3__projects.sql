@@ -142,6 +142,7 @@ CREATE TABLE
     project_role_places (
         role_id VARCHAR(16) NOT NULL REFERENCES project_roles (role_id) ON DELETE CASCADE,
         user_id INT NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+        joined_at TIMESTAMP WITH TIME ZONE NOT NULL,
         PRIMARY KEY (role_id, user_id)
     );
 
