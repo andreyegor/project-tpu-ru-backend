@@ -2053,6 +2053,15 @@ paths:
               example:
                 code: CHECKPOINT_NOT_FOUND
                 msg: Checkpoint not found
+        '409':
+          description: Checkpoint date ranges must not overlap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_OVERLAP
+                msg: Checkpoint date range overlaps an existing checkpoint
         default:
           description: ''
           content:
@@ -2113,6 +2122,15 @@ paths:
               example:
                 code: CHECKPOINT_NOT_FOUND
                 msg: Checkpoint not found
+        '409':
+          description: Checkpoint date ranges must not overlap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_OVERLAP
+                msg: Checkpoint date range overlaps an existing checkpoint
         default:
           description: ''
           content:
@@ -2160,6 +2178,60 @@ paths:
               example:
                 code: CHECKPOINT_NOT_FOUND
                 msg: Checkpoint not found
+        '409':
+          description: Checkpoint date ranges must not overlap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_OVERLAP
+                msg: Checkpoint date range overlaps an existing checkpoint
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/checkpoints/current:
+    get:
+      tags:
+      - checkpoint
+      operationId: getProjectsCheckpointsCurrent
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCheckpoints'
+        '403':
+          description: You do not have permission to edit checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit checkpoints
+        '404':
+          description: Checkpoint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_NOT_FOUND
+                msg: Checkpoint not found
+        '409':
+          description: Checkpoint date ranges must not overlap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_OVERLAP
+                msg: Checkpoint date range overlaps an existing checkpoint
         default:
           description: ''
           content:
@@ -3270,6 +3342,15 @@ paths:
               example:
                 code: CHECKPOINT_NOT_FOUND
                 msg: Checkpoint not found
+        '409':
+          description: Checkpoint date ranges must not overlap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_OVERLAP
+                msg: Checkpoint date range overlaps an existing checkpoint
         default:
           description: ''
           content:
@@ -3324,6 +3405,15 @@ paths:
               example:
                 code: CHECKPOINT_NOT_FOUND
                 msg: Checkpoint not found
+        '409':
+          description: Checkpoint date ranges must not overlap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_OVERLAP
+                msg: Checkpoint date range overlaps an existing checkpoint
         default:
           description: ''
           content:
@@ -3934,11 +4024,7 @@ components:
     CreateCheckpointPayload:
       title: CreateCheckpointPayload
       type: object
-      required:
-      - name
       properties:
-        name:
-          type: string
         checkpoints:
           type: array
           items:
@@ -4303,15 +4389,12 @@ components:
       type: object
       required:
       - id
-      - name
       properties:
         id:
           description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
             алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
           type: string
           format: nanoid
-        name:
-          type: string
         checkpoints:
           type: array
           items:
@@ -5102,11 +5185,7 @@ components:
     UpdateCheckpointPayload:
       title: UpdateCheckpointPayload
       type: object
-      required:
-      - name
       properties:
-        name:
-          type: string
         checkpoints:
           type: array
           items:

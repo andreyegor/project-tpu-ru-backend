@@ -283,13 +283,6 @@ object ProjectDoobie:
 
             checkpointIdNel = NonEmptyList.fromList(baseRows.map(_._9).distinct)
 
-            checkpointNameById <- checkpointIdNel match
-              case None => FC.pure(Map.empty[String, String])
-              case Some(cIds) =>
-                (fr"SELECT checkpoints_id, name FROM checkpoints WHERE" ++
-                  Fragments.in(fr"checkpoints_id", cIds))
-                  .query[(String, String)].to[List].map(_.toMap)
-
             checkpointItemsById <- checkpointIdNel match
               case None => FC.pure(Map.empty[String, List[ProjectCheckpoint]])
               case Some(cIds) =>
@@ -393,9 +386,8 @@ object ProjectDoobie:
                 val id = ProjectId.unsafe(pId)
                 val partner = partnerByProject(pId)
                 val status = ProjectStatus.valueOf(statusName)
-                val checkName = checkpointNameById.getOrElse(checkId, "")
                 val checkItems = checkpointItemsById.getOrElse(checkId, List.empty)
-                val checkpoints = ProjectCheckpoints(ProjectCheckpointId.unsafe(checkId), SafeString.trust(checkName), checkItems)
+                val checkpoints = ProjectCheckpoints(ProjectCheckpointId.unsafe(checkId), checkItems)
                 val roles = rolesByProject.getOrElse(pId, List.empty).toSet
                 val primaryTag = primaryTagByProject(pId)
                 val tags = tagsByProject.getOrElse(pId, List.empty).toSet

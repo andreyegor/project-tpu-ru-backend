@@ -201,7 +201,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     ownerId = managerId,
     partner = ProjectPartner(ProjectPartnerId.random, SafeString.trust("Тест"), None),
     status = ProjectStatus.Pending,
-    checkpoints = ProjectCheckpoints(ProjectCheckpointId.random, name = SafeString.trust("chk_1"), checkpoints = List(ProjectCheckpoint(SafeString.trust("ЗАГОЛОВОК ЧЕКПОИНТА"), now))),
+    checkpoints = ProjectCheckpoints(ProjectCheckpointId.random, checkpoints = List(ProjectCheckpoint(SafeString.trust("ЗАГОЛОВОК ЧЕКПОИНТА"), now))),
     roles = Set(
       ProjectRole.create(
         oldRoleId,

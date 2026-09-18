@@ -6,11 +6,8 @@ import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
-import ru.tpu.project.core.domain.common.strings.SafeString
-
 case class ProjectCheckpoints(
   id: ProjectCheckpointId,
-  name: SafeString[0, 255],
   checkpoints: List[ProjectCheckpoint]
 )
 

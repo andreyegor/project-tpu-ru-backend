@@ -23,12 +23,10 @@ import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.routes.checkpoint.CheckpointErrors.checkpointErrorOutput
 
 case class CreateCheckpointPayload(
-  name: String,
   checkpoints: List[ProjectCheckpoint]
 )
 
 case class UpdateCheckpointPayload(
-  name: String,
   checkpoints: List[ProjectCheckpoint]
 )
 
@@ -44,6 +42,11 @@ object CheckpointRoutes:
 
   private val getCheckpointEndpoint = endpoint.get
     .in("projects" / "checkpoints" / path[String]("checkpointId"))
+    .out(jsonBody[ProjectCheckpoints])
+    .errorOut(checkpointErrorOutput)
+
+  private val getCurrentCheckpointEndpoint = endpoint.get
+    .in("projects" / "checkpoints" / "current")
     .out(jsonBody[ProjectCheckpoints])
     .errorOut(checkpointErrorOutput)
 
@@ -65,7 +68,7 @@ object CheckpointRoutes:
     .errorOut(checkpointErrorOutput)
 
   def publicEndpoints: List[AnyEndpoint] =
-    List(getCheckpointEndpoint).map(_.tag("checkpoint"))
+    List(getCheckpointEndpoint, getCurrentCheckpointEndpoint).map(_.tag("checkpoint"))
 
   def authedEndpoints: List[AnyEndpoint] =
     List(
@@ -84,7 +87,11 @@ object CheckpointRoutes:
           .value
           .map(_.leftMap(_.toTapir))
       }
-    serverInterpreter[F].toRoutes(List(getCheckpointServer))
+
+    val getCurrentCheckpointServer = getCurrentCheckpointEndpoint
+      .serverLogic(_ => checkpointService.getCurrent.value.map(_.leftMap(_.toTapir)))
+
+    serverInterpreter[F].toRoutes(List(getCurrentCheckpointServer, getCheckpointServer))
 
   def authed[F[_]: Async](
     checkpointService: CheckpointService[F],
@@ -106,7 +113,7 @@ object CheckpointRoutes:
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
       .serverLogic { (userId: UserId) => payload =>
         checkpointService
-          .create(userId, payload.name, payload.checkpoints)
+          .create(userId, payload.checkpoints)
           .value
           .map(_.leftMap(_.toTapir))
       }
@@ -117,7 +124,7 @@ object CheckpointRoutes:
       .serverLogic { (userId: UserId) => (checkpointIdStr, payload) =>
         val checkpointId = ProjectCheckpointId.unsafe(checkpointIdStr)
         checkpointService
-          .update(userId, checkpointId, payload.name, payload.checkpoints)
+          .update(userId, checkpointId, payload.checkpoints)
           .value
           .map(_.leftMap(_.toTapir))
       }
