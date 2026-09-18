@@ -528,7 +528,7 @@ object ProjectService:
           isAdmin = callerCaps.contains(UserCapability.CanManageAnyProjectTeams)
 
           // TODO: пока что не даём доступ наставнику, позже будет добавлено
-          //isOwnerAndHasCap = existingProject.ownerId == callerId && callerCaps.contains(UserCapability.CanManageOwnProjectTeams)
+          // isOwnerAndHasCap = existingProject.ownerId == callerId && callerCaps.contains(UserCapability.CanManageOwnProjectTeams)
 
           _ <- EitherT.cond[F](
             isAdmin,
