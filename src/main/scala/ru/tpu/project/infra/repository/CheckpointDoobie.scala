@@ -24,39 +24,96 @@ object CheckpointDoobie:
 
     new CheckpointRepository[F]:
 
-      override def create(name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, RepositoryError, ProjectCheckpointId] =
+      private def overlapsExisting(
+        checkpoints: List[ProjectCheckpoint],
+        excludedId: Option[ProjectCheckpointId] = None
+      ): ConnectionIO[Boolean] =
+        checkpoints.map(_.deadline) match
+          case Nil => false.pure[ConnectionIO]
+          case deadlines =>
+            val start = deadlines.min
+            val end = deadlines.max
+            val excluded = excludedId.fold(Fragment.empty)(id => fr"AND checkpoints_id <> ${id.value}")
+            (fr"""
+              SELECT EXISTS (
+                SELECT 1
+                FROM checkpoint_items
+                WHERE TRUE
+            """ ++ excluded ++ fr"""
+                GROUP BY checkpoints_id
+                HAVING daterange(MIN(deadline), MAX(deadline), '[]') && daterange($start, $end, '[]')
+              )
+            """).query[Boolean].unique
+
+      private val overlapError = RepositoryError.Conflict(
+        "CHECKPOINT_OVERLAP",
+        "Checkpoint date range overlaps an existing checkpoint"
+      )
+
+      override def create(checkpoints: List[ProjectCheckpoint]): EitherT[F, RepositoryError, ProjectCheckpointId] =
         val checkpointId = ProjectCheckpointId.random
 
-        val transaction: ConnectionIO[Unit] = for {
-          _ <- sql"INSERT INTO checkpoints (checkpoints_id, name) VALUES (${checkpointId.value}, $name)".update.run
-          _ <- checkpoints.traverse { checkpoint =>
-            sql"""
-                    INSERT INTO checkpoint_items (checkpoints_id, title, deadline)
-                    VALUES (${checkpointId.value}, ${checkpoint.title.value}, ${checkpoint.deadline})
-                  """.update.run
-          }
-        } yield ()
+        val transaction: ConnectionIO[Either[RepositoryError, ProjectCheckpointId]] = for {
+          _ <- sql"SELECT pg_advisory_xact_lock(hashtext('checkpoint_periods'))".query[Unit].unique
+          overlaps <- overlapsExisting(checkpoints)
+          result <-
+            if overlaps then overlapError.asLeft[ProjectCheckpointId].pure[ConnectionIO]
+            else
+              for {
+                _ <- sql"INSERT INTO checkpoints (checkpoints_id) VALUES (${checkpointId.value})".update.run
+                _ <- checkpoints.traverse { checkpoint =>
+                  sql"""
+                          INSERT INTO checkpoint_items (checkpoints_id, title, deadline)
+                          VALUES (${checkpointId.value}, ${checkpoint.title.value}, ${checkpoint.deadline})
+                        """.update.run
+                }
+              } yield checkpointId.asRight[RepositoryError]
+        } yield result
 
-        runDoobie(transaction).map(_ => checkpointId)
+        runDoobie(transaction).subflatMap(identity)
 
       override def get(id: ProjectCheckpointId): EitherT[F, RepositoryError, Option[ProjectCheckpoints]] =
         val query: ConnectionIO[Option[ProjectCheckpoints]] = for {
           rows <- sql"""
-                    SELECT c.name, ci.title, ci.deadline
+                    SELECT ci.title, ci.deadline
                     FROM checkpoints c
                     LEFT JOIN checkpoint_items ci ON c.checkpoints_id = ci.checkpoints_id
                     WHERE c.checkpoints_id = ${id.value}
                     ORDER BY ci.deadline ASC
-                  """.query[(String, Option[String], Option[LocalDate])].to[List]
+                  """.query[(Option[String], Option[LocalDate])].to[List]
 
           result = if (rows.isEmpty) None
           else
-            val name = rows.head._1
-            val items = rows.collect { case (_, Some(title), Some(deadline)) =>
+            val items = rows.collect { case (Some(title), Some(deadline)) =>
               ProjectCheckpoint(SafeString.trust(title), deadline)
             }
-            Some(ProjectCheckpoints(id, SafeString.trust(name), items))
+            Some(ProjectCheckpoints(id, items))
         } yield result
+
+        runDoobie(query)
+
+      override def getCurrent: EitherT[F, RepositoryError, Option[ProjectCheckpoints]] =
+        val query = sql"""
+          SELECT c.checkpoints_id, ci.title, ci.deadline
+          FROM checkpoints c
+          JOIN checkpoint_items ci ON c.checkpoints_id = ci.checkpoints_id
+          WHERE c.checkpoints_id = (
+            SELECT checkpoints_id
+            FROM checkpoint_items
+            GROUP BY checkpoints_id
+            HAVING CURRENT_DATE BETWEEN MIN(deadline) AND MAX(deadline)
+            ORDER BY MIN(deadline)
+            LIMIT 1
+          )
+          ORDER BY ci.deadline
+        """.query[(String, String, LocalDate)].to[List].map { rows =>
+          rows.headOption.map { row =>
+            ProjectCheckpoints(
+              ProjectCheckpointId.unsafe(row._1),
+              rows.map(item => ProjectCheckpoint(SafeString.trust(item._2), item._3))
+            )
+          }
+        }
 
         runDoobie(query)
 
@@ -65,15 +122,15 @@ object CheckpointDoobie:
           total <- sql"SELECT COUNT(*) FROM checkpoints".query[Long].unique
 
           rows <- sql"""
-                    SELECT c.checkpoints_id, c.name, ci.title, ci.deadline
-                    FROM (
-                      SELECT checkpoints_id, name FROM checkpoints
+                     SELECT c.checkpoints_id, ci.title, ci.deadline
+                     FROM (
+                       SELECT checkpoints_id FROM checkpoints
                       ORDER BY checkpoints_id
                       LIMIT $limit OFFSET $offset
                     ) c
                     LEFT JOIN checkpoint_items ci ON c.checkpoints_id = ci.checkpoints_id
                     ORDER BY c.checkpoints_id, ci.deadline ASC
-                  """.query[(String, String, Option[String], Option[LocalDate])].to[List]
+                   """.query[(String, Option[String], Option[LocalDate])].to[List]
 
           checkpoints = rows
             .groupBy(_._1)
@@ -81,29 +138,35 @@ object CheckpointDoobie:
             .sortBy(_._1)
             .map { case (checkpointsId, items) =>
               val id = ProjectCheckpointId.unsafe(checkpointsId)
-              val name = items.head._2
-              val checkpointsList = items.collect { case (_, _, Some(title), Some(deadline)) =>
+              val checkpointsList = items.collect { case (_, Some(title), Some(deadline)) =>
                 ProjectCheckpoint(SafeString.trust(title), deadline)
               }
-              ProjectCheckpoints(id, SafeString.trust(name), checkpointsList)
+              ProjectCheckpoints(id, checkpointsList)
             }
         } yield FindAllCheckpointsResult(checkpoints, total, offset, limit)
 
         runDoobie(query)
 
-      override def update(id: ProjectCheckpointId, name: String, checkpoints: List[ProjectCheckpoint]): EitherT[F, RepositoryError, Int] =
-        val transaction: ConnectionIO[Int] = for {
-          _ <- sql"UPDATE checkpoints SET name = $name WHERE checkpoints_id = ${id.value}".update.run
-          _ <- sql"DELETE FROM checkpoint_items WHERE checkpoints_id = ${id.value}".update.run
-          _ <- checkpoints.traverse { checkpoint =>
-            sql"""
-                    INSERT INTO checkpoint_items (checkpoints_id, title, deadline)
-                    VALUES (${id.value}, ${checkpoint.title.value}, ${checkpoint.deadline})
-                  """.update.run
-          }
-        } yield 1
+      override def update(id: ProjectCheckpointId, checkpoints: List[ProjectCheckpoint]): EitherT[F, RepositoryError, Int] =
+        val transaction: ConnectionIO[Either[RepositoryError, Int]] = for {
+          _ <- sql"SELECT pg_advisory_xact_lock(hashtext('checkpoint_periods'))".query[Unit].unique
+          overlaps <- overlapsExisting(checkpoints, Some(id))
+          result <-
+            if overlaps then overlapError.asLeft[Int].pure[ConnectionIO]
+            else
+              for {
+                updated <- sql"SELECT COUNT(*) FROM checkpoints WHERE checkpoints_id = ${id.value}".query[Int].unique
+                _ <- sql"DELETE FROM checkpoint_items WHERE checkpoints_id = ${id.value}".update.run
+                _ <- checkpoints.traverse { checkpoint =>
+                  sql"""
+                          INSERT INTO checkpoint_items (checkpoints_id, title, deadline)
+                          VALUES (${id.value}, ${checkpoint.title.value}, ${checkpoint.deadline})
+                        """.update.run
+                }
+              } yield updated.asRight[RepositoryError]
+        } yield result
 
-        runDoobie(transaction)
+        runDoobie(transaction).subflatMap(identity)
 
       override def delete(id: ProjectCheckpointId): EitherT[F, RepositoryError, Int] =
         runDoobie(sql"DELETE FROM checkpoints WHERE checkpoints_id = ${id.value}".update.run)

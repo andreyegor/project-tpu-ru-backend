@@ -19,6 +19,11 @@ object CheckpointErrors:
     "You do not have permission to edit checkpoints"
   )
 
+  private val checkpointOverlapExample = ErrorPayload(
+    "CHECKPOINT_OVERLAP",
+    "Checkpoint date range overlaps an existing checkpoint"
+  )
+
   val checkpointErrorOutput: EndpointOutput[(StatusCode, ErrorPayload)] =
     oneOf[(StatusCode, ErrorPayload)](
       oneOfVariantValueMatcher(fixedStatusError(
@@ -28,6 +33,15 @@ object CheckpointErrors:
       )) {
         case (_, payload: ErrorPayload) =>
           payload.code == "CHECKPOINT_NOT_FOUND"
+      },
+
+      oneOfVariantValueMatcher(fixedStatusError(
+        StatusCode.Conflict,
+        "Checkpoint date ranges must not overlap.",
+        checkpointOverlapExample
+      )) {
+        case (_, payload: ErrorPayload) =>
+          payload.code == "CHECKPOINT_OVERLAP"
       },
 
       oneOfVariantValueMatcher(fixedStatusError(
