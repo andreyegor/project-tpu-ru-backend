@@ -1,5 +1,7 @@
 package ru.tpu.project.core.algebra.repository.project
 
+import java.time.Instant
+
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
@@ -8,8 +10,6 @@ import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.user.UserId
-
-import java.time.Instant
 
 trait CreateProjectPayload:
   def id: ProjectId

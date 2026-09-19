@@ -3,8 +3,10 @@ package ru.tpu.project.core.service.project
 import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.Json
-import io.circe.generic.semiauto.deriveEncoder
 import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
+import sttp.tapir.Schema
+
 import ru.tpu.project.core.domain.partner.ProjectPartner
 import ru.tpu.project.core.domain.project.CasePrdMeta
 import ru.tpu.project.core.domain.project.CaseProject
@@ -22,7 +24,6 @@ import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.user.UserId
-import sttp.tapir.Schema
 
 sealed trait ProjectResponse:
   def id: ProjectId

@@ -1,11 +1,17 @@
 package ru.tpu.project.core.service.project
 
-import CreateProjectRequest.given_Configuration
 import cats.syntax.all.*
 import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.derivation.Configuration
 import io.scalaland.chimney.dsl.*
+import sttp.tapir.FieldName
+import sttp.tapir.Schema
+import sttp.tapir.Schema.SName
+import sttp.tapir.SchemaType
+
+import java.time.Instant
+
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
@@ -20,12 +26,8 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.user.UserId
-import sttp.tapir.FieldName
-import sttp.tapir.Schema
-import sttp.tapir.Schema.SName
-import sttp.tapir.SchemaType
 
-import java.time.Instant
+import CreateProjectRequest.given_Configuration
 
 sealed trait CreateProjectRequest:
   def partnerId: ProjectPartnerId

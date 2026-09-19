@@ -8,6 +8,10 @@ import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
+
+import java.time.Instant
+import java.time.LocalDate.now
+
 import ru.tpu.project.core.algebra.client.search.IndexStats
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
@@ -69,9 +73,6 @@ import ru.tpu.project.core.domain.user.roles.student.School.ISHITR
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.service.common.CheckCapabilities
-
-import java.time.Instant
-import java.time.LocalDate.now
 
 class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 

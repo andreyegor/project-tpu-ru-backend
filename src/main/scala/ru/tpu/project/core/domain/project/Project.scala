@@ -1,5 +1,7 @@
 package ru.tpu.project.core.domain.project
 
+import java.time.Instant
+
 import ru.tpu.project.core.domain.partner.ProjectPartner
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
@@ -7,8 +9,6 @@ import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.user.UserId
-
-import java.time.Instant
 
 trait Project:
   def id: ProjectId
