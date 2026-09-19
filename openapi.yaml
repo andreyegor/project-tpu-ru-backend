@@ -3992,6 +3992,10 @@ components:
             алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
           type: string
           format: nanoid
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
         prdMeta:
           $ref: '#/components/schemas/CasePrdMeta'
         primaryTagId:
@@ -4053,6 +4057,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
         prdMeta:
           $ref: '#/components/schemas/UpdateCasePrdMeta'
         type:
@@ -4110,6 +4118,10 @@ components:
           $ref: '#/components/schemas/ProjectMeta'
         checkpoints:
           $ref: '#/components/schemas/ProjectCheckpoints'
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
         roles:
           type: array
           uniqueItems: true
@@ -4917,6 +4929,10 @@ components:
             алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
           type: string
           format: nanoid
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
         prdMeta:
           $ref: '#/components/schemas/RealPrdMeta'
         primaryTagId:
@@ -4978,6 +4994,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
         prdMeta:
           $ref: '#/components/schemas/UpdateRealPrdMeta'
         type:
@@ -5047,6 +5067,10 @@ components:
           $ref: '#/components/schemas/ProjectMeta'
         checkpoints:
           $ref: '#/components/schemas/ProjectCheckpoints'
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
         roles:
           type: array
           uniqueItems: true
@@ -5307,6 +5331,10 @@ components:
             алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
           type: string
           format: nanoid
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
         prdMeta:
           $ref: '#/components/schemas/StudyPrdMeta'
         primaryTagId:
@@ -5368,6 +5396,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectPlatformLink'
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
         prdMeta:
           $ref: '#/components/schemas/UpdateStudyPrdMeta'
         type:
@@ -5418,6 +5450,10 @@ components:
           $ref: '#/components/schemas/ProjectMeta'
         checkpoints:
           $ref: '#/components/schemas/ProjectCheckpoints'
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
         roles:
           type: array
           uniqueItems: true

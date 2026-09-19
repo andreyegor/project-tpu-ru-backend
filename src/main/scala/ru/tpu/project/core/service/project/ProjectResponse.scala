@@ -18,6 +18,7 @@ import ru.tpu.project.core.domain.project.RealPrdMeta
 import ru.tpu.project.core.domain.project.RealProject
 import ru.tpu.project.core.domain.project.StudyPrdMeta
 import ru.tpu.project.core.domain.project.StudyProject
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
@@ -30,6 +31,7 @@ sealed trait ProjectResponse:
   def partner: ProjectPartner
   def status: ProjectStatus
   def checkpoints: ProjectCheckpoints
+  def customCheckpoints: List[ProjectCheckpoint]
   def roles: Set[ProjectRoleView]
   def primaryTag: ProjectTag
   def tags: Set[ProjectTag]
@@ -48,6 +50,7 @@ object ProjectResponse:
     status: ProjectStatus,
     meta: ProjectMeta,
     checkpoints: ProjectCheckpoints,
+    customCheckpoints: List[ProjectCheckpoint],
     roles: Set[ProjectRoleView],
     primaryTag: ProjectTag,
     tags: Set[ProjectTag],
@@ -65,6 +68,7 @@ object ProjectResponse:
     status: ProjectStatus,
     meta: ProjectMeta,
     checkpoints: ProjectCheckpoints,
+    customCheckpoints: List[ProjectCheckpoint],
     roles: Set[ProjectRoleView],
     primaryTag: ProjectTag,
     tags: Set[ProjectTag],
@@ -82,6 +86,7 @@ object ProjectResponse:
     status: ProjectStatus,
     meta: ProjectMeta,
     checkpoints: ProjectCheckpoints,
+    customCheckpoints: List[ProjectCheckpoint],
     roles: Set[ProjectRoleView],
     primaryTag: ProjectTag,
     tags: Set[ProjectTag],
@@ -94,7 +99,6 @@ object ProjectResponse:
   ) extends ProjectResponse
   given Encoder[StudyProjectResponse] = deriveEncoder
   given Decoder[StudyProjectResponse] = deriveDecoder
-
   given Encoder[CaseProjectResponse] = deriveEncoder
   given Decoder[CaseProjectResponse] = deriveDecoder
 
@@ -129,11 +133,11 @@ object ProjectResponse:
       )
     p match
       case s: StudyProject =>
-        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.roles.map(toView), s.primaryTag, s.tags, s.prdMeta, s.repository, s.taskTracker, s.otherPlatforms, s.isPromoted, isLikedByMe)
+        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.customCheckpoints, s.roles.map(toView), s.primaryTag, s.tags, s.prdMeta, s.repository, s.taskTracker, s.otherPlatforms, s.isPromoted, isLikedByMe)
       case c: CaseProject =>
-        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.roles.map(toView), c.primaryTag, c.tags, c.prdMeta, c.repository, c.taskTracker, c.otherPlatforms, c.isPromoted, isLikedByMe)
+        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.customCheckpoints, c.roles.map(toView), c.primaryTag, c.tags, c.prdMeta, c.repository, c.taskTracker, c.otherPlatforms, c.isPromoted, isLikedByMe)
       case r: RealProject =>
-        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.roles.map(toView), r.primaryTag, r.tags, r.prdMeta, r.repository, r.taskTracker, r.otherPlatforms, r.isPromoted, isLikedByMe)
+        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.customCheckpoints, r.roles.map(toView), r.primaryTag, r.tags, r.prdMeta, r.repository, r.taskTracker, r.otherPlatforms, r.isPromoted, isLikedByMe)
 
   given Decoder[ProjectResponse] =
     summon[Decoder[StudyProjectResponse]].map(identity[ProjectResponse])

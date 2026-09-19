@@ -1,5 +1,6 @@
 package ru.tpu.project.core.domain.project.usecase.dto
 
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
@@ -14,5 +15,6 @@ case class DtoProjectUpdate(
   tagsToDelete: Set[ProjectTagId],
   repository: List[ProjectPlatformLink],
   taskTracker: List[ProjectPlatformLink],
-  otherPlatforms: List[ProjectPlatformLink]
+  otherPlatforms: List[ProjectPlatformLink],
+  customCheckpoints: List[ProjectCheckpoint]
 )

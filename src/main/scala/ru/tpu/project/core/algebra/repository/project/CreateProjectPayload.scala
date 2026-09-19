@@ -4,6 +4,7 @@ import java.time.Instant
 
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRole
@@ -16,6 +17,7 @@ trait CreateProjectPayload:
   def partnerId: ProjectPartnerId
   def status: ProjectStatus
   def checkpoints: ProjectCheckpointId
+  def customCheckpoints: List[ProjectCheckpoint]
   def roles: Set[ProjectRole]
   def primaryTagId: ProjectTagId
   def tags: Set[ProjectTagId]
@@ -34,6 +36,7 @@ case class CreateStudyProjectPayload(
   partnerId: ProjectPartnerId,
   status: ProjectStatus,
   checkpoints: ProjectCheckpointId,
+  customCheckpoints: List[ProjectCheckpoint],
   roles: Set[ProjectRole],
   primaryTagId: ProjectTagId,
   tags: Set[ProjectTagId],
@@ -53,6 +56,7 @@ case class CreateCaseProjectPayload(
   partnerId: ProjectPartnerId,
   status: ProjectStatus,
   checkpoints: ProjectCheckpointId,
+  customCheckpoints: List[ProjectCheckpoint],
   roles: Set[ProjectRole],
   primaryTagId: ProjectTagId,
   tags: Set[ProjectTagId],
@@ -72,6 +76,7 @@ case class CreateRealProjectPayload(
   partnerId: ProjectPartnerId,
   status: ProjectStatus,
   checkpoints: ProjectCheckpointId,
+  customCheckpoints: List[ProjectCheckpoint],
   roles: Set[ProjectRole],
   primaryTagId: ProjectTagId,
   tags: Set[ProjectTagId],

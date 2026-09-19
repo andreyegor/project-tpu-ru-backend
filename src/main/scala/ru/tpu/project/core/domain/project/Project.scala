@@ -3,6 +3,7 @@ package ru.tpu.project.core.domain.project
 import java.time.Instant
 
 import ru.tpu.project.core.domain.partner.ProjectPartner
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoints
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRole
@@ -15,6 +16,7 @@ trait Project:
   def partner: ProjectPartner
   def status: ProjectStatus
   def checkpoints: ProjectCheckpoints
+  def customCheckpoints: List[ProjectCheckpoint]
   def roles: Set[ProjectRole]
   def primaryTag: ProjectTag
   def tags: Set[ProjectTag]
@@ -34,6 +36,7 @@ case class StudyProject(
   partner: ProjectPartner,
   status: ProjectStatus,
   checkpoints: ProjectCheckpoints,
+  customCheckpoints: List[ProjectCheckpoint],
   roles: Set[ProjectRole],
   primaryTag: ProjectTag,
   tags: Set[ProjectTag],
@@ -54,6 +57,7 @@ case class CaseProject(
   partner: ProjectPartner,
   status: ProjectStatus,
   checkpoints: ProjectCheckpoints,
+  customCheckpoints: List[ProjectCheckpoint],
   roles: Set[ProjectRole],
   primaryTag: ProjectTag,
   tags: Set[ProjectTag],
@@ -74,6 +78,7 @@ case class RealProject(
   partner: ProjectPartner,
   status: ProjectStatus,
   checkpoints: ProjectCheckpoints,
+  customCheckpoints: List[ProjectCheckpoint],
   roles: Set[ProjectRole],
   primaryTag: ProjectTag,
   tags: Set[ProjectTag],

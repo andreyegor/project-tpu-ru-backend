@@ -17,6 +17,7 @@ import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRole
@@ -33,6 +34,7 @@ sealed trait CreateProjectRequest:
   def meta: ProjectMeta
   def roles: Set[CreateProjectRolePayload]
   def checkpoints: ProjectCheckpointId
+  def customCheckpoints: List[ProjectCheckpoint]
   def primaryTagId: ProjectTagId
   def tagIds: Set[ProjectTagId]
   def repository: List[ProjectPlatformLink]
@@ -65,6 +67,7 @@ object CreateProjectRequest:
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
+    customCheckpoints: List[ProjectCheckpoint],
     prdMeta: StudyPrdMeta,
     primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId],
@@ -90,6 +93,7 @@ object CreateProjectRequest:
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
+    customCheckpoints: List[ProjectCheckpoint],
     prdMeta: CasePrdMeta,
     primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId],
@@ -115,6 +119,7 @@ object CreateProjectRequest:
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
+    customCheckpoints: List[ProjectCheckpoint],
     prdMeta: RealPrdMeta,
     primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId],
