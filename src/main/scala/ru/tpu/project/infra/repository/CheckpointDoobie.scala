@@ -97,13 +97,23 @@ object CheckpointDoobie:
           SELECT c.checkpoints_id, ci.title, ci.deadline
           FROM checkpoints c
           JOIN checkpoint_items ci ON c.checkpoints_id = ci.checkpoints_id
-          WHERE c.checkpoints_id = (
-            SELECT checkpoints_id
-            FROM checkpoint_items
-            GROUP BY checkpoints_id
-            HAVING CURRENT_DATE BETWEEN MIN(deadline) AND MAX(deadline)
-            ORDER BY MIN(deadline)
-            LIMIT 1
+          WHERE c.checkpoints_id = COALESCE(
+            (
+              SELECT checkpoints_id
+              FROM checkpoint_items
+              GROUP BY checkpoints_id
+              HAVING CURRENT_DATE BETWEEN MIN(deadline) AND MAX(deadline)
+              ORDER BY MIN(deadline)
+              LIMIT 1
+            ),
+            (
+              SELECT checkpoints_id
+              FROM checkpoint_items
+              WHERE deadline >= CURRENT_DATE
+              GROUP BY checkpoints_id
+              ORDER BY MIN(deadline)
+              LIMIT 1
+            )
           )
           ORDER BY ci.deadline
         """.query[(String, String, LocalDate)].to[List].map { rows =>
