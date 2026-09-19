@@ -600,7 +600,7 @@ object ProjectDoobie:
         runDoobie(
           sql"""
             SELECT moderator_comment FROM projects WHERE project_id = ${id.value}
-          """.query[Option[SafeString[0,1023]]].unique
+          """.query[Option[SafeString[0, 1023]]].unique
         )
 
       override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[F, RepositoryError, Unit] =

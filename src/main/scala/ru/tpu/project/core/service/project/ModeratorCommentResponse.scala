@@ -5,10 +5,11 @@ import io.circe.Encoder
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
+
 import ru.tpu.project.core.domain.common.strings.SafeString
 
 case class ModeratorCommentResponse(
-  comment: Option[SafeString[0,1023]]
+  comment: Option[SafeString[0, 1023]]
 )
 
 object ModeratorCommentResponse:
