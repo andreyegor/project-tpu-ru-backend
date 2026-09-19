@@ -8,19 +8,19 @@ import io.circe.generic.semiauto.deriveEncoder
 import io.scalaland.chimney.Transformer
 import io.scalaland.chimney.dsl.into
 import io.scalaland.chimney.dsl.transformInto
-import sttp.tapir.FieldName
-import sttp.tapir.Schema
-import sttp.tapir.Schema.SName
-import sttp.tapir.SchemaType
-
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoAudienceSegmentUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
+import sttp.tapir.FieldName
+import sttp.tapir.Schema
+import sttp.tapir.Schema.SName
+import sttp.tapir.SchemaType
 
 sealed trait UpdateProjectRequest:
   def title: SafeString[35, 100]
@@ -31,6 +31,7 @@ sealed trait UpdateProjectRequest:
   def repository: List[ProjectPlatformLink]
   def taskTracker: List[ProjectPlatformLink]
   def otherPlatforms: List[ProjectPlatformLink]
+  def customCheckpoints: List[ProjectCheckpoint]
 
   def toDetailsUpdate: DtoProjectDetailsUpdate
 
@@ -46,6 +47,7 @@ object UpdateProjectRequest:
     repository: List[ProjectPlatformLink],
     taskTracker: List[ProjectPlatformLink],
     otherPlatforms: List[ProjectPlatformLink],
+    customCheckpoints: List[ProjectCheckpoint],
     prdMeta: UpdateStudyPrdMeta
   ) extends UpdateProjectRequest:
 
@@ -61,6 +63,7 @@ object UpdateProjectRequest:
     repository: List[ProjectPlatformLink],
     taskTracker: List[ProjectPlatformLink],
     otherPlatforms: List[ProjectPlatformLink],
+    customCheckpoints: List[ProjectCheckpoint],
     prdMeta: UpdateCasePrdMeta
   ) extends UpdateProjectRequest:
 
@@ -76,6 +79,7 @@ object UpdateProjectRequest:
     repository: List[ProjectPlatformLink],
     taskTracker: List[ProjectPlatformLink],
     otherPlatforms: List[ProjectPlatformLink],
+    customCheckpoints: List[ProjectCheckpoint],
     prdMeta: UpdateRealPrdMeta
   ) extends UpdateProjectRequest:
 

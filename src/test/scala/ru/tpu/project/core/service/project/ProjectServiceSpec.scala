@@ -3,14 +3,11 @@ package ru.tpu.project.core.service.project
 import cats.data.EitherT
 import cats.data.NonEmptyList
 import cats.effect.IO
+import io.circe.syntax.*
 import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
-
-import java.time.Instant
-import java.time.LocalDate.now
-
 import ru.tpu.project.core.algebra.client.search.IndexStats
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
@@ -72,6 +69,9 @@ import ru.tpu.project.core.domain.user.roles.student.School.ISHITR
 import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.service.common.CheckCapabilities
+
+import java.time.Instant
+import java.time.LocalDate.now
 
 class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
@@ -178,6 +178,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     meta = reqMeta,
     prdMeta = reqPrdMeta,
     checkpoints = ProjectCheckpointId.unsafe("1234567890123456"),
+    customCheckpoints = List(ProjectCheckpoint(SafeString.trust("КАСТОМНЫЙ ЧЕКПОИНТ ПРОЕКТА"), now)),
     roles = Set(CreateProjectRolePayload(roleTypeId = ProjectRoleTypeId.random, placesCount = 1, minPlacesCount = 1, skillIds = Set.empty)),
     primaryTagId = ProjectTagId.random,
     tagIds = Set(ProjectTagId.random),
@@ -202,6 +203,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     partner = ProjectPartner(ProjectPartnerId.random, SafeString.trust("Тест"), None),
     status = ProjectStatus.Pending,
     checkpoints = ProjectCheckpoints(ProjectCheckpointId.random, checkpoints = List(ProjectCheckpoint(SafeString.trust("ЗАГОЛОВОК ЧЕКПОИНТА"), now))),
+    customCheckpoints = List(),
     roles = Set(
       ProjectRole.create(
         oldRoleId,
@@ -238,12 +240,23 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     def subsetOrError(u: UserId, caps: Set[UserCapability]) =
       isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
+  test("CreateProjectRequest should fail decoding when customCheckpoints is omitted"):
+    val json = (createReq: CreateProjectRequest).asJson
+    val stripped = json.asObject.get.remove("customCheckpoints").asJson
+    val decoded = stripped.as[CreateProjectRequest]
+    decoded match
+      case Left(err: io.circe.DecodingFailure) =>
+        assert(err.getMessage.contains("customCheckpoints"), s"Expected customCheckpoints error, got: $err")
+      case other => fail(s"Expected DecodingFailure for missing customCheckpoints, got: $other")
+
   test("createProject should assemble project with Pending status, roles, and save it"):
     val mockProjectRepo = new ProjectRepository[IO]:
       override def create(p: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] =
         assertEquals(p.status, ProjectStatus.Pending)
         assert(p.roles.nonEmpty, "Project must have roles created")
         assert(p.checkpoints.value.nonEmpty, "Project must have checkpoint")
+        assert(p.customCheckpoints.nonEmpty, "Project must have custom checkpoints")
+        assertEquals(p.customCheckpoints, createReq.customCheckpoints)
         EitherT.pure(())
       override def find(id: ProjectId) = EitherT.pure(None)
       override def findTeam(id: ProjectId) = ???
@@ -316,7 +329,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       tagIds = Set.empty,
       repository = List.empty,
       taskTracker = List.empty,
-      otherPlatforms = List.empty
+      otherPlatforms = List.empty,
+      customCheckpoints = List.empty
     )
 
     val adminUser = User(
@@ -568,7 +582,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       tagIds = Set.empty,
       repository = List.empty,
       taskTracker = List.empty,
-      otherPlatforms = List.empty
+      otherPlatforms = List.empty,
+      customCheckpoints = List.empty
     )
 
     val service = ProjectService.impl[IO](new ProjectRepository[IO] {
@@ -597,6 +612,165 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     result match
       case Left(AccessError.Forbidden(code, _)) => assertEquals(code, "FORBIDDEN_EDIT_FIELD")
       case _ => fail("Expected FORBIDDEN_EDIT_FIELD")
+
+  test("updateProject should allow a mentor to replace custom checkpoints"):
+    val mentorId = managerId
+    val mentorUser = User(
+      userId = mentorId,
+      email = Email.unsafe("mentor@test.fun"),
+      profilePicture = Option.empty,
+      capabilities = Set.empty,
+      roles = Set(Mentor(mentorId)),
+      meta = UserMeta(
+        firstName = LimitedString.trust("Ментор"),
+        lastName = LimitedString.trust("Тестовый"),
+        bio = SafeString.trust("Тестовый ментор"),
+        skills = List.empty,
+        messengers = UserMessengers.empty,
+        portfolioLink = None
+      )
+    )
+    val mockUserRepo = new UserRepository[IO]:
+      override def find(u: UserId) = EitherT.pure(if u == mentorId then Some(mentorUser) else None)
+      override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
+      override def find(query: String, offset: Int, limit: Int) = ???
+      override def createOrUpdateRole[R <: Role](r: Role) = ???
+      override def deleteRole(r: Role) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
+      override def findCapabilities(u: UserId) = ???
+      override def findMany(ids: List[UserId]) = ???
+      override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+
+    val updateReq = UpdateProjectRequest.Study(
+      title = testTitle,
+      description = testDescription,
+      prdMeta = UpdateStudyPrdMeta(
+        prerequisites = testPrerequisites,
+        projectGoal = testProjectGoal,
+        keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
+      ),
+      roles = List.empty,
+      primaryTagId = keptTag.tagId,
+      tagIds = Set.empty,
+      repository = List.empty,
+      taskTracker = List.empty,
+      otherPlatforms = List.empty,
+      customCheckpoints = List(ProjectCheckpoint(SafeString.trust("НОВЫЙ КАСТОМНЫЙ ЧЕКПОИНТ МЕНТОРА"), now))
+    )
+
+    var receivedCustomCheckpoints: List[ProjectCheckpoint] = Nil
+
+    val service = ProjectService.impl[IO](new ProjectRepository[IO] {
+      override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) =
+        receivedCustomCheckpoints = updateDto.customCheckpoints
+        EitherT.pure(())
+      override def create(p: CreateProjectPayload) = ???
+      override def findTeam(id: ProjectId) = ???
+      override def findMany(ids: List[ProjectId]) = ???
+      override def findAllIds() = ???
+      override def delete(id: ProjectId) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Set.empty)
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
+      override def hasFreeSpots(roleId: ProjectRoleId) = ???
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+    }, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+
+    val result = service.updateProject(mentorId, testProjectId, updateReq).value.unsafeRunSync()
+
+    assert(result.isRight)
+    assertEquals(receivedCustomCheckpoints, updateReq.customCheckpoints)
+
+  test("updateProject should pass new custom checkpoints to repository when owner sends them"):
+    val ownerId = managerId
+    val ownerUser = User(
+      userId = ownerId,
+      email = Email.unsafe("owner@test.fun"),
+      profilePicture = Option.empty,
+      capabilities = Set.empty,
+      roles = Set(Default(ownerId)),
+      meta = UserMeta(
+        firstName = LimitedString.trust("Владелец"),
+        lastName = LimitedString.trust("Тестовый"),
+        bio = SafeString.trust("Тестовый владелец"),
+        skills = List.empty,
+        messengers = UserMessengers.empty,
+        portfolioLink = None
+      )
+    )
+    val mockUserRepo = new UserRepository[IO]:
+      override def find(u: UserId) = EitherT.pure(if u == ownerId then Some(ownerUser) else None)
+      override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
+      override def find(query: String, offset: Int, limit: Int) = ???
+      override def createOrUpdateRole[R <: Role](r: Role) = ???
+      override def deleteRole(r: Role) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
+      override def findCapabilities(u: UserId) = ???
+      override def findMany(ids: List[UserId]) = ???
+      override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+
+    val newCustomCheckpoints = List(
+      ProjectCheckpoint(SafeString.trust("ОБНОВЛЁННЫЙ КАСТОМНЫЙ ЧЕКПОИНТ"), now)
+    )
+    val updateReq = UpdateProjectRequest.Study(
+      title = testTitle,
+      description = testDescription,
+      prdMeta = UpdateStudyPrdMeta(
+        prerequisites = testPrerequisites,
+        projectGoal = testProjectGoal,
+        keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
+      ),
+      roles = List.empty,
+      primaryTagId = keptTag.tagId,
+      tagIds = Set.empty,
+      repository = List.empty,
+      taskTracker = List.empty,
+      otherPlatforms = List.empty,
+      customCheckpoints = newCustomCheckpoints
+    )
+
+    var receivedCustomCheckpoints: List[ProjectCheckpoint] = Nil
+
+    val service = ProjectService.impl[IO](new ProjectRepository[IO] {
+      override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) =
+        receivedCustomCheckpoints = updateDto.customCheckpoints
+        EitherT.pure(())
+      override def create(p: CreateProjectPayload) = ???
+      override def findTeam(id: ProjectId) = ???
+      override def findMany(ids: List[ProjectId]) = ???
+      override def findAllIds() = ???
+      override def delete(id: ProjectId) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Set.empty)
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
+      override def hasFreeSpots(roleId: ProjectRoleId) = ???
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+    }, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+
+    val result = service.updateProject(ownerId, testProjectId, updateReq).value.unsafeRunSync()
+
+    assert(result.isRight)
+    assertEquals(receivedCustomCheckpoints, newCustomCheckpoints)
 
   test("reviewProject should require non-empty comment for NeedsRework or Rejected verdict"):
     val moderatorId = UserId(10)

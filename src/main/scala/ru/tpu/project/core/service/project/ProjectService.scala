@@ -8,7 +8,6 @@ import cats.implicits.catsSyntaxApplicativeError
 import cats.implicits.toBifunctorOps
 import cats.implicits.toFlatMapOps
 import org.typelevel.log4cats.Logger
-
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
@@ -273,7 +272,8 @@ object ProjectService:
             tagsToDelete = existingTagIds -- incomingTagIds,
             repository = req.repository,
             taskTracker = req.taskTracker,
-            otherPlatforms = req.otherPlatforms
+            otherPlatforms = req.otherPlatforms,
+            customCheckpoints = req.customCheckpoints
           )
 
           _ <- projectRepo.updateProjectAggregated(projectId, updateDto).leftWiden[AppError]

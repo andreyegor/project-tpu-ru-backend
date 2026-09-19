@@ -1,22 +1,17 @@
 package ru.tpu.project.core.service.project
 
+import CreateProjectRequest.given_Configuration
 import cats.syntax.all.*
 import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.derivation.Configuration
 import io.scalaland.chimney.dsl.*
-import sttp.tapir.FieldName
-import sttp.tapir.Schema
-import sttp.tapir.Schema.SName
-import sttp.tapir.SchemaType
-
-import java.time.Instant
-
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRole
@@ -25,14 +20,19 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.user.UserId
+import sttp.tapir.FieldName
+import sttp.tapir.Schema
+import sttp.tapir.Schema.SName
+import sttp.tapir.SchemaType
 
-import CreateProjectRequest.given_Configuration
+import java.time.Instant
 
 sealed trait CreateProjectRequest:
   def partnerId: ProjectPartnerId
   def meta: ProjectMeta
   def roles: Set[CreateProjectRolePayload]
   def checkpoints: ProjectCheckpointId
+  def customCheckpoints: List[ProjectCheckpoint]
   def primaryTagId: ProjectTagId
   def tagIds: Set[ProjectTagId]
   def repository: List[ProjectPlatformLink]
@@ -65,6 +65,7 @@ object CreateProjectRequest:
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
+    customCheckpoints: List[ProjectCheckpoint],
     prdMeta: StudyPrdMeta,
     primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId],
@@ -90,6 +91,7 @@ object CreateProjectRequest:
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
+    customCheckpoints: List[ProjectCheckpoint],
     prdMeta: CasePrdMeta,
     primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId],
@@ -115,6 +117,7 @@ object CreateProjectRequest:
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
+    customCheckpoints: List[ProjectCheckpoint],
     prdMeta: RealPrdMeta,
     primaryTagId: ProjectTagId,
     tagIds: Set[ProjectTagId],

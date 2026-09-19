@@ -7,10 +7,6 @@ import cats.syntax.all.*
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
-
-import java.time.Instant
-import java.time.LocalDate
-
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.common.lists.LimitedList
@@ -39,6 +35,9 @@ import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.UserId
+
+import java.time.Instant
+import java.time.LocalDate
 
 object ProjectDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): ProjectRepository[F] =
@@ -158,6 +157,13 @@ object ProjectDoobie:
                       )
                     """.update.run
           _ <- insertDetails
+
+          _ <- p.customCheckpoints.traverse { checkpoint =>
+            sql"""
+                INSERT INTO project_custom_checkpoints (project_id, title, deadline)
+                VALUES (${p.id.value}, ${checkpoint.title.value}, ${checkpoint.deadline})
+              """.update.run
+          }
 
           _ <- p.roles.toList.traverse { role =>
             for {
@@ -291,6 +297,12 @@ object ProjectDoobie:
                   .query[(String, String, LocalDate)].to[List]
                   .map(_.groupMap(_._1)(t => ProjectCheckpoint(SafeString.trust(t._2), t._3)))
 
+            customCheckpointsByProject <-
+            (fr"SELECT project_id, title, deadline FROM project_custom_checkpoints WHERE" ++
+              Fragments.in(fr"project_id", idStrs) ++ fr"ORDER BY deadline ASC")
+              .query[(String, String, LocalDate)].to[List]
+              .map(_.groupMap(_._1)(t => ProjectCheckpoint(SafeString.trust(t._2), t._3)))
+
             roleRows <- (fr"""
               SELECT pr.role_id, pr.project_id, pr.places_count, pr.min_places_count,
                      pr.role_type_id, c.name
@@ -388,6 +400,7 @@ object ProjectDoobie:
                 val status = ProjectStatus.valueOf(statusName)
                 val checkItems = checkpointItemsById.getOrElse(checkId, List.empty)
                 val checkpoints = ProjectCheckpoints(ProjectCheckpointId.unsafe(checkId), checkItems)
+                val customCheckpoints = customCheckpointsByProject.getOrElse(pId, List.empty)
                 val roles = rolesByProject.getOrElse(pId, List.empty).toSet
                 val primaryTag = primaryTagByProject(pId)
                 val tags = tagsByProject.getOrElse(pId, List.empty).toSet
@@ -404,7 +417,7 @@ object ProjectDoobie:
                     studyDetailById.get(pId)
                       .toRight(new IllegalStateException(s"Missing study details for $pId"))
                       .map { case (prereq, goal, keyFunc) =>
-                        StudyProject(id, owner, partner, status, checkpoints, roles, primaryTag, tags, meta,
+                        StudyProject(id, owner, partner, status, checkpoints, customCheckpoints, roles, primaryTag, tags, meta,
                           StudyPrdMeta(SafeString.trust(prereq), SafeString.trust(goal),
                             LimitedList.trust(keyFunc.map(SafeString.trust))),
                           repository, taskTracker, otherPlatforms,
@@ -415,7 +428,7 @@ object ProjectDoobie:
                       .toRight(new IllegalStateException(s"Missing case details for $pId"))
                       .map { case (prereq, goal, functional, problemStatement) =>
                         val audience = LimitedList.trust[1, 3, AudienceSegment](audienceByProject.getOrElse(pId, List.empty))
-                        CaseProject(id, owner, partner, status, checkpoints, roles, primaryTag, tags, meta,
+                        CaseProject(id, owner, partner, status, checkpoints, customCheckpoints, roles, primaryTag, tags, meta,
                           CasePrdMeta(SafeString.trust(prereq), audience, SafeString.trust(goal),
                             functional.map(SafeString.trust), SafeString.trust(problemStatement)),
                           repository, taskTracker, otherPlatforms,
@@ -426,7 +439,7 @@ object ProjectDoobie:
                       .toRight(new IllegalStateException(s"Missing real details for $pId"))
                       .map { case (pv, pg, bg, functional, nonFunctional, businessMetrics, projectPlan) =>
                         val audience = LimitedList.trust[1, 3, AudienceSegment](audienceByProject.getOrElse(pId, List.empty))
-                        RealProject(id, owner, partner, status, checkpoints, roles, primaryTag, tags, meta,
+                        RealProject(id, owner, partner, status, checkpoints, customCheckpoints, roles, primaryTag, tags, meta,
                           RealPrdMeta(SafeString.trust(pv), audience, SafeString.trust(pg), SafeString.trust(bg),
                             functional.map(SafeString.trust), nonFunctional.map(SafeString.trust),
                             businessMetrics.map(SafeString.trust), projectPlan.map(SafeString.trust)),
@@ -522,6 +535,14 @@ object ProjectDoobie:
           _ <- sql"DELETE FROM project_platform_links WHERE project_id=${projectId.value}".update.run.void
           _ <- (updateDto.repository ++ updateDto.taskTracker ++ updateDto.otherPlatforms).traverse { link =>
             sql"INSERT INTO project_platform_links (project_id, platform_id, url) VALUES (${projectId.value}, ${link.platformId.value}, ${link.url.value})".update.run
+          }
+
+          _ <- sql"DELETE FROM project_custom_checkpoints WHERE project_id = ${projectId.value}".update.run.void
+          _ <- updateDto.customCheckpoints.traverse { checkpoint =>
+            sql"""
+              INSERT INTO project_custom_checkpoints (project_id, title, deadline)
+              VALUES (${projectId.value}, ${checkpoint.title.value}, ${checkpoint.deadline})
+            """.update.run
           }
 
         } yield ()
