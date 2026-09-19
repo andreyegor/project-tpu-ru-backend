@@ -1,9 +1,11 @@
 package ru.tpu.project.core.service.score
 
-import io.circe.{Decoder, Encoder}
+import io.circe.Decoder
+import io.circe.Encoder
 import io.circe.generic.semiauto.*
-import ru.tpu.project.core.domain.user.UserId
 import sttp.tapir.Schema
+
+import ru.tpu.project.core.domain.user.UserId
 
 case class StudentScoreResponse(
   userId: UserId,

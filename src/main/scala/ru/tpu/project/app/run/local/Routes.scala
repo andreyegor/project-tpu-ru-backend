@@ -12,11 +12,11 @@ import ru.tpu.project.http.routes.partner.PartnerRoutes
 import ru.tpu.project.http.routes.platform.PlatformRoutes
 import ru.tpu.project.http.routes.project.ProjectRoutes
 import ru.tpu.project.http.routes.projectRoleType.ProjectRoleTypeRoutes
+import ru.tpu.project.http.routes.score.ScoreRoutes
 import ru.tpu.project.http.routes.skills.SkillsRoutes
 import ru.tpu.project.http.routes.sprint.SprintRoutes
 import ru.tpu.project.http.routes.tag.TagGroupRoutes
 import ru.tpu.project.http.routes.tag.TagRoutes
-import ru.tpu.project.http.routes.score.ScoreRoutes
 import ru.tpu.project.http.routes.timesheet.TimesheetRoutes
 import ru.tpu.project.http.routes.upload.FileRoutes
 import ru.tpu.project.http.routes.upload.UploadRoutes
