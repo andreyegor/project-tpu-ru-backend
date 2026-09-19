@@ -1,4 +1,4 @@
-ALTER TABLE projects ADD COLUMN moderator_comment TEXT;
+ALTER TABLE projects ADD COLUMN moderator_comment varchar(1023);
 
 -- Можно было просто куда-то поставить moderation_mode или флаг isKPP,
 -- я решил что в будущем может понадобиться ещё разные настройки добавлять, которые можно будет переключать
