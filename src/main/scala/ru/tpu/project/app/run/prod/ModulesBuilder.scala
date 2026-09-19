@@ -90,6 +90,7 @@ object ModulesBuilder:
       projectRoleTypeServiceAlg = service.projectRoleType.ProjectRoleTypeService.impl(roleTypeRepo, checkCapabilities)
       sprintServiceAlg = service.sprint.SprintService.impl(projectRepo, sprintRepo)
       timesheetServiceAlg = service.timesheet.TimesheetService.impl(projectRepo, sprintRepo, hoursRepo, overrideRepo, userRepo)
+      scoreServiceAlg = service.score.ScoreService.impl(walletRepo, userRepo)
 
       fileStorage = infra.storage.LocalFileStorage.impl[F](secrets.uploadDir)
 
@@ -109,6 +110,7 @@ object ModulesBuilder:
         projectRoleTypeServiceAlg,
         sprintServiceAlg,
         timesheetServiceAlg,
+        scoreServiceAlg,
         securityCookiesProvider,
         oauthSessionRepo,
         userRepo,

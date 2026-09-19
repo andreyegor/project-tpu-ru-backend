@@ -3971,6 +3971,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /users/me/scores:
+    get:
+      tags:
+      - score
+      operationId: getUsersMeScores
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Текущий баланс баллов авторизованного пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentScoreResponse'
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /users/{targetId}/scores:
+    get:
+      tags:
+      - score
+      operationId: getUsersTargetidScores
+      parameters:
+      - name: targetId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Текущий баланс баллов пользователя (доступно самому пользователю
+            или администратору)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentScoreResponse'
+        '400':
+          description: 'Invalid value for: path parameter targetId'
+          content:
+            text/plain:
+              schema:
+                type: string
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
 components:
   schemas:
     AdminUseCase:
@@ -5301,6 +5362,19 @@ components:
       properties:
         group:
           type: string
+    StudentScoreResponse:
+      title: StudentScoreResponse
+      type: object
+      required:
+      - userId
+      - totalScore
+      properties:
+        userId:
+          type: integer
+          format: int32
+        totalScore:
+          type: integer
+          format: int32
     StudentSprintHoursSummary:
       title: StudentSprintHoursSummary
       type: object

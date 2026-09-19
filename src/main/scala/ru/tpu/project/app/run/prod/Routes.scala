@@ -12,6 +12,7 @@ import ru.tpu.project.http.routes.partner.PartnerRoutes
 import ru.tpu.project.http.routes.platform.PlatformRoutes
 import ru.tpu.project.http.routes.project.ProjectRoutes
 import ru.tpu.project.http.routes.projectRoleType.ProjectRoleTypeRoutes
+import ru.tpu.project.http.routes.score.ScoreRoutes
 import ru.tpu.project.http.routes.skills.SkillsRoutes
 import ru.tpu.project.http.routes.sprint.SprintRoutes
 import ru.tpu.project.http.routes.tag.TagGroupRoutes
@@ -41,4 +42,5 @@ object Routes:
       UploadRoutes.routes(modules.fileStorage, modules.publicBaseUrl, modules.tokensBuilder) <+>
       FileRoutes.routes(modules.fileStorage) <+>
       SprintRoutes.routes(modules.sprintService) <+>
-      TimesheetRoutes.routes(modules.timesheetService, modules.tokensBuilder)
+      TimesheetRoutes.routes(modules.timesheetService, modules.tokensBuilder) <+>
+      ScoreRoutes.routes(modules.scoreService, modules.tokensBuilder)

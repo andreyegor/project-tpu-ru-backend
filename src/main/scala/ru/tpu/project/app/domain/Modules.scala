@@ -21,6 +21,7 @@ final case class Modules[F[_]](
   projectRoleTypeService: service.projectRoleType.ProjectRoleTypeService[F],
   sprintService: service.sprint.SprintService[F],
   timesheetService: service.timesheet.TimesheetService[F],
+  scoreService: service.score.ScoreService[F],
   securityCookiesProvider: algebra.http.SecurityCookiesProvider,
   oauthSessionRepo: algebra.repository.oauthSession.OauthSessionRepository[F],
   userRepo: algebra.repository.user.UserRepository[F],

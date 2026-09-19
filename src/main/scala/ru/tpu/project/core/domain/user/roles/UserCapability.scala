@@ -39,6 +39,7 @@ enum UserCapability:
   case CanManageAnyProjectTeams
   case CanGradeAnySprintHours
   case CanUnblockProjects
+  case CanViewAnyUserScores
 
 object UserCapability:
   given Encoder[UserCapability] = Encoder.encodeString.contramap[UserCapability](_.toString)
