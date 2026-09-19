@@ -2606,6 +2606,52 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
   /projects/{projectId}/review:
+    get:
+      tags:
+      - project
+      operationId: getProjectsProjectidReview
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Комментарий модератора к проекту
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModeratorCommentResponse'
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
     post:
       tags:
       - project
@@ -4298,6 +4344,12 @@ components:
     MentorUseCase:
       title: MentorUseCase
       type: object
+    ModeratorCommentResponse:
+      title: ModeratorCommentResponse
+      type: object
+      properties:
+        comment:
+          type: string
     ModeratorUseCase:
       title: ModeratorUseCase
       type: object

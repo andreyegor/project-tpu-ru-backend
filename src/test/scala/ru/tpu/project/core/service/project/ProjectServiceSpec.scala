@@ -252,7 +252,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
@@ -281,7 +282,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
@@ -359,7 +361,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         fail("Не должен был дойти до сохранения!")
       override def create(project: CreateProjectPayload) = ???
       override def delete(id: ProjectId) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
@@ -394,7 +397,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
       override def findAllIds() = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) =
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) =
         updatedStatus = Some(status)
         updateCalled = true
         EitherT.pure(())
@@ -402,6 +405,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
@@ -433,11 +437,12 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
       override def findAllIds() = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = EitherT.pure(())
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = EitherT.pure(())
       override def create(p: CreateProjectPayload) = ???
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
@@ -473,11 +478,12 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) =
         promotedValue = Some(isPromoted)
         EitherT.pure(())
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def create(p: CreateProjectPayload) = ???
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
       override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
@@ -500,11 +506,12 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findAllIds() = ???
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) =
         fail("Не должен был дойти до updatePromoted!")
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def create(p: CreateProjectPayload) = ???
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
       override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
@@ -580,7 +587,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
@@ -641,7 +649,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
@@ -692,12 +701,14 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
     var updatedStatus: Option[ProjectStatus] = None
+    var updatedComment: Option[String] = None
 
     val mockProjectRepo = new ProjectRepository[IO]:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def findTeam(id: ProjectId) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant]) =
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) =
         updatedStatus = Some(status)
+        updatedComment = comment
         EitherT.pure(())
       override def create(p: CreateProjectPayload) = ???
       override def findMany(ids: List[ProjectId]) = ???
@@ -705,6 +716,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
@@ -721,3 +733,4 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
     assert(result.isRight)
     assertEquals(updatedStatus, Some(ProjectStatus.Recruiting))
+    assertEquals(updatedComment, None)

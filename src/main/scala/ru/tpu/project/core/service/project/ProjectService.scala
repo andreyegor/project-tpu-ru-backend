@@ -48,6 +48,7 @@ trait ProjectService[F[_]]:
   def searchProjects(callerId: Option[UserId], query: ProjectSearchQuery): EitherT[F, AppError, ProjectSearchResponse]
   def updateProjectStatus(adminId: UserId, projectId: ProjectId, status: ProjectStatus): EitherT[F, AppError, Unit]
   def reviewProject(reviewerId: UserId, projectId: ProjectId, req: ReviewProjectRequest): EitherT[F, AppError, Unit]
+  def getModeratorComment(callerId: UserId, projectId: ProjectId): EitherT[F, AppError, ModeratorCommentResponse]
   def promoteProject(adminId: UserId, projectId: ProjectId, isPromoted: Boolean): EitherT[F, AppError, Unit]
   def likeProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
   def unlikeProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
@@ -381,7 +382,7 @@ object ProjectService:
           else
             EitherT.pure[F, AppError](None)
 
-          _ <- projectRepo.updateStatus(projectId, status, nowOpt).leftWiden[AppError]
+          _ <- projectRepo.updateStatus(projectId, status, nowOpt, None).leftWiden[AppError]
 
           freshProject <- projectRepo.find(projectId)
             .leftWiden[AppError]
@@ -429,7 +430,7 @@ object ProjectService:
           else
             EitherT.pure[F, AppError](None)
 
-          _ <- projectRepo.updateStatus(projectId, req.verdict, nowOpt).leftWiden[AppError]
+          _ <- projectRepo.updateStatus(projectId, req.verdict, nowOpt, req.comment.map(_.trim).filter(_.nonEmpty)).leftWiden[AppError]
 
           freshProject <- projectRepo.find(projectId)
             .leftWiden[AppError]
@@ -437,6 +438,26 @@ object ProjectService:
 
           _ <- EitherT.liftF(reindex(freshProject))
         } yield ()
+
+      override def getModeratorComment(callerId: UserId, projectId: ProjectId): EitherT[F, AppError, ModeratorCommentResponse] =
+        for {
+          userOpt <- userRepo.find(callerId).leftWiden[AppError]
+          user <- EitherT.fromOption[F](userOpt, RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError)
+
+          existingProject <- projectRepo.find(projectId)
+            .leftWiden[AppError]
+            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
+
+          isModeratorOrAdmin = user.roles.exists(r => r.typeMeta == Moderator || r.typeMeta == Admin)
+
+          _ <- EitherT.cond[F](
+            isModeratorOrAdmin || existingProject.ownerId == callerId,
+            (),
+            AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "Only project owner, moderators and admins can view the moderation comment"): AppError
+          )
+
+          comment <- projectRepo.findModeratorComment(projectId).leftWiden[AppError]
+        } yield ModeratorCommentResponse(comment)
 
       override def promoteProject(adminId: UserId, projectId: ProjectId, isPromoted: Boolean): EitherT[F, AppError, Unit] =
         for {

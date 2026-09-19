@@ -582,17 +582,26 @@ object ProjectDoobie:
       override def updateStatus(
         id: ProjectId,
         status: ProjectStatus,
-        approvedAt: Option[Instant]
+        approvedAt: Option[Instant],
+        comment: Option[String]
       ): EitherT[F, RepositoryError, Unit] =
         val query =
           sql"""
             UPDATE projects
             SET status_id = (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${status.toString}),
-                approved_at = COALESCE($approvedAt, approved_at)
+                approved_at = COALESCE($approvedAt, approved_at),
+                moderator_comment = COALESCE($comment, moderator_comment)
             WHERE project_id = ${id.value}
           """.update.run.void
 
         runDoobie(query)
+
+      override def findModeratorComment(id: ProjectId): EitherT[F, RepositoryError, Option[SafeString[0, 1023]]] =
+        runDoobie(
+          sql"""
+            SELECT moderator_comment FROM projects WHERE project_id = ${id.value}
+          """.query[Option[SafeString[0,1023]]].unique
+        )
 
       override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[F, RepositoryError, Unit] =
         val query =

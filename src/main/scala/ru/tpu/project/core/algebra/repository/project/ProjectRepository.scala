@@ -3,6 +3,7 @@ package ru.tpu.project.core.algebra.repository.project
 import cats.data.EitherT
 import cats.data.NonEmptyList
 
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
@@ -39,8 +40,11 @@ trait ProjectRepository[F[_]]:
   def updateStatus(
     id: ProjectId,
     status: ProjectStatus,
-    approvedAt: Option[java.time.Instant]
+    approvedAt: Option[java.time.Instant],
+    comment: Option[String]
   ): EitherT[F, RepositoryError, Unit]
+
+  def findModeratorComment(id: ProjectId): EitherT[F, RepositoryError, Option[SafeString[0, 1023]]]
 
   def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[F, RepositoryError, Unit]
 

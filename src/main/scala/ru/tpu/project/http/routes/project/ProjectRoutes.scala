@@ -21,6 +21,7 @@ import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.project.CreateProjectRequest
 import ru.tpu.project.core.service.project.CreateProjectResponse
+import ru.tpu.project.core.service.project.ModeratorCommentResponse
 import ru.tpu.project.core.service.project.ProjectDraftResponse
 import ru.tpu.project.core.service.project.ProjectDraftService
 import ru.tpu.project.core.service.project.ProjectResponse
@@ -111,6 +112,12 @@ object ProjectRoutes:
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Вердикт модератора успешно сохранен"))
     .errorOut(createProjectErrorOutput)
 
+  // GET /api/projects/{projectId}/review
+  private val getModeratorCommentEndpoint = endpoint.get
+    .in("projects" / path[ProjectId]("projectId") / "review")
+    .out(jsonBody[ModeratorCommentResponse].description("Комментарий модератора к проекту"))
+    .errorOut(createProjectErrorOutput)
+
   // PATCH /api/projects/{projectId}/promoted
   private val promoteProjectEndpoint = endpoint.patch
     .in("projects" / path[ProjectId]("projectId") / "promoted")
@@ -187,7 +194,7 @@ object ProjectRoutes:
   def authedEndpoints: List[AnyEndpoint] =
     List(
       createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint,
-      updateProjectStatusEndpoint, reviewProjectEndpoint, promoteProjectEndpoint,
+      updateProjectStatusEndpoint, reviewProjectEndpoint, getModeratorCommentEndpoint, promoteProjectEndpoint,
       likeProjectEndpoint, unlikeProjectEndpoint,
       myLikedProjectsEndpoint, myManagedProjectsEndpoint,
       myParticipatingProjectsEndpoint, myAppliedProjectsEndpoint,
@@ -280,6 +287,16 @@ object ProjectRoutes:
       .serverLogic { (reviewerId: UserId) => (projectId, payload) =>
         projectService
           .reviewProject(reviewerId, projectId, payload)
+          .value
+          .map(_.leftMap(appErrorToTapir))
+      }
+
+    val getModeratorCommentServer = getModeratorCommentEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (callerId: UserId) => projectId =>
+        projectService
+          .getModeratorComment(callerId, projectId)
           .value
           .map(_.leftMap(appErrorToTapir))
       }
@@ -394,6 +411,7 @@ object ProjectRoutes:
       deleteProjectServer,
       updateProjectStatusServer,
       reviewProjectServer,
+      getModeratorCommentServer,
       promoteProjectServer,
       likeProjectServer,
       unlikeProjectServer,
