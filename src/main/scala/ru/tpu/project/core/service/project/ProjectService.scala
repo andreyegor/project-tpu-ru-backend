@@ -46,7 +46,6 @@ trait ProjectService[F[_]]:
   def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse]
   def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
   def searchProjects(callerId: Option[UserId], query: ProjectSearchQuery): EitherT[F, AppError, ProjectSearchResponse]
-  def updateProjectStatus(adminId: UserId, projectId: ProjectId, status: ProjectStatus): EitherT[F, AppError, Unit]
   def reviewProject(reviewerId: UserId, projectId: ProjectId, req: ReviewProjectRequest): EitherT[F, AppError, Unit]
   def getModeratorComment(callerId: UserId, projectId: ProjectId): EitherT[F, AppError, ModeratorCommentResponse]
   def promoteProject(adminId: UserId, projectId: ProjectId, isPromoted: Boolean): EitherT[F, AppError, Unit]
@@ -72,7 +71,6 @@ object ProjectService:
   )(using Logger[F]
   ): ProjectService[F] =
     new ProjectService[F]:
-
       private def logIndex[E <: AppError](action: String, projectId: ProjectId)(eff: F[Either[E, Unit]]): F[Unit] =
         eff.flatMap {
           case Right(_) => Async[F].unit
@@ -359,38 +357,6 @@ object ProjectService:
             offset = query.offset,
             limit = query.limit
           )
-
-      override def updateProjectStatus(
-        adminId: UserId,
-        projectId: ProjectId,
-        status: ProjectStatus
-      ): EitherT[F, AppError, Unit] =
-        for {
-          _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanUpdateProjectStatus))
-
-          existingProject <- projectRepo.find(projectId)
-            .leftWiden[AppError]
-            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
-
-          _ <- EitherT.cond[F](
-            existingProject.status == ProjectStatus.Pending,
-            (),
-            ValidationError.Invalid("INVALID_PROJECT_STATUS", "Project status must be Pending to change it"): AppError
-          )
-
-          nowOpt <- if (status == ProjectStatus.Recruiting)
-            EitherT.liftF(Clock[F].realTimeInstant).map(Some(_))
-          else
-            EitherT.pure[F, AppError](None)
-
-          _ <- projectRepo.updateStatus(projectId, status, nowOpt, None).leftWiden[AppError]
-
-          freshProject <- projectRepo.find(projectId)
-            .leftWiden[AppError]
-            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
-
-          _ <- EitherT.liftF(reindex(freshProject))
-        } yield ()
 
       override def reviewProject(
         reviewerId: UserId,

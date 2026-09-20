@@ -11,7 +11,6 @@ import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.SearchSort
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.ProjectType
@@ -97,12 +96,6 @@ object ProjectRoutes:
   private val deleteProjectEndpoint = endpoint.delete
     .in("projects" / path[ProjectId]("projectId"))
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Проект успешно удален"))
-    .errorOut(createProjectErrorOutput)
-
-  // POST /api/projects/{projectId}/status/{status}
-  private val updateProjectStatusEndpoint = endpoint.post
-    .in("projects" / path[ProjectId]("projectId") / "status" / path[ProjectStatus]("status"))
-    .out(statusCode(sttp.model.StatusCode.NoContent).description("Статус проекта успешно изменен"))
     .errorOut(createProjectErrorOutput)
 
   // POST /api/projects/{projectId}/review
@@ -194,7 +187,7 @@ object ProjectRoutes:
   def authedEndpoints: List[AnyEndpoint] =
     List(
       createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint,
-      updateProjectStatusEndpoint, reviewProjectEndpoint, getModeratorCommentEndpoint, promoteProjectEndpoint,
+      reviewProjectEndpoint, getModeratorCommentEndpoint, promoteProjectEndpoint,
       likeProjectEndpoint, unlikeProjectEndpoint,
       myLikedProjectsEndpoint, myManagedProjectsEndpoint,
       myParticipatingProjectsEndpoint, myAppliedProjectsEndpoint,
@@ -258,27 +251,6 @@ object ProjectRoutes:
           .deleteProject(userId, projectId)
           .value
           .map(_.leftMap(_.toTapir))
-      }
-
-    val updateProjectStatusServer = updateProjectStatusEndpoint
-      .securityIn(accessCookieInput)
-      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (adminId: UserId) => (projectId, status) =>
-
-        val targetStatusEither: Either[AppError, ProjectStatus] =
-          if (status == ProjectStatus.Recruiting || status == ProjectStatus.Rejected)
-            Right(status)
-          else
-            Left(ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are 'Recruiting', 'Rejected'"))
-
-        targetStatusEither match
-          case Left(error) =>
-            appErrorToTapir(error).asLeft[Unit].pure[F]
-          case Right(targetStatus) =>
-            projectService
-              .updateProjectStatus(adminId, projectId, targetStatus)
-              .value
-              .map(_.leftMap(appErrorToTapir))
       }
 
     val reviewProjectServer = reviewProjectEndpoint
@@ -409,7 +381,6 @@ object ProjectRoutes:
       postProjectServer,
       updateProjectServer,
       deleteProjectServer,
-      updateProjectStatusServer,
       reviewProjectServer,
       getModeratorCommentServer,
       promoteProjectServer,
