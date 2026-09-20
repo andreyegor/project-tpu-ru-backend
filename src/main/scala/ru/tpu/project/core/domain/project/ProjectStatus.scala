@@ -44,7 +44,7 @@ enum ProjectStatus(val str: String):
 object ProjectStatus:
 
   def fromString(s: String): Option[ProjectStatus] =
-    ProjectStatus.values.find(_.str == s.toLowerCase)
+    ProjectStatus.values.find(_.str.equalsIgnoreCase(s))
 
   def canTransitionTo(currentStatus: ProjectStatus, newStatus: ProjectStatus, userRole: Role): Boolean =
     currentStatus.canTransitionTo(newStatus, userRole)
