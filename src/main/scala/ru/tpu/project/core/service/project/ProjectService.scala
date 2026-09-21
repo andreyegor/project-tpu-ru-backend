@@ -206,15 +206,13 @@ object ProjectService:
           isMentor = user.roles.exists(_.typeMeta == Mentor)
 
           _ <- if !isModeratorOrAdmin && isMentor then
-            val attemptsToModifyRolesOrTags = req.roles.nonEmpty || req.tagIds.nonEmpty
+            val attemptsToModifyRolesOrTags = req.roles.isDefined || req.tagIds.isDefined
             EitherT.cond[F](
               !attemptsToModifyRolesOrTags,
               (),
               AccessError.Forbidden("FORBIDDEN_EDIT_FIELD", "Mentors are not allowed to edit roles, checkpoints, or tags"): AppError
             )
           else EitherT.pure[F, AppError](())
-
-          domainDetailsUpdate: DtoProjectDetailsUpdate = req.toDetailsUpdate
 
           existingProject <- projectRepo.find(projectId)
             .leftWiden[AppError]
@@ -226,55 +224,74 @@ object ProjectService:
             AccessError.Forbidden("ACCESS_DENIED", "You can only edit your own projects"): AppError
           )
 
+          // Валидация платформ — только если хотя бы одно поле пришло
+          _ <- if req.repository.isDefined || req.taskTracker.isDefined || req.otherPlatforms.isDefined then
+            validatePlatformLinks(
+              req.repository.getOrElse(existingProject.repository),
+              req.taskTracker.getOrElse(existingProject.taskTracker),
+              req.otherPlatforms.getOrElse(existingProject.otherPlatforms)
+            )
+          else EitherT.pure[F, AppError](())
+
+          // Set-reconciliation ролей — только если roles пришли в запросе
           existingRoleIds = existingProject.roles.map(_.roleId)
 
-          incomingRoleIds = req.roles.flatMap(_.roleId).toSet
-
-          unknownRoleIds = incomingRoleIds -- existingRoleIds
-          _ <- EitherT.cond[F](
-            unknownRoleIds.isEmpty,
-            (),
-            ValidationError.Invalid(
-              "UNKNOWN_ROLE_IDS",
-              s"Роли не принадлежат этому проекту. ID ролей: ${unknownRoleIds.map(_.value).mkString(", ")}"
-            ): AppError
-          )
-
-          roleIdsToDelete = existingRoleIds -- incomingRoleIds
-
-          occupiedRoles <- NonEmptyList.fromList(roleIdsToDelete.toList) match
+          roleReconciliation <- req.roles match
             case None =>
-              EitherT.pure[F, AppError](Set.empty[ProjectRoleId])
-            case Some(roleIdsList) =>
-              projectRepo.getOccupiedRoles(roleIdsList).leftWiden[AppError]
+              EitherT.pure[F, AppError](
+                (None: Option[Set[ProjectRoleId]], None: Option[List[RoleUpdateData]], None: Option[List[(ProjectRoleId, RoleUpdateData)]])
+              )
+            case Some(incomingRoles) =>
+              val incomingRoleIds = incomingRoles.flatMap(_.roleId).toSet
+              val unknownRoleIds  = incomingRoleIds -- existingRoleIds
+              for
+                _ <- EitherT.cond[F](
+                  unknownRoleIds.isEmpty,
+                  (),
+                  ValidationError.Invalid(
+                    "UNKNOWN_ROLE_IDS",
+                    s"Роли не принадлежат этому проекту. ID ролей: ${unknownRoleIds.map(_.value).mkString(", ")}"
+                  ): AppError
+                )
+                toDelete = existingRoleIds -- incomingRoleIds
+                occupied <- NonEmptyList.fromList(toDelete.toList) match
+                  case None            => EitherT.pure[F, AppError](Set.empty[ProjectRoleId])
+                  case Some(rolesList) => projectRepo.getOccupiedRoles(rolesList).leftWiden[AppError]
+                _ <- EitherT.cond[F](
+                  occupied.isEmpty,
+                  (),
+                  ValidationError.Invalid(
+                    "ROLES_OCCUPIED",
+              s"Невозможно удалить роли, так как на них уже есть участники. ID занятых ролей: ${occupied.map(_.value).mkString(", ")}"
+                  ): AppError
+                )
+                toInsert = incomingRoles.filter(_.roleId.isEmpty).map(r =>
+                  RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId)
+                )
+                toUpdate = incomingRoles.filter(_.roleId.isDefined).map(r =>
+                  (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId))
+                )
+              yield (Some(toDelete), Some(toInsert), Some(toUpdate))
 
-          _ <- EitherT.cond[F](
-            occupiedRoles.isEmpty,
-            (),
-            ValidationError.Invalid(
-              "ROLES_OCCUPIED",
-              s"Невозможно удалить роли, так как на них уже есть участники. ID занятых ролей: ${occupiedRoles.map(_.value).mkString(", ")}"
-            ): AppError
-          )
+          (roleIdsToDelete, rolesToInsert, rolesToUpdate) = roleReconciliation
 
+          // Set-reconciliation тегов — только если tagIds пришли
           existingTagIds = existingProject.tags.map(_.tagId)
-          incomingTagIds = req.tagIds
+          (tagsToInsert, tagsToDelete) = req.tagIds match
+            case None              => (None, None)
+            case Some(incomingIds) => (Some(incomingIds -- existingTagIds), Some(existingTagIds -- incomingIds))
 
           updateDto = DtoProjectUpdate(
-            details = domainDetailsUpdate,
-            roleIdsToDelete = existingRoleIds -- incomingRoleIds,
-            rolesToInsert = req.roles.filter(_.roleId.isEmpty).map(r =>
-              RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId)
-            ),
-            rolesToUpdate = req.roles.filter(_.roleId.isDefined).map(r =>
-              (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId))
-            ),
-            primaryTagId = req.primaryTagId,
-            tagsToInsert = incomingTagIds -- existingTagIds,
-            tagsToDelete = existingTagIds -- incomingTagIds,
-            repository = req.repository,
-            taskTracker = req.taskTracker,
-            otherPlatforms = req.otherPlatforms,
+            details           = req.toDetailsUpdate,
+            roleIdsToDelete   = roleIdsToDelete,
+            rolesToInsert     = rolesToInsert,
+            rolesToUpdate     = rolesToUpdate,
+            primaryTagId      = req.primaryTagId,
+            tagsToInsert      = tagsToInsert,
+            tagsToDelete      = tagsToDelete,
+            repository        = req.repository,
+            taskTracker       = req.taskTracker,
+            otherPlatforms    = req.otherPlatforms,
             customCheckpoints = req.customCheckpoints
           )
 
