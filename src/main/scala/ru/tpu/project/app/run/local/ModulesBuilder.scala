@@ -62,6 +62,7 @@ object ModulesBuilder:
       sprintRepo = infra.repository.SprintDoobie.impl(xa)
       hoursRepo = infra.repository.SprintStudentHoursDoobie.impl(xa)
       walletRepo = infra.repository.StudentWalletDoobie.impl(xa)
+      complaintRepo = infra.repository.ComplaintDoobie.impl(xa)
       overrideRepo = infra.repository.ProjectOverrideDoobie.impl(xa)
       draftRepo = infra.repository.ProjectDraftDoobie.impl(xa)
 
@@ -91,6 +92,7 @@ object ModulesBuilder:
       sprintServiceAlg = service.sprint.SprintService.impl(projectRepo, sprintRepo)
       timesheetServiceAlg = service.timesheet.TimesheetService.impl(projectRepo, sprintRepo, hoursRepo, overrideRepo, userRepo)
       scoreServiceAlg = service.score.ScoreService.impl(walletRepo, userRepo)
+      complaintServiceAlg = service.complaint.ComplaintService.impl(complaintRepo, userRepo)
 
       fileStorage = infra.storage.LocalFileStorage.impl[F](secrets.uploadDir)
 
@@ -111,6 +113,7 @@ object ModulesBuilder:
         sprintServiceAlg,
         timesheetServiceAlg,
         scoreServiceAlg,
+        complaintServiceAlg,
         securityCookiesProvider,
         oauthSessionRepo,
         userRepo,
