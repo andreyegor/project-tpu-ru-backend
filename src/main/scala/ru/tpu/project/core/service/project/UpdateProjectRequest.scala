@@ -54,11 +54,7 @@ object UpdateProjectRequest:
   ) extends UpdateProjectRequest:
 
     override def toDetailsUpdate: Option[DtoProjectDetailsUpdate] =
-      for
-        t   <- title
-        d   <- description
-        prd <- prdMeta
-      yield DtoProjectDetailsUpdate.Study(t, d, prd.into[DtoUpdateStudyPrdMeta].transform)
+      prdMeta.map(prd => DtoProjectDetailsUpdate.Study(prd.into[DtoUpdateStudyPrdMeta].transform))
 
   case class Case(
     title: Option[SafeString[35, 100]] = None,
@@ -74,11 +70,7 @@ object UpdateProjectRequest:
   ) extends UpdateProjectRequest:
 
     override def toDetailsUpdate: Option[DtoProjectDetailsUpdate] =
-      for
-        t   <- title
-        d   <- description
-        prd <- prdMeta
-      yield DtoProjectDetailsUpdate.Case(t, d, prd.into[DtoUpdateCasePrdMeta].transform)
+      prdMeta.map(prd => DtoProjectDetailsUpdate.Case(prd.into[DtoUpdateCasePrdMeta].transform))
 
   case class Real(
     title: Option[SafeString[35, 100]] = None,
@@ -94,11 +86,7 @@ object UpdateProjectRequest:
   ) extends UpdateProjectRequest:
 
     override def toDetailsUpdate: Option[DtoProjectDetailsUpdate] =
-      for
-        t   <- title
-        d   <- description
-        prd <- prdMeta
-      yield DtoProjectDetailsUpdate.Real(t, d, prd.transformInto[DtoUpdateRealPrdMeta])
+      prdMeta.map(prd => DtoProjectDetailsUpdate.Real(prd.transformInto[DtoUpdateRealPrdMeta]))
 
   import io.circe.derivation.{ConfiguredDecoder, ConfiguredEncoder}
 

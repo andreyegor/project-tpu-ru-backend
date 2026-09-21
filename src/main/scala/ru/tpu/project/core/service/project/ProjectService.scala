@@ -281,17 +281,25 @@ object ProjectService:
             case None              => (None, None)
             case Some(incomingIds) => (Some(incomingIds -- existingTagIds), Some(existingTagIds -- incomingIds))
 
+          // Мерж платформ: если хоть одно поле пришло - беру остальные из existingProject
+          anyPlatformDefined = req.repository.isDefined || req.taskTracker.isDefined || req.otherPlatforms.isDefined
+          effectiveRepository     = if anyPlatformDefined then Some(req.repository.getOrElse(existingProject.repository)) else None
+          effectiveTaskTracker    = if anyPlatformDefined then Some(req.taskTracker.getOrElse(existingProject.taskTracker)) else None
+          effectiveOtherPlatforms = if anyPlatformDefined then Some(req.otherPlatforms.getOrElse(existingProject.otherPlatforms)) else None
+
           updateDto = DtoProjectUpdate(
-            details           = req.toDetailsUpdate,
+            title             = req.title,
+            description       = req.description,
+            prdMeta           = req.toDetailsUpdate,
             roleIdsToDelete   = roleIdsToDelete,
             rolesToInsert     = rolesToInsert,
             rolesToUpdate     = rolesToUpdate,
             primaryTagId      = req.primaryTagId,
             tagsToInsert      = tagsToInsert,
             tagsToDelete      = tagsToDelete,
-            repository        = req.repository,
-            taskTracker       = req.taskTracker,
-            otherPlatforms    = req.otherPlatforms,
+            repository        = effectiveRepository,
+            taskTracker       = effectiveTaskTracker,
+            otherPlatforms    = effectiveOtherPlatforms,
             customCheckpoints = req.customCheckpoints
           )
 

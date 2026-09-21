@@ -318,22 +318,22 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   test("updateProject should fail with ROLES_OCCUPIED if trying to delete a role that has users"):
     // В реквесте оставляем только keptRoleId. oldRoleId тут нет, значит сервис попытается его удалить.
     val updateReq = UpdateProjectRequest.Study(
-      title = testTitle,
-      description = testDescription,
-      prdMeta = UpdateStudyPrdMeta(
+      title = Some(testTitle),
+      description = Some(testDescription),
+      prdMeta = Some(UpdateStudyPrdMeta(
         prerequisites = testPrerequisites,
         projectGoal = testProjectGoal,
         keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
-      ),
-      roles = List(
+      )),
+      roles = Some(List(
         RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1)
-      ),
-      primaryTagId = keptTag.tagId,
-      tagIds = Set.empty,
-      repository = List.empty,
-      taskTracker = List.empty,
-      otherPlatforms = List.empty,
-      customCheckpoints = List.empty
+      )),
+      primaryTagId = Some(keptTag.tagId),
+      tagIds = Some(Set.empty),
+      repository = None,
+      taskTracker = None,
+      otherPlatforms = None,
+      customCheckpoints = Some(List.empty)
     )
 
     val adminUser = User(
@@ -576,22 +576,22 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
     val updateReq = UpdateProjectRequest.Study(
-      title = testTitle,
-      description = testDescription,
-      prdMeta = UpdateStudyPrdMeta(
+      title = Some(testTitle),
+      description = Some(testDescription),
+      prdMeta = Some(UpdateStudyPrdMeta(
         prerequisites = testPrerequisites,
         projectGoal = testProjectGoal,
         keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
-      ),
-      roles = List(
+      )),
+      roles = Some(List(
         RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1)
-      ),
-      primaryTagId = keptTag.tagId,
-      tagIds = Set.empty,
-      repository = List.empty,
-      taskTracker = List.empty,
-      otherPlatforms = List.empty,
-      customCheckpoints = List.empty
+      )),
+      primaryTagId = Some(keptTag.tagId),
+      tagIds = Some(Set.empty),
+      repository = Some(List.empty),
+      taskTracker = Some(List.empty),
+      otherPlatforms = Some(List.empty),
+      customCheckpoints = Some(List.empty)
     )
 
     val service = ProjectService.impl[IO](new ProjectRepository[IO] {
@@ -655,20 +655,20 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
     val updateReq = UpdateProjectRequest.Study(
-      title = testTitle,
-      description = testDescription,
-      prdMeta = UpdateStudyPrdMeta(
+      title = Some(testTitle),
+      description = Some(testDescription),
+      prdMeta = Some(UpdateStudyPrdMeta(
         prerequisites = testPrerequisites,
         projectGoal = testProjectGoal,
         keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
-      ),
-      roles = List.empty,
-      primaryTagId = keptTag.tagId,
-      tagIds = Set.empty,
-      repository = List.empty,
-      taskTracker = List.empty,
-      otherPlatforms = List.empty,
-      customCheckpoints = List(ProjectCheckpoint(SafeString.trust("НОВЫЙ КАСТОМНЫЙ ЧЕКПОИНТ МЕНТОРА"), now))
+      )),
+      roles = None,
+      primaryTagId = Some(keptTag.tagId),
+      tagIds = None,
+      repository = None,
+      taskTracker = None,
+      otherPlatforms = None,
+      customCheckpoints = Some(List(ProjectCheckpoint(SafeString.trust("НОВЫЙ КАСТОМНЫЙ ЧЕКПОИНТ МЕНТОРА"), now)))
     )
 
     var receivedCustomCheckpoints: List[ProjectCheckpoint] = Nil
@@ -676,7 +676,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val service = ProjectService.impl[IO](new ProjectRepository[IO] {
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) =
-        receivedCustomCheckpoints = updateDto.customCheckpoints
+        receivedCustomCheckpoints = updateDto.customCheckpoints.getOrElse(Nil)
         EitherT.pure(())
       override def create(p: CreateProjectPayload) = ???
       override def findTeam(id: ProjectId) = ???
@@ -699,7 +699,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val result = service.updateProject(mentorId, testProjectId, updateReq).value.unsafeRunSync()
 
     assert(result.isRight)
-    assertEquals(receivedCustomCheckpoints, updateReq.customCheckpoints)
+    assertEquals(receivedCustomCheckpoints, updateReq.customCheckpoints.getOrElse(Nil))
 
   test("updateProject should pass new custom checkpoints to repository when owner sends them"):
     val ownerId = managerId
@@ -737,20 +737,20 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       ProjectCheckpoint(SafeString.trust("ОБНОВЛЁННЫЙ КАСТОМНЫЙ ЧЕКПОИНТ"), now)
     )
     val updateReq = UpdateProjectRequest.Study(
-      title = testTitle,
-      description = testDescription,
-      prdMeta = UpdateStudyPrdMeta(
+      title = Some(testTitle),
+      description = Some(testDescription),
+      prdMeta = Some(UpdateStudyPrdMeta(
         prerequisites = testPrerequisites,
         projectGoal = testProjectGoal,
         keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
-      ),
-      roles = List.empty,
-      primaryTagId = keptTag.tagId,
-      tagIds = Set.empty,
-      repository = List.empty,
-      taskTracker = List.empty,
-      otherPlatforms = List.empty,
-      customCheckpoints = newCustomCheckpoints
+      )),
+      roles = Some(List.empty),
+      primaryTagId = Some(keptTag.tagId),
+      tagIds = Some(Set.empty),
+      repository = None,
+      taskTracker = None,
+      otherPlatforms = None,
+      customCheckpoints = Some(newCustomCheckpoints)
     )
 
     var receivedCustomCheckpoints: List[ProjectCheckpoint] = Nil
@@ -758,7 +758,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val service = ProjectService.impl[IO](new ProjectRepository[IO] {
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) =
-        receivedCustomCheckpoints = updateDto.customCheckpoints
+        receivedCustomCheckpoints = updateDto.customCheckpoints.getOrElse(Nil)
         EitherT.pure(())
       override def create(p: CreateProjectPayload) = ???
       override def findTeam(id: ProjectId) = ???
@@ -781,7 +781,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val result = service.updateProject(ownerId, testProjectId, updateReq).value.unsafeRunSync()
 
     assert(result.isRight)
-    assertEquals(receivedCustomCheckpoints, newCustomCheckpoints)
+    assertEquals(receivedCustomCheckpoints, newCustomCheckpoints)  // newCustomCheckpoints уже List[...]
 
   test("reviewProject should require non-empty comment for NeedsRework or Rejected verdict"):
     val moderatorId = UserId(10)

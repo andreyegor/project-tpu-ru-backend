@@ -480,11 +480,12 @@ object ProjectDoobie:
 
           // projects: динамическая сборка сета
           projectSetClauses <- List(
-            updateDto.details.map(d => fr"title = ${d.title}"),
-            updateDto.details.map(d => fr"description = ${d.description}"),
+            updateDto.title.map(t => fr"title = $t"),
+            updateDto.description.map(d => fr"description = $d"),
             updateDto.primaryTagId.map(t => fr"primary_tag_id = ${t.value}"),
             Some(fr"edited_at = NOW()"),
-            updateDto.details.orElse(updateDto.primaryTagId.map(_ => ())).map(_ => fr"vectors_outdated = TRUE")
+            (updateDto.title orElse updateDto.description orElse updateDto.prdMeta.map(_ => ()) orElse updateDto.primaryTagId.map(_ => ()))
+              .map(_ => fr"vectors_outdated = TRUE")
           ).flatten.pure[ConnectionIO]
 
           _ <- NonEmptyList.fromList(projectSetClauses) match
@@ -495,7 +496,7 @@ object ProjectDoobie:
                 .update.run.void
 
           // Если пришли details, обновление специфичных полей
-          _ <- updateDto.details match
+          _ <- updateDto.prdMeta match
             case None => ().pure[ConnectionIO]
             case Some(d) => d match
               case s: DtoProjectDetailsUpdate.Study =>

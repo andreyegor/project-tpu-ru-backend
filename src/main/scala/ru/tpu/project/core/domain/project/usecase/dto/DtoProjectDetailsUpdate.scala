@@ -45,28 +45,14 @@ case class DtoUpdateRealPrdMeta(
   projectPlan: List[SafeString[100, 500]]
 )
 
-sealed trait DtoProjectDetailsUpdate:
-  def title: SafeString[35, 100]
-  def description: SafeString[100, 500]
+// Теперь НЕ содержит title/description — они вынесены в DtoProjectUpdate напрямую.
+// Хранит только тип-специфичный контент (prdMeta).
+sealed trait DtoProjectDetailsUpdate
 
 object DtoProjectDetailsUpdate:
-  case class Study(
-    title: SafeString[35, 100],
-    description: SafeString[100, 500],
-    prdMeta: DtoUpdateStudyPrdMeta
-  ) extends DtoProjectDetailsUpdate
-
-  case class Case(
-    title: SafeString[35, 100],
-    description: SafeString[100, 500],
-    prdMeta: DtoUpdateCasePrdMeta
-  ) extends DtoProjectDetailsUpdate
-
-  case class Real(
-    title: SafeString[35, 100],
-    description: SafeString[100, 500],
-    prdMeta: DtoUpdateRealPrdMeta
-  ) extends DtoProjectDetailsUpdate
+  case class Study(prdMeta: DtoUpdateStudyPrdMeta) extends DtoProjectDetailsUpdate
+  case class Case(prdMeta: DtoUpdateCasePrdMeta) extends DtoProjectDetailsUpdate
+  case class Real(prdMeta: DtoUpdateRealPrdMeta) extends DtoProjectDetailsUpdate
 
 case class DtoAudienceSegmentUpdate(
   title: SafeString[1, 70],
