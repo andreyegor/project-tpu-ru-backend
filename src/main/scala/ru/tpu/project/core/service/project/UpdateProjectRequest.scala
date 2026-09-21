@@ -12,7 +12,6 @@ import sttp.tapir.FieldName
 import sttp.tapir.Schema
 import sttp.tapir.Schema.SName
 import sttp.tapir.SchemaType
-
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
@@ -20,72 +19,86 @@ import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
-import ru.tpu.project.core.domain.project.usecase.dto.DtoAudienceSegmentUpdate
-import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
+import ru.tpu.project.core.domain.project.usecase.dto.{DtoAudienceSegmentUpdate, DtoProjectDetailsUpdate, DtoUpdateCasePrdMeta, DtoUpdateRealPrdMeta, DtoUpdateStudyPrdMeta}
 
+// Каждый подтип несёт опциональную prdMeta.
+// toDetailsUpdate возвращает None, если ни один обязательный контент не пришёл.
 sealed trait UpdateProjectRequest:
-  def title: SafeString[35, 100]
-  def description: SafeString[100, 500]
-  def roles: List[RoleUpdateDto]
-  def primaryTagId: ProjectTagId
-  def tagIds: Set[ProjectTagId]
-  def repository: List[ProjectPlatformLink]
-  def taskTracker: List[ProjectPlatformLink]
-  def otherPlatforms: List[ProjectPlatformLink]
-  def customCheckpoints: List[ProjectCheckpoint]
+  def title: Option[SafeString[35, 100]]
+  def description: Option[SafeString[100, 500]]
+  def roles: Option[List[RoleUpdateDto]]
+  def primaryTagId: Option[ProjectTagId]
+  def tagIds: Option[Set[ProjectTagId]]
+  def repository: Option[List[ProjectPlatformLink]]
+  def taskTracker: Option[List[ProjectPlatformLink]]
+  def otherPlatforms: Option[List[ProjectPlatformLink]]
+  def customCheckpoints: Option[List[ProjectCheckpoint]]
 
-  def toDetailsUpdate: DtoProjectDetailsUpdate
+  // Возвращает Some, только если хватает данных для обновления prdMeta
+  def toDetailsUpdate: Option[DtoProjectDetailsUpdate]
 
 object UpdateProjectRequest:
   given given_Configuration: Configuration = Configuration.default.withDiscriminator("type")
 
   case class Study(
-    title: SafeString[35, 100],
-    description: SafeString[100, 500],
-    roles: List[RoleUpdateDto],
-    primaryTagId: ProjectTagId,
-    tagIds: Set[ProjectTagId],
-    repository: List[ProjectPlatformLink],
-    taskTracker: List[ProjectPlatformLink],
-    otherPlatforms: List[ProjectPlatformLink],
-    customCheckpoints: List[ProjectCheckpoint],
-    prdMeta: UpdateStudyPrdMeta
+    title: Option[SafeString[35, 100]] = None,
+    description: Option[SafeString[100, 500]] = None,
+    roles: Option[List[RoleUpdateDto]] = None,
+    primaryTagId: Option[ProjectTagId] = None,
+    tagIds: Option[Set[ProjectTagId]] = None,
+    repository: Option[List[ProjectPlatformLink]] = None,
+    taskTracker: Option[List[ProjectPlatformLink]] = None,
+    otherPlatforms: Option[List[ProjectPlatformLink]] = None,
+    customCheckpoints: Option[List[ProjectCheckpoint]] = None,
+    prdMeta: Option[UpdateStudyPrdMeta] = None
   ) extends UpdateProjectRequest:
 
-    override def toDetailsUpdate: DtoProjectDetailsUpdate =
-      this.into[DtoProjectDetailsUpdate.Study].transform
+    override def toDetailsUpdate: Option[DtoProjectDetailsUpdate] =
+      for
+        t   <- title
+        d   <- description
+        prd <- prdMeta
+      yield DtoProjectDetailsUpdate.Study(t, d, prd.into[DtoUpdateStudyPrdMeta].transform)
 
   case class Case(
-    title: SafeString[35, 100],
-    description: SafeString[100, 500],
-    roles: List[RoleUpdateDto],
-    primaryTagId: ProjectTagId,
-    tagIds: Set[ProjectTagId],
-    repository: List[ProjectPlatformLink],
-    taskTracker: List[ProjectPlatformLink],
-    otherPlatforms: List[ProjectPlatformLink],
-    customCheckpoints: List[ProjectCheckpoint],
-    prdMeta: UpdateCasePrdMeta
+    title: Option[SafeString[35, 100]] = None,
+    description: Option[SafeString[100, 500]] = None,
+    roles: Option[List[RoleUpdateDto]] = None,
+    primaryTagId: Option[ProjectTagId] = None,
+    tagIds: Option[Set[ProjectTagId]] = None,
+    repository: Option[List[ProjectPlatformLink]] = None,
+    taskTracker: Option[List[ProjectPlatformLink]] = None,
+    otherPlatforms: Option[List[ProjectPlatformLink]] = None,
+    customCheckpoints: Option[List[ProjectCheckpoint]] = None,
+    prdMeta: Option[UpdateCasePrdMeta] = None
   ) extends UpdateProjectRequest:
 
-    override def toDetailsUpdate: DtoProjectDetailsUpdate =
-      this.into[DtoProjectDetailsUpdate.Case].transform
+    override def toDetailsUpdate: Option[DtoProjectDetailsUpdate] =
+      for
+        t   <- title
+        d   <- description
+        prd <- prdMeta
+      yield DtoProjectDetailsUpdate.Case(t, d, prd.into[DtoUpdateCasePrdMeta].transform)
 
   case class Real(
-    title: SafeString[35, 100],
-    description: SafeString[100, 500],
-    roles: List[RoleUpdateDto],
-    primaryTagId: ProjectTagId,
-    tagIds: Set[ProjectTagId],
-    repository: List[ProjectPlatformLink],
-    taskTracker: List[ProjectPlatformLink],
-    otherPlatforms: List[ProjectPlatformLink],
-    customCheckpoints: List[ProjectCheckpoint],
-    prdMeta: UpdateRealPrdMeta
+    title: Option[SafeString[35, 100]] = None,
+    description: Option[SafeString[100, 500]] = None,
+    roles: Option[List[RoleUpdateDto]] = None,
+    primaryTagId: Option[ProjectTagId] = None,
+    tagIds: Option[Set[ProjectTagId]] = None,
+    repository: Option[List[ProjectPlatformLink]] = None,
+    taskTracker: Option[List[ProjectPlatformLink]] = None,
+    otherPlatforms: Option[List[ProjectPlatformLink]] = None,
+    customCheckpoints: Option[List[ProjectCheckpoint]] = None,
+    prdMeta: Option[UpdateRealPrdMeta] = None
   ) extends UpdateProjectRequest:
 
-    override def toDetailsUpdate: DtoProjectDetailsUpdate =
-      this.into[DtoProjectDetailsUpdate.Real].transform
+    override def toDetailsUpdate: Option[DtoProjectDetailsUpdate] =
+      for
+        t   <- title
+        d   <- description
+        prd <- prdMeta
+      yield DtoProjectDetailsUpdate.Real(t, d, prd.transformInto[DtoUpdateRealPrdMeta])
 
   import io.circe.derivation.{ConfiguredDecoder, ConfiguredEncoder}
 
@@ -103,8 +116,8 @@ object UpdateProjectRequest:
           Schema.string,
           Map(
             "Study" -> SchemaType.SRef[Any](SName(s"$pkg.Study")),
-            "Case" -> SchemaType.SRef[Any](SName(s"$pkg.Case")),
-            "Real" -> SchemaType.SRef[Any](SName(s"$pkg.Real"))
+            "Case"  -> SchemaType.SRef[Any](SName(s"$pkg.Case")),
+            "Real"  -> SchemaType.SRef[Any](SName(s"$pkg.Real"))
           )
         ))
       case _ => base
