@@ -21,7 +21,10 @@ object Mentor extends RoleObject:
     UserCapability.CanManageOwnProjectsApplications,
     UserCapability.CanManageOwnProjectTeams,
     UserCapability.CanGradeSprintHours,
-    UserCapability.CanGradeOwnSprintHours
+    UserCapability.CanGradeOwnSprintHours,
+    UserCapability.CanPendProjects,
+    UserCapability.CanNotImplementOwnProject,
+    UserCapability.CanViewOwnReviewComment
   )
   override val managedAutomatically = false
   override val name = "Mentor"

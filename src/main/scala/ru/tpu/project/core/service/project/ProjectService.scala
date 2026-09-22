@@ -46,8 +46,7 @@ trait ProjectService[F[_]]:
   def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse]
   def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
   def searchProjects(callerId: Option[UserId], query: ProjectSearchQuery): EitherT[F, AppError, ProjectSearchResponse]
-  def updateProjectStatus(adminId: UserId, projectId: ProjectId, status: ProjectStatus): EitherT[F, AppError, Unit]
-  def reviewProject(reviewerId: UserId, projectId: ProjectId, req: ReviewProjectRequest): EitherT[F, AppError, Unit]
+  def updateProjectStatus(userId: UserId, projectId: ProjectId, status: ProjectStatus, comment: Option[String]): EitherT[F, AppError, Unit]
   def getModeratorComment(callerId: UserId, projectId: ProjectId): EitherT[F, AppError, ModeratorCommentResponse]
   def promoteProject(adminId: UserId, projectId: ProjectId, isPromoted: Boolean): EitherT[F, AppError, Unit]
   def likeProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit]
@@ -361,77 +360,59 @@ object ProjectService:
           )
 
       override def updateProjectStatus(
-        adminId: UserId,
+        callerId: UserId,
         projectId: ProjectId,
-        status: ProjectStatus
+        status: ProjectStatus,
+        comment: Option[String]
       ): EitherT[F, AppError, Unit] =
+        def canTransitionTo(oldStatus: ProjectStatus, newStatus: ProjectStatus, caps: Set[UserCapability], callerId: UserId, ownerId: UserId): Boolean =
+          (oldStatus, newStatus) match
+            // Ментор отправляет на повторную проверку
+            case (ProjectStatus.NeedsRework, ProjectStatus.Pending) if caps.contains(UserCapability.CanPendProjects) => true
+            // Модератор и Админ выносят вердикт по заявке
+            case (ProjectStatus.Pending, ProjectStatus.Recruiting | ProjectStatus.NeedsRework | ProjectStatus.Rejected) if caps.contains(UserCapability.CanReviewProjects) => true
+            // Админ или ментор отмечает проект нереализованным
+            case (ProjectStatus.Recruiting | ProjectStatus.RecruitmentCompleted | ProjectStatus.InProgress | ProjectStatus.Completed, ProjectStatus.NotImplemented)
+              if caps.contains(UserCapability.CanNotImplementAnyProject)
+                || (caps.contains(UserCapability.CanNotImplementAnyProject) && callerId == ownerId) => true
+            // Любой другой переход запрещен
+            case _ => false
         for {
-          _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanUpdateProjectStatus))
-
-          existingProject <- projectRepo.find(projectId)
-            .leftWiden[AppError]
-            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
-
-          _ <- EitherT.cond[F](
-            existingProject.status == ProjectStatus.Pending,
-            (),
-            ValidationError.Invalid("INVALID_PROJECT_STATUS", "Project status must be Pending to change it"): AppError
-          )
-
-          nowOpt <- if (status == ProjectStatus.Recruiting)
-            EitherT.liftF(Clock[F].realTimeInstant).map(Some(_))
-          else
-            EitherT.pure[F, AppError](None)
-
-          _ <- projectRepo.updateStatus(projectId, status, nowOpt, None).leftWiden[AppError]
-
-          freshProject <- projectRepo.find(projectId)
-            .leftWiden[AppError]
-            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
-
-          _ <- EitherT.liftF(reindex(freshProject))
-        } yield ()
-
-      override def reviewProject(
-        reviewerId: UserId,
-        projectId: ProjectId,
-        req: ReviewProjectRequest
-      ): EitherT[F, AppError, Unit] =
-        for {
-          userOpt <- userRepo.find(reviewerId).leftWiden[AppError]
+          userOpt <- userRepo.find(callerId).leftWiden[AppError]
           user <- EitherT.fromOption[F](userOpt, RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError)
 
-          reviewerRole <- EitherT.fromOption[F](
-            user.roles.find(r => r.typeMeta == Moderator || r.typeMeta == Admin),
-            AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "Only moderators and admins can review projects"): AppError
-          )
+          caps <- userRepo.findCapabilities(callerId)
 
-          _ <- req.verdict match
+          _ <- status match
             case ProjectStatus.NeedsRework | ProjectStatus.Rejected =>
               EitherT.cond[F](
-                req.comment.exists(_.trim.nonEmpty),
+                comment.exists(_.trim.nonEmpty),
                 (),
-                ValidationError.Invalid("COMMENT_REQUIRED", "Comment is required when verdict is NeedsRework or Rejected"): AppError
+                ValidationError.Invalid("COMMENT_REQUIRED", "Comment is required when status is NeedsRework or Rejected"): AppError
               )
             case _ =>
-              EitherT.pure[F, AppError](())
+              EitherT.cond[F](
+                !comment.exists(_.trim.nonEmpty),
+                (),
+                ValidationError.Invalid("COMMENT_NOT_REQUIRED", "Comment is required when status is NeedsRework or Rejected"): AppError
+              )
 
-          existingProject <- projectRepo.find(projectId)
+          project <- projectRepo.find(projectId)
             .leftWiden[AppError]
             .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
 
           _ <- EitherT.cond[F](
-            existingProject.status.canTransitionTo(req.verdict, reviewerRole),
+            canTransitionTo(project.status, status, caps, callerId, project.ownerId),
             (),
-            ValidationError.Invalid("INVALID_STATUS_TRANSITION", s"Cannot transition project status from ${existingProject.status} to ${req.verdict}"): AppError
+            ValidationError.Invalid("INVALID_STATUS_TRANSITION", s"Cannot transition project status from ${project.status} to $status as ${user.meta.firstName}, ${user.meta.lastName}, (${user.userId})"): AppError
           )
 
-          nowOpt <- if req.verdict == ProjectStatus.Recruiting then
+          nowOpt <- if status == ProjectStatus.Recruiting then
             EitherT.liftF(Clock[F].realTimeInstant).map(Some(_))
           else
             EitherT.pure[F, AppError](None)
 
-          _ <- projectRepo.updateStatus(projectId, req.verdict, nowOpt, req.comment.map(_.trim).filter(_.nonEmpty)).leftWiden[AppError]
+          _ <- projectRepo.updateStatus(projectId, status, nowOpt, comment.map(_.trim).filter(_.nonEmpty)).leftWiden[AppError]
 
           freshProject <- projectRepo.find(projectId)
             .leftWiden[AppError]
@@ -442,19 +423,16 @@ object ProjectService:
 
       override def getModeratorComment(callerId: UserId, projectId: ProjectId): EitherT[F, AppError, ModeratorCommentResponse] =
         for {
-          userOpt <- userRepo.find(callerId).leftWiden[AppError]
-          user <- EitherT.fromOption[F](userOpt, RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError)
+          caps <- checkCapabilities.find(callerId)
 
-          existingProject <- projectRepo.find(projectId)
+          project <- projectRepo.find(projectId)
             .leftWiden[AppError]
             .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
 
-          isModeratorOrAdmin = user.roles.exists(r => r.typeMeta == Moderator || r.typeMeta == Admin)
-
           _ <- EitherT.cond[F](
-            isModeratorOrAdmin || existingProject.ownerId == callerId,
+            (caps.contains(UserCapability.CanViewAnyReviewComment) || (caps.contains(UserCapability.CanViewOwnReviewComment) && project.ownerId == callerId)),
             (),
-            AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "Only project owner, moderators and admins can view the moderation comment"): AppError
+            AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError
           )
 
           comment <- projectRepo.findModeratorComment(projectId).leftWiden[AppError]

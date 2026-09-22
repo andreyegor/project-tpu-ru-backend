@@ -18,7 +18,9 @@ object Moderator extends RoleObject:
   override val capabilities = Set(
     UserCapability.CanSearchAnyProjects,
     UserCapability.CanUpdateProjectStatus,
-    UserCapability.CanManageUserComplaints
+    UserCapability.CanManageUserComplaints,
+    UserCapability.CanReviewProjects,
+    UserCapability.CanViewAnyReviewComment
   )
   override val managedAutomatically = false
   override val name = "Moderator"
