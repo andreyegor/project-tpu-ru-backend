@@ -4131,10 +4131,6 @@ components:
       title: Case
       type: object
       required:
-      - title
-      - description
-      - primaryTagId
-      - prdMeta
       - type
       properties:
         title:
@@ -5074,10 +5070,6 @@ components:
       title: Real
       type: object
       required:
-      - title
-      - description
-      - primaryTagId
-      - prdMeta
       - type
       properties:
         title:
@@ -5489,10 +5481,6 @@ components:
       title: Study
       type: object
       required:
-      - title
-      - description
-      - primaryTagId
-      - prdMeta
       - type
       properties:
         title:
