@@ -8,7 +8,6 @@ import cats.implicits.catsSyntaxApplicativeError
 import cats.implicits.toBifunctorOps
 import cats.implicits.toFlatMapOps
 import org.typelevel.log4cats.Logger
-
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
@@ -360,18 +359,28 @@ object ProjectService:
           )
 
       override def updateProjectStatus(
-        userId: UserId,
+        callerId: UserId,
         projectId: ProjectId,
         status: ProjectStatus,
         comment: Option[String]
       ): EitherT[F, AppError, Unit] =
+        def canTransitionTo(oldStatus: ProjectStatus, newStatus: ProjectStatus, caps: Set[UserCapability], callerId: UserId, ownerId: UserId): Boolean =
+          (oldStatus, newStatus) match
+            // Ментор отправляет на повторную проверку
+            case (ProjectStatus.NeedsRework, ProjectStatus.Pending) if caps.contains(UserCapability.CanPendProjects) => true
+            // Модератор и Админ выносят вердикт по заявке
+            case (ProjectStatus.Pending, ProjectStatus.Recruiting | ProjectStatus.NeedsRework | ProjectStatus.Rejected) if caps.contains(UserCapability.CanReviewProjects) => true
+            // Админ или ментор отмечает проект нереализованным
+            case (ProjectStatus.Recruiting | ProjectStatus.RecruitmentCompleted | ProjectStatus.InProgress | ProjectStatus.Completed, ProjectStatus.NotImplemented)
+              if caps.contains(UserCapability.CanNotImplementAnyProject)
+                || (caps.contains(UserCapability.CanNotImplementAnyProject) && callerId == ownerId) => true
+            // Любой другой переход запрещен
+            case _ => false
         for {
-          _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanUpdateProjectStatus))
-
-          userOpt <- userRepo.find(userId).leftWiden[AppError]
+          userOpt <- userRepo.find(callerId).leftWiden[AppError]
           user <- EitherT.fromOption[F](userOpt, RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError)
 
-          caps <- userRepo.findCapabilities(userId)
+          caps <- userRepo.findCapabilities(callerId)
 
           _ <- status match
             case ProjectStatus.NeedsRework | ProjectStatus.Rejected =>
@@ -387,14 +396,14 @@ object ProjectService:
                 ValidationError.Invalid("COMMENT_NOT_REQUIRED", "Comment is required when status is NeedsRework or Rejected"): AppError
               )
 
-          existingProject <- projectRepo.find(projectId)
+          project <- projectRepo.find(projectId)
             .leftWiden[AppError]
             .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
 
           _ <- EitherT.cond[F](
-            existingProject.status.canTransitionTo(status, caps),
+            canTransitionTo(project.status, status, caps, callerId, project.ownerId),
             (),
-            ValidationError.Invalid("INVALID_STATUS_TRANSITION", s"Cannot transition project status from ${existingProject.status} to $status as ${user.meta.firstName}, ${user.meta.lastName}, (${user.userId})"): AppError
+            ValidationError.Invalid("INVALID_STATUS_TRANSITION", s"Cannot transition project status from ${project.status} to $status as ${user.meta.firstName}, ${user.meta.lastName}, (${user.userId})"): AppError
           )
 
           nowOpt <- if status == ProjectStatus.Recruiting then
@@ -413,19 +422,16 @@ object ProjectService:
 
       override def getModeratorComment(callerId: UserId, projectId: ProjectId): EitherT[F, AppError, ModeratorCommentResponse] =
         for {
-          userOpt <- userRepo.find(callerId).leftWiden[AppError]
-          user <- EitherT.fromOption[F](userOpt, RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError)
+          caps <- checkCapabilities.find(callerId)
 
-          existingProject <- projectRepo.find(projectId)
+          project <- projectRepo.find(projectId)
             .leftWiden[AppError]
             .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
 
-          isModeratorOrAdmin = user.roles.exists(r => r.typeMeta == Moderator || r.typeMeta == Admin)
-
           _ <- EitherT.cond[F](
-            isModeratorOrAdmin || existingProject.ownerId == callerId,
+            (caps.contains(UserCapability.CanViewAnyReviewComment) || (caps.contains(UserCapability.CanViewOwnReviewComment) && project.ownerId == callerId)),
             (),
-            AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "Only project owner, moderators and admins can view the moderation comment"): AppError
+            AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError
           )
 
           comment <- projectRepo.findModeratorComment(projectId).leftWiden[AppError]

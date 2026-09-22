@@ -8,8 +8,6 @@ import sttp.tapir.CodecFormat
 import sttp.tapir.DecodeResult
 import sttp.tapir.Schema
 
-import ru.tpu.project.core.domain.user.roles.UserCapability
-
 enum ProjectStatus(val str: String):
   case Pending extends ProjectStatus("Pending")
   case NeedsRework extends ProjectStatus("NeedsRework")
@@ -19,17 +17,6 @@ enum ProjectStatus(val str: String):
   case Completed extends ProjectStatus("Completed")
   case NotImplemented extends ProjectStatus("NotImplemented")
   case Rejected extends ProjectStatus("Rejected")
-
-  def canTransitionTo(newStatus: ProjectStatus, caps: Set[UserCapability]): Boolean =
-    (this, newStatus) match
-      // Ментор отправляет на повторную проверку
-      case (ProjectStatus.NeedsRework, ProjectStatus.Pending) if caps.contains(UserCapability.CanPendProjects) => true
-      // Модератор и Админ выносят вердикт по заявке
-      case (ProjectStatus.Pending, ProjectStatus.Recruiting | ProjectStatus.NeedsRework | ProjectStatus.Rejected) if caps.contains(UserCapability.CanReviewProjects) => true
-      // Админ или ментор отмечает проект нереализованным
-      case (_, ProjectStatus.NotImplemented) if caps.contains(UserCapability.CanNotImplementProject) => true
-      // Любой другой переход запрещен
-      case _ => false
 
 object ProjectStatus:
 
