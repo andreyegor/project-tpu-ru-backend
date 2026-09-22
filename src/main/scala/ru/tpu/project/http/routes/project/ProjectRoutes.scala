@@ -105,7 +105,7 @@ object ProjectRoutes:
       else
         decode[UpdateProjectStatusRequest](raw) match
           case Right(req) => DecodeResult.Value(Some(req))
-          case Left(err)  => DecodeResult.Error(raw, err)
+          case Left(err) => DecodeResult.Error(raw, err)
     } { payload =>
       payload.fold("")(req => req.asJson.noSpaces)
     }

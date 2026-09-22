@@ -23,7 +23,7 @@ enum UserCapability:
 
   // Moderator
   case CanManageUserComplaints
-  
+
   // Moderator || Admin
   case CanReviewProjects
 
