@@ -12,6 +12,7 @@ import sttp.tapir.FieldName
 import sttp.tapir.Schema
 import sttp.tapir.Schema.SName
 import sttp.tapir.SchemaType
+
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
@@ -19,7 +20,11 @@ import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
-import ru.tpu.project.core.domain.project.usecase.dto.{DtoAudienceSegmentUpdate, DtoProjectDetailsUpdate, DtoUpdateCasePrdMeta, DtoUpdateRealPrdMeta, DtoUpdateStudyPrdMeta}
+import ru.tpu.project.core.domain.project.usecase.dto.DtoAudienceSegmentUpdate
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
+import ru.tpu.project.core.domain.project.usecase.dto.DtoUpdateCasePrdMeta
+import ru.tpu.project.core.domain.project.usecase.dto.DtoUpdateRealPrdMeta
+import ru.tpu.project.core.domain.project.usecase.dto.DtoUpdateStudyPrdMeta
 
 // Каждый подтип несёт опциональную prdMeta.
 // toDetailsUpdate возвращает None, если ни один обязательный контент не пришёл.
@@ -104,8 +109,8 @@ object UpdateProjectRequest:
           Schema.string,
           Map(
             "Study" -> SchemaType.SRef[Any](SName(s"$pkg.Study")),
-            "Case"  -> SchemaType.SRef[Any](SName(s"$pkg.Case")),
-            "Real"  -> SchemaType.SRef[Any](SName(s"$pkg.Real"))
+            "Case" -> SchemaType.SRef[Any](SName(s"$pkg.Case")),
+            "Real" -> SchemaType.SRef[Any](SName(s"$pkg.Real"))
           )
         ))
       case _ => base

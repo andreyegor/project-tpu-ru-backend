@@ -781,7 +781,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val result = service.updateProject(ownerId, testProjectId, updateReq).value.unsafeRunSync()
 
     assert(result.isRight)
-    assertEquals(receivedCustomCheckpoints, newCustomCheckpoints)  // newCustomCheckpoints уже List[...]
+    assertEquals(receivedCustomCheckpoints, newCustomCheckpoints) // newCustomCheckpoints уже List[...]
 
   test("reviewProject should require non-empty comment for NeedsRework or Rejected verdict"):
     val moderatorId = UserId(10)

@@ -499,21 +499,21 @@ object ProjectDoobie:
           _ <- updateDto.prdMeta match
             case None => ().pure[ConnectionIO]
             case Some(d) => d match
-              case s: DtoProjectDetailsUpdate.Study =>
-                val p = s.prdMeta
-                sql"UPDATE study_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, key_functionality=${p.keyFunctionality.value.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
-              case c: DtoProjectDetailsUpdate.Case =>
-                val p = c.prdMeta
-                for {
-                  _ <- sql"UPDATE case_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, functional=${p.functional.map(_.value)}, problem_statement=${p.problemStatement} WHERE project_id=${projectId.value}".update.run.void
-                  _ <- updateAudiences(projectId.value, p.audience.value)
-                } yield ()
-              case r: DtoProjectDetailsUpdate.Real =>
-                val p = r.prdMeta
-                for {
-                  _ <- sql"UPDATE real_project_details SET product_vision=${p.productVision}, project_goal=${p.projectGoal}, business_goal=${p.businessGoal}, functional=${p.functional.map(_.value)}, non_functional=${p.nonFunctional.map(_.value)}, business_metrics=${p.businessMetrics.map(_.value)}, project_plan=${p.projectPlan.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
-                  _ <- updateAudiences(projectId.value, p.audience.value)
-                } yield ()
+                case s: DtoProjectDetailsUpdate.Study =>
+                  val p = s.prdMeta
+                  sql"UPDATE study_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, key_functionality=${p.keyFunctionality.value.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
+                case c: DtoProjectDetailsUpdate.Case =>
+                  val p = c.prdMeta
+                  for {
+                    _ <- sql"UPDATE case_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, functional=${p.functional.map(_.value)}, problem_statement=${p.problemStatement} WHERE project_id=${projectId.value}".update.run.void
+                    _ <- updateAudiences(projectId.value, p.audience.value)
+                  } yield ()
+                case r: DtoProjectDetailsUpdate.Real =>
+                  val p = r.prdMeta
+                  for {
+                    _ <- sql"UPDATE real_project_details SET product_vision=${p.productVision}, project_goal=${p.projectGoal}, business_goal=${p.businessGoal}, functional=${p.functional.map(_.value)}, non_functional=${p.nonFunctional.map(_.value)}, business_metrics=${p.businessMetrics.map(_.value)}, project_plan=${p.projectPlan.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
+                    _ <- updateAudiences(projectId.value, p.audience.value)
+                  } yield ()
 
           // Если в запросе пришли роли
           _ <- updateDto.roleIdsToDelete.fold(().pure[ConnectionIO]) { toDelete =>
@@ -569,8 +569,8 @@ object ProjectDoobie:
             case (None, None, None) => ().pure[ConnectionIO]
             case _ =>
               val allLinks = updateDto.repository.getOrElse(Nil) ++
-                             updateDto.taskTracker.getOrElse(Nil) ++
-                             updateDto.otherPlatforms.getOrElse(Nil)
+                updateDto.taskTracker.getOrElse(Nil) ++
+                updateDto.otherPlatforms.getOrElse(Nil)
               for {
                 _ <- sql"DELETE FROM project_platform_links WHERE project_id=${projectId.value}".update.run.void
                 _ <- allLinks.traverse_ { link =>
