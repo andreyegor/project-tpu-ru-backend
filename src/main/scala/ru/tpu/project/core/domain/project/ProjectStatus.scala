@@ -8,11 +8,7 @@ import sttp.tapir.CodecFormat
 import sttp.tapir.DecodeResult
 import sttp.tapir.Schema
 
-import ru.tpu.project.core.domain.user.roles.Role
-import ru.tpu.project.core.domain.user.roles.RoleObject
-import ru.tpu.project.core.domain.user.roles.admin.Admin
-import ru.tpu.project.core.domain.user.roles.mentor.Mentor
-import ru.tpu.project.core.domain.user.roles.moderator.Moderator
+import ru.tpu.project.core.domain.user.roles.UserCapability
 
 enum ProjectStatus(val str: String):
   case Pending extends ProjectStatus("Pending")
@@ -24,30 +20,21 @@ enum ProjectStatus(val str: String):
   case NotImplemented extends ProjectStatus("NotImplemented")
   case Rejected extends ProjectStatus("Rejected")
 
-  def canTransitionTo(newStatus: ProjectStatus, userRole: Role): Boolean =
-    canTransitionTo(newStatus, userRole.typeMeta)
-
-  def canTransitionTo(newStatus: ProjectStatus, roleObject: RoleObject): Boolean =
-    (this, newStatus, roleObject) match
+  def canTransitionTo(newStatus: ProjectStatus, caps: Set[UserCapability]): Boolean =
+    (this, newStatus) match
       // Ментор отправляет на повторную проверку
-      case (ProjectStatus.NeedsRework, ProjectStatus.Pending, Mentor) => true
+      case (ProjectStatus.NeedsRework, ProjectStatus.Pending) if caps.contains(UserCapability.CanPendProjects) => true
       // Модератор и Админ выносят вердикт по заявке
-      case (ProjectStatus.Pending, ProjectStatus.Recruiting | ProjectStatus.NeedsRework | ProjectStatus.Rejected, Moderator | Admin) => true
-      // Админ отмечает проект нереализованным
-      case (_, ProjectStatus.NotImplemented, Admin) => true
+      case (ProjectStatus.Pending, ProjectStatus.Recruiting | ProjectStatus.NeedsRework | ProjectStatus.Rejected) if caps.contains(UserCapability.CanReviewProjects) => true
+      // Админ или ментор отмечает проект нереализованным
+      case (_, ProjectStatus.NotImplemented) if caps.contains(UserCapability.CanNotImplementProject) => true
       // Любой другой переход запрещен
       case _ => false
-
-  def canTransitionTo(newStatus: ProjectStatus, roles: Set[Role]): Boolean =
-    roles.exists(r => canTransitionTo(newStatus, r))
 
 object ProjectStatus:
 
   def fromString(s: String): Option[ProjectStatus] =
     ProjectStatus.values.find(_.str.equalsIgnoreCase(s))
-
-  def canTransitionTo(currentStatus: ProjectStatus, newStatus: ProjectStatus, userRole: Role): Boolean =
-    currentStatus.canTransitionTo(newStatus, userRole)
 
   given Encoder[ProjectStatus] = Encoder.encodeString.contramap(_.str)
 

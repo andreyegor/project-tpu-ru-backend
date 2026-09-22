@@ -31,7 +31,9 @@ object Admin extends RoleObject:
     CanGradeAnySprintHours,
     CanUnblockProjects,
     CanManageAnyProjectTeams,
-    CanViewAnyUserScores
+    CanViewAnyUserScores,
+    CanReviewProjects,
+    CanNotImplementProject
   )
   override val managedAutomatically = false
   override val name = "Admin"

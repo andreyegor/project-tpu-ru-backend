@@ -398,11 +398,41 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
   test("updateProjectStatus should succeed when user is admin, project is Pending and target status is Recruiting"):
     val adminId = UserId(99)
+    val adminUser = User(
+      userId = adminId,
+      email = Email.unsafe("admin@test.fun"),
+      profilePicture = Option.empty,
+      capabilities = Set.empty,
+      roles = Set(Admin(adminId)),
+      meta = UserMeta(
+        firstName = LimitedString.trust("Админ"),
+        lastName = LimitedString.trust("Тестовый"),
+        bio = SafeString.trust("Тестовый админ"),
+        skills = List.empty,
+        messengers = UserMessengers.empty,
+        portfolioLink = None
+      )
+    )
     val mockCaps = new CheckCapabilities[IO]:
       def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
       def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
       def subsetOrError(u: UserId, caps: Set[UserCapability]) =
         isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+
+    val mockUserRepo = new UserRepository[IO]:
+      override def find(u: UserId) = EitherT.pure(if u == adminId then Some(adminUser) else None)
+      override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
+      override def find(query: String, offset: Int, limit: Int) = ???
+      override def createOrUpdateRole[R <: Role](r: Role) = ???
+      override def deleteRole(r: Role) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
+      override def findCapabilities(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus, UserCapability.CanReviewProjects) else Set.empty)
+      override def findMany(ids: List[UserId]) = ???
+      override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
     var updatedStatus: Option[ProjectStatus] = None
     var updateCalled = false
@@ -430,20 +460,50 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](repoMock, noopUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
-    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Recruiting).value.unsafeRunSync()
+    val service = ProjectService.impl[IO](repoMock, mockUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Recruiting, None).value.unsafeRunSync()
 
     assert(result.isRight)
     assert(updateCalled)
     assertEquals(updatedStatus, Some(ProjectStatus.Recruiting))
 
-  test("updateProjectStatus should fail if project is not Pending"):
+  test("updateProjectStatus should fail if transition is not allowed for the current project status"):
     val adminId = UserId(99)
+    val adminUser = User(
+      userId = adminId,
+      email = Email.unsafe("admin@test.fun"),
+      profilePicture = Option.empty,
+      capabilities = Set.empty,
+      roles = Set(Admin(adminId)),
+      meta = UserMeta(
+        firstName = LimitedString.trust("Админ"),
+        lastName = LimitedString.trust("Тестовый"),
+        bio = SafeString.trust("Тестовый админ"),
+        skills = List.empty,
+        messengers = UserMessengers.empty,
+        portfolioLink = None
+      )
+    )
     val mockCaps = new CheckCapabilities[IO]:
       def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
       def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
       def subsetOrError(u: UserId, caps: Set[UserCapability]) =
         isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+
+    val mockUserRepo = new UserRepository[IO]:
+      override def find(u: UserId) = EitherT.pure(if u == adminId then Some(adminUser) else None)
+      override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
+      override def find(query: String, offset: Int, limit: Int) = ???
+      override def createOrUpdateRole[R <: Role](r: Role) = ???
+      override def deleteRole(r: Role) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
+      override def findCapabilities(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
+      override def findMany(ids: List[UserId]) = ???
+      override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
     val activeProject = existingProject.copy(status = ProjectStatus.InProgress)
 
@@ -467,13 +527,13 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](repoMock, noopUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
-    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Recruiting).value.unsafeRunSync()
+    val service = ProjectService.impl[IO](repoMock, mockUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Recruiting, None).value.unsafeRunSync()
 
     assert(result.isLeft)
     result match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INVALID_PROJECT_STATUS")
-      case _ => fail("Expected INVALID_PROJECT_STATUS")
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "INVALID_STATUS_TRANSITION")
+      case _ => fail("Expected INVALID_STATUS_TRANSITION")
 
   test("promoteProject should succeed and call updatePromoted when user has CanPromoteProject"):
     val adminId = UserId(99)
@@ -783,8 +843,13 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     assert(result.isRight)
     assertEquals(receivedCustomCheckpoints, newCustomCheckpoints)
 
-  test("reviewProject should require non-empty comment for NeedsRework or Rejected verdict"):
+  test("updateProjectStatus should require non-empty comment for NeedsRework or Rejected status"):
     val moderatorId = UserId(10)
+    val moderatorCaps = new CheckCapabilities[IO]:
+      def find(u: UserId) = EitherT.pure(if u == moderatorId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
+      def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
+      def subsetOrError(u: UserId, caps: Set[UserCapability]) =
+        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
     val moderatorUser = User(
       userId = moderatorId,
       email = Email.unsafe("test@mail.fun"),
@@ -809,13 +874,11 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def deleteRole(r: Role) = ???
       override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
-      override def findCapabilities(u: UserId) = ???
+      override def findCapabilities(u: UserId) = EitherT.pure(if u == moderatorId then Set(UserCapability.CanUpdateProjectStatus, UserCapability.CanReviewProjects) else Set.empty)
       override def findMany(ids: List[UserId]) = ???
       override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
-
-    val reviewReq = ReviewProjectRequest(verdict = ProjectStatus.NeedsRework, comment = None)
 
     val service = ProjectService.impl[IO](new ProjectRepository[IO] {
       override def create(p: CreateProjectPayload) = ???
@@ -836,17 +899,23 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
-    }, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    }, mockUserRepo, moderatorCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
 
-    val result = service.reviewProject(moderatorId, testProjectId, reviewReq).value.unsafeRunSync()
+    val result = service.updateProjectStatus(moderatorId, testProjectId, ProjectStatus.NeedsRework, None).value.unsafeRunSync()
 
     assert(result.isLeft)
     result match
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "COMMENT_REQUIRED")
       case _ => fail("Expected COMMENT_REQUIRED")
 
-  test("reviewProject should successfully transition Pending project to Recruiting by Moderator"):
+  test("updateProjectStatus should successfully transition Pending project to Recruiting by Moderator"):
     val moderatorId = UserId(10)
+    val moderatorCaps = new CheckCapabilities[IO]:
+      def find(u: UserId) = EitherT.pure(if u == moderatorId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
+      def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
+      def subsetOrError(u: UserId, caps: Set[UserCapability]) =
+        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
+
     val moderatorUser = User(
       userId = moderatorId,
       email = Email.unsafe("test@mail.fun"),
@@ -871,7 +940,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def deleteRole(r: Role) = ???
       override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
-      override def findCapabilities(u: UserId) = ???
+      override def findCapabilities(u: UserId) = EitherT.pure(if u == moderatorId then Set(UserCapability.CanUpdateProjectStatus, UserCapability.CanReviewProjects) else Set.empty)
       override def findMany(ids: List[UserId]) = ???
       override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
@@ -903,10 +972,9 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val reviewReq = ReviewProjectRequest(verdict = ProjectStatus.Recruiting, comment = None)
-    val service = ProjectService.impl[IO](mockProjectRepo, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val service = ProjectService.impl[IO](mockProjectRepo, mockUserRepo, moderatorCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
 
-    val result = service.reviewProject(moderatorId, testProjectId, reviewReq).value.unsafeRunSync()
+    val result = service.updateProjectStatus(moderatorId, testProjectId, ProjectStatus.Recruiting, None).value.unsafeRunSync()
 
     assert(result.isRight)
     assertEquals(updatedStatus, Some(ProjectStatus.Recruiting))

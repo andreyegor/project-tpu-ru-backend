@@ -3,6 +3,8 @@ package ru.tpu.project.http.routes.project
 import cats.effect.Async
 import cats.syntax.all.*
 import io.circe.Json
+import io.circe.parser.decode
+import io.circe.syntax.*
 import org.http4s.HttpRoutes
 import sttp.tapir.*
 import sttp.tapir.json.circe.*
@@ -10,8 +12,6 @@ import sttp.tapir.json.circe.*
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.SearchSort
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
-import ru.tpu.project.core.domain.error.AppError
-import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.ProjectType
@@ -28,8 +28,8 @@ import ru.tpu.project.core.service.project.ProjectResponse
 import ru.tpu.project.core.service.project.ProjectSearchResponse
 import ru.tpu.project.core.service.project.ProjectService
 import ru.tpu.project.core.service.project.PromoteProjectRequest
-import ru.tpu.project.core.service.project.ReviewProjectRequest
 import ru.tpu.project.core.service.project.UpdateProjectRequest
+import ru.tpu.project.core.service.project.UpdateProjectStatusRequest
 import ru.tpu.project.core.service.user.UserCard
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
@@ -99,17 +99,26 @@ object ProjectRoutes:
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Проект успешно удален"))
     .errorOut(createProjectErrorOutput)
 
+  private val updateStatusCodec: Codec.JsonCodec[Option[UpdateProjectStatusRequest]] =
+    Codec.json[Option[UpdateProjectStatusRequest]] { raw =>
+      if raw.isBlank then DecodeResult.Value(None)
+      else
+        decode[UpdateProjectStatusRequest](raw) match
+          case Right(req) => DecodeResult.Value(Some(req))
+          case Left(err)  => DecodeResult.Error(raw, err)
+    } { payload =>
+      payload.fold("")(req => req.asJson.noSpaces)
+    }
+
+  private val updateProjectStatusBody: EndpointIO.Body[String, Option[UpdateProjectStatusRequest]] =
+    stringBodyUtf8AnyFormat(updateStatusCodec)
+      .description("Опциональный комментарий модератора (обязателен только для переходов в NeedsRework и Rejected)")
+
   // POST /api/projects/{projectId}/status/{status}
   private val updateProjectStatusEndpoint = endpoint.post
     .in("projects" / path[ProjectId]("projectId") / "status" / path[ProjectStatus]("status"))
+    .in(updateProjectStatusBody)
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Статус проекта успешно изменен"))
-    .errorOut(createProjectErrorOutput)
-
-  // POST /api/projects/{projectId}/review
-  private val reviewProjectEndpoint = endpoint.post
-    .in("projects" / path[ProjectId]("projectId") / "review")
-    .in(jsonBody[ReviewProjectRequest].description("Вердикт модерации проекта"))
-    .out(statusCode(sttp.model.StatusCode.NoContent).description("Вердикт модератора успешно сохранен"))
     .errorOut(createProjectErrorOutput)
 
   // GET /api/projects/{projectId}/review
@@ -194,7 +203,7 @@ object ProjectRoutes:
   def authedEndpoints: List[AnyEndpoint] =
     List(
       createProjectEndpoint, updateProjectEndpoint, deleteProjectEndpoint,
-      updateProjectStatusEndpoint, reviewProjectEndpoint, getModeratorCommentEndpoint, promoteProjectEndpoint,
+      updateProjectStatusEndpoint, getModeratorCommentEndpoint, promoteProjectEndpoint,
       likeProjectEndpoint, unlikeProjectEndpoint,
       myLikedProjectsEndpoint, myManagedProjectsEndpoint,
       myParticipatingProjectsEndpoint, myAppliedProjectsEndpoint,
@@ -263,30 +272,9 @@ object ProjectRoutes:
     val updateProjectStatusServer = updateProjectStatusEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (adminId: UserId) => (projectId, status) =>
-
-        val targetStatusEither: Either[AppError, ProjectStatus] =
-          if (status == ProjectStatus.Recruiting || status == ProjectStatus.Rejected)
-            Right(status)
-          else
-            Left(ValidationError.Invalid("INVALID_STATUS", "Invalid status. Allowed statuses are 'Recruiting', 'Rejected'"))
-
-        targetStatusEither match
-          case Left(error) =>
-            appErrorToTapir(error).asLeft[Unit].pure[F]
-          case Right(targetStatus) =>
-            projectService
-              .updateProjectStatus(adminId, projectId, targetStatus)
-              .value
-              .map(_.leftMap(appErrorToTapir))
-      }
-
-    val reviewProjectServer = reviewProjectEndpoint
-      .securityIn(accessCookieInput)
-      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (reviewerId: UserId) => (projectId, payload) =>
+      .serverLogic { (userId: UserId) => (projectId, status, payload) =>
         projectService
-          .reviewProject(reviewerId, projectId, payload)
+          .updateProjectStatus(userId, projectId, status, payload.flatMap(_.comment))
           .value
           .map(_.leftMap(appErrorToTapir))
       }
@@ -410,7 +398,6 @@ object ProjectRoutes:
       updateProjectServer,
       deleteProjectServer,
       updateProjectStatusServer,
-      reviewProjectServer,
       getModeratorCommentServer,
       promoteProjectServer,
       likeProjectServer,

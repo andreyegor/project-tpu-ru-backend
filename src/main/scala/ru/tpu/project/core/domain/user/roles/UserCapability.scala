@@ -13,15 +13,22 @@ enum UserCapability:
   // Student
   case CanApplyOnProjectRoles
 
-  // Manager
+  // Mentor
   case CanManageOwnProjects
   case CanCreateProjects
   case CanManageOwnProjectsApplications
   case CanGradeOwnSprintHours
   case CanManageOwnProjectTeams
+  case CanPendProjects
 
   // Moderator
   case CanManageUserComplaints
+  
+  // Moderator || Admin
+  case CanReviewProjects
+
+  // Mentor || Admin
+  case CanNotImplementProject
 
   // Admin
   case CanManageRoles
