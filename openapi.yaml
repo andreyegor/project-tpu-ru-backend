@@ -4090,10 +4090,6 @@ components:
       title: Case
       type: object
       required:
-      - title
-      - description
-      - primaryTagId
-      - prdMeta
       - type
       properties:
         title:
@@ -4104,6 +4100,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RoleUpdateDto'
+        roleIdsToDelete:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
         primaryTagId:
           type: string
         tagIds:
@@ -5033,10 +5034,6 @@ components:
       title: Real
       type: object
       required:
-      - title
-      - description
-      - primaryTagId
-      - prdMeta
       - type
       properties:
         title:
@@ -5047,6 +5044,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RoleUpdateDto'
+        roleIdsToDelete:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
         primaryTagId:
           type: string
         tagIds:
@@ -5438,10 +5440,6 @@ components:
       title: Study
       type: object
       required:
-      - title
-      - description
-      - primaryTagId
-      - prdMeta
       - type
       properties:
         title:
@@ -5452,6 +5450,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RoleUpdateDto'
+        roleIdsToDelete:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
         primaryTagId:
           type: string
         tagIds:

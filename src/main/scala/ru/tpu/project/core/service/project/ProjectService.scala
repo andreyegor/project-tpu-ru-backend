@@ -205,15 +205,13 @@ object ProjectService:
           isMentor = user.roles.exists(_.typeMeta == Mentor)
 
           _ <- if !isModeratorOrAdmin && isMentor then
-            val attemptsToModifyRolesOrTags = req.roles.nonEmpty || req.tagIds.nonEmpty
+            val attemptsToModifyRolesOrTags = req.roles.isDefined || req.tagIds.isDefined || req.roleIdsToDelete.isDefined
             EitherT.cond[F](
               !attemptsToModifyRolesOrTags,
               (),
               AccessError.Forbidden("FORBIDDEN_EDIT_FIELD", "Mentors are not allowed to edit roles, checkpoints, or tags"): AppError
             )
           else EitherT.pure[F, AppError](())
-
-          domainDetailsUpdate: DtoProjectDetailsUpdate = req.toDetailsUpdate
 
           existingProject <- projectRepo.find(projectId)
             .leftWiden[AppError]
@@ -225,55 +223,98 @@ object ProjectService:
             AccessError.Forbidden("ACCESS_DENIED", "You can only edit your own projects"): AppError
           )
 
+          // Валидация платформ — только если хотя бы одно поле пришло
+          _ <- if req.repository.isDefined || req.taskTracker.isDefined || req.otherPlatforms.isDefined then
+            validatePlatformLinks(
+              req.repository.getOrElse(existingProject.repository),
+              req.taskTracker.getOrElse(existingProject.taskTracker),
+              req.otherPlatforms.getOrElse(existingProject.otherPlatforms)
+            )
+          else EitherT.pure[F, AppError](())
+
+          // PATCH-семантика ролей: применяются только переданные операции,
+          // роли, не упомянутые в запросе, остаются без изменений
           existingRoleIds = existingProject.roles.map(_.roleId)
 
-          incomingRoleIds = req.roles.flatMap(_.roleId).toSet
+          roleReconciliation <- (req.roles, req.roleIdsToDelete) match
+            case (None, None) =>
+              EitherT.pure[F, AppError](
+                (None: Option[Set[ProjectRoleId]], None: Option[List[RoleUpdateData]], None: Option[List[(ProjectRoleId, RoleUpdateData)]])
+              )
+            case (incomingRolesOpt, deleteIdsOpt) =>
+              val unknownRoleIds =
+                incomingRolesOpt.map(_.flatMap(_.roleId).toSet).getOrElse(Set.empty) ++
+                  deleteIdsOpt.getOrElse(Set.empty) --
+                  existingRoleIds
+              val toInsertOpt = incomingRolesOpt.map(_.filter(_.roleId.isEmpty).map(r =>
+                RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId)
+              ))
+              val toUpdateOpt = incomingRolesOpt.map(_.filter(_.roleId.isDefined).map(r =>
+                (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId))
+              ))
+              for
+                _ <- EitherT.cond[F](
+                  unknownRoleIds.isEmpty,
+                  (),
+                  ValidationError.Invalid(
+                    "UNKNOWN_ROLE_IDS",
+                    s"Роли не принадлежат этому проекту. ID ролей: ${unknownRoleIds.map(_.value).mkString(", ")}"
+                  ): AppError
+                )
+                occupied <- NonEmptyList.fromList(deleteIdsOpt.fold(List.empty[ProjectRoleId])(_.toList)) match
+                  case None => EitherT.pure[F, AppError](Set.empty[ProjectRoleId])
+                  case Some(rolesList) => projectRepo.getOccupiedRoles(rolesList).leftWiden[AppError]
+                _ <- EitherT.cond[F](
+                  occupied.isEmpty,
+                  (),
+                  ValidationError.Invalid(
+                    "ROLES_OCCUPIED",
+                    s"Невозможно удалить роли, так как на них уже есть участники. ID занятых ролей: ${occupied.map(_.value).mkString(", ")}"
+                  ): AppError
+                )
+                // Нельзя уменьшить количество мест ниже числа занятых участников
+                occupiedCounts <- NonEmptyList.fromList(toUpdateOpt.fold(List.empty[ProjectRoleId])(_.map(_._1))) match
+                  case None => EitherT.pure[F, AppError](Map.empty[ProjectRoleId, Int])
+                  case Some(roleIds) => projectRepo.getOccupiedCounts(roleIds).leftWiden[AppError]
+                shrinked = toUpdateOpt.fold(List.empty[(ProjectRoleId, RoleUpdateData)])(identity)
+                  .filter { case (roleId, data) => occupiedCounts.getOrElse(roleId, 0) > data.placesCount }
+                _ <- EitherT.cond[F](
+                  shrinked.isEmpty,
+                  (),
+                  ValidationError.Invalid(
+                    "PLACES_OCCUPIED",
+                    s"Невозможно уменьшить количество мест ниже числа занятых. ID ролей: ${shrinked.map(_._1.value).mkString(", ")}"
+                  ): AppError
+                )
+              yield (deleteIdsOpt, toInsertOpt, toUpdateOpt)
 
-          unknownRoleIds = incomingRoleIds -- existingRoleIds
-          _ <- EitherT.cond[F](
-            unknownRoleIds.isEmpty,
-            (),
-            ValidationError.Invalid(
-              "UNKNOWN_ROLE_IDS",
-              s"Роли не принадлежат этому проекту. ID ролей: ${unknownRoleIds.map(_.value).mkString(", ")}"
-            ): AppError
-          )
+          (roleIdsToDelete, rolesToInsert, rolesToUpdate) = roleReconciliation
 
-          roleIdsToDelete = existingRoleIds -- incomingRoleIds
-
-          occupiedRoles <- NonEmptyList.fromList(roleIdsToDelete.toList) match
-            case None =>
-              EitherT.pure[F, AppError](Set.empty[ProjectRoleId])
-            case Some(roleIdsList) =>
-              projectRepo.getOccupiedRoles(roleIdsList).leftWiden[AppError]
-
-          _ <- EitherT.cond[F](
-            occupiedRoles.isEmpty,
-            (),
-            ValidationError.Invalid(
-              "ROLES_OCCUPIED",
-              s"Невозможно удалить роли, так как на них уже есть участники. ID занятых ролей: ${occupiedRoles.map(_.value).mkString(", ")}"
-            ): AppError
-          )
-
+          // Set-reconciliation тегов — только если tagIds пришли
           existingTagIds = existingProject.tags.map(_.tagId)
-          incomingTagIds = req.tagIds
+          (tagsToInsert, tagsToDelete) = req.tagIds match
+            case None => (None, None)
+            case Some(incomingIds) => (Some(incomingIds -- existingTagIds), Some(existingTagIds -- incomingIds))
+
+          // Мерж платформ: если хоть одно поле пришло - беру остальные из existingProject
+          anyPlatformDefined = req.repository.isDefined || req.taskTracker.isDefined || req.otherPlatforms.isDefined
+          effectiveRepository = if anyPlatformDefined then Some(req.repository.getOrElse(existingProject.repository)) else None
+          effectiveTaskTracker = if anyPlatformDefined then Some(req.taskTracker.getOrElse(existingProject.taskTracker)) else None
+          effectiveOtherPlatforms = if anyPlatformDefined then Some(req.otherPlatforms.getOrElse(existingProject.otherPlatforms)) else None
 
           updateDto = DtoProjectUpdate(
-            details = domainDetailsUpdate,
-            roleIdsToDelete = existingRoleIds -- incomingRoleIds,
-            rolesToInsert = req.roles.filter(_.roleId.isEmpty).map(r =>
-              RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId)
-            ),
-            rolesToUpdate = req.roles.filter(_.roleId.isDefined).map(r =>
-              (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId))
-            ),
+            title = req.title,
+            description = req.description,
+            prdMeta = req.toDetailsUpdate,
+            roleIdsToDelete = roleIdsToDelete,
+            rolesToInsert = rolesToInsert,
+            rolesToUpdate = rolesToUpdate,
             primaryTagId = req.primaryTagId,
-            tagsToInsert = incomingTagIds -- existingTagIds,
-            tagsToDelete = existingTagIds -- incomingTagIds,
-            repository = req.repository,
-            taskTracker = req.taskTracker,
-            otherPlatforms = req.otherPlatforms,
+            tagsToInsert = tagsToInsert,
+            tagsToDelete = tagsToDelete,
+            repository = effectiveRepository,
+            taskTracker = effectiveTaskTracker,
+            otherPlatforms = effectiveOtherPlatforms,
             customCheckpoints = req.customCheckpoints
           )
 

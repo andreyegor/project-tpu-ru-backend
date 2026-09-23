@@ -55,6 +55,7 @@ import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicatio
 import ru.tpu.project.core.domain.project.tag.ProjectTag
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
+import ru.tpu.project.core.domain.project.usecase.dto.RoleUpdateData
 import ru.tpu.project.core.domain.skill.Skill
 import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.User
@@ -241,6 +242,36 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     def subsetOrError(u: UserId, caps: Set[UserCapability]) =
       isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "You do not have permission to do this."): AppError))
 
+  val ownerUser = User(
+    userId = managerId,
+    email = Email.unsafe("owner@test.fun"),
+    profilePicture = Option.empty,
+    capabilities = Set.empty,
+    roles = Set(Admin(managerId)),
+    meta = UserMeta(
+      firstName = LimitedString.trust("Админ"),
+      lastName = LimitedString.trust("Тестовый"),
+      bio = SafeString.trust("Тестовый админ"),
+      skills = List.empty,
+      messengers = UserMessengers.empty,
+      portfolioLink = None
+    )
+  )
+  val ownerUserRepo: UserRepository[IO] = new UserRepository[IO]:
+    override def find(u: UserId) = EitherT.pure(if u == managerId then Some(ownerUser) else None)
+    override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+    override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
+    override def find(query: String, offset: Int, limit: Int) = ???
+    override def createOrUpdateRole[R <: Role](r: Role) = ???
+    override def deleteRole(r: Role) = ???
+    override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+    override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
+    override def findCapabilities(u: UserId) = ???
+    override def findMany(ids: List[UserId]) = ???
+    override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
+    override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+    override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+
   test("CreateProjectRequest should fail decoding when customCheckpoints is omitted"):
     val json = (createReq: CreateProjectRequest).asJson
     val stripped = json.asObject.get.remove("customCheckpoints").asJson
@@ -266,6 +297,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
@@ -296,6 +328,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
@@ -316,24 +349,25 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       case _ => fail("Expected PROJECT_NOT_FOUND")
 
   test("updateProject should fail with ROLES_OCCUPIED if trying to delete a role that has users"):
-    // В реквесте оставляем только keptRoleId. oldRoleId тут нет, значит сервис попытается его удалить.
+    // Удаление роли теперь явное — через roleIdsToDelete
     val updateReq = UpdateProjectRequest.Study(
-      title = testTitle,
-      description = testDescription,
-      prdMeta = UpdateStudyPrdMeta(
+      title = Some(testTitle),
+      description = Some(testDescription),
+      prdMeta = Some(UpdateStudyPrdMeta(
         prerequisites = testPrerequisites,
         projectGoal = testProjectGoal,
         keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
-      ),
-      roles = List(
+      )),
+      roles = Some(List(
         RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1)
-      ),
-      primaryTagId = keptTag.tagId,
-      tagIds = Set.empty,
-      repository = List.empty,
-      taskTracker = List.empty,
-      otherPlatforms = List.empty,
-      customCheckpoints = List.empty
+      )),
+      roleIdsToDelete = Some(Set(oldRoleId)),
+      primaryTagId = Some(keptTag.tagId),
+      tagIds = Some(Set.empty),
+      repository = None,
+      taskTracker = None,
+      otherPlatforms = None,
+      customCheckpoints = Some(List.empty)
     )
 
     val adminUser = User(
@@ -372,6 +406,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findMany(ids: List[ProjectId]) = ???
       override def findAllIds() = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Set(oldRoleId))
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
       override def updateProjectAggregated(projectId: ProjectId, dtoUpd: DtoProjectUpdate) =
         fail("Не должен был дойти до сохранения!")
       override def create(project: CreateProjectPayload) = ???
@@ -395,6 +430,173 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     result match
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "ROLES_OCCUPIED")
       case _ => fail("Expected ROLES_OCCUPIED")
+
+  test("updateProject should not delete roles omitted from the request and upsert only passed ones"):
+    var capturedDto: Option[DtoProjectUpdate] = None
+    var occupiedCheckCalled = false
+
+    val repoMock = new ProjectRepository[IO]:
+      override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
+      override def findTeam(id: ProjectId) = ???
+      override def findMany(ids: List[ProjectId]) = ???
+      override def findAllIds() = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) =
+        occupiedCheckCalled = true
+        EitherT.pure(Set.empty[ProjectRoleId])
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
+      override def updateProjectAggregated(projectId: ProjectId, dtoUpd: DtoProjectUpdate) =
+        capturedDto = Some(dtoUpd)
+        EitherT.pure(())
+      override def create(project: CreateProjectPayload) = ???
+      override def delete(id: ProjectId) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
+      override def hasFreeSpots(roleId: ProjectRoleId) = ???
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+
+    val service = ProjectService.impl[IO](repoMock, ownerUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+
+    val newRoleTypeId = ProjectRoleTypeId.random
+    val updateReq = UpdateProjectRequest.Study(
+      title = Some(testTitle),
+      description = Some(testDescription),
+      prdMeta = Some(UpdateStudyPrdMeta(
+        prerequisites = testPrerequisites,
+        projectGoal = testProjectGoal,
+        keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
+      )),
+      roles = Some(List(
+        RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = newRoleTypeId, placesCount = 10, minPlacesCount = 1),
+        RoleUpdateDto(roleId = None, roleTypeId = newRoleTypeId, placesCount = 4, minPlacesCount = 2)
+      )),
+      primaryTagId = Some(keptTag.tagId),
+      tagIds = None,
+      repository = None,
+      taskTracker = None,
+      otherPlatforms = None,
+      customCheckpoints = Some(List.empty)
+    )
+
+    val result = service.updateProject(managerId, testProjectId, updateReq).value.unsafeRunSync()
+
+    assert(result.isRight)
+    // oldRoleId не упомянут в запросе — роль должна остаться, а не удалиться
+    assert(!occupiedCheckCalled)
+    val dto = capturedDto.get
+    assertEquals(dto.roleIdsToDelete, None)
+    assertEquals(dto.rolesToUpdate, Some(List((keptRoleId, RoleUpdateData(10, 1, newRoleTypeId)))))
+    assertEquals(dto.rolesToInsert.map(_.size), Some(1))
+
+  test("updateProject should delete only explicitly passed roleIdsToDelete"):
+    var capturedDto: Option[DtoProjectUpdate] = None
+
+    val repoMock = new ProjectRepository[IO]:
+      override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
+      override def findTeam(id: ProjectId) = ???
+      override def findMany(ids: List[ProjectId]) = ???
+      override def findAllIds() = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Set.empty[ProjectRoleId])
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
+      override def updateProjectAggregated(projectId: ProjectId, dtoUpd: DtoProjectUpdate) =
+        capturedDto = Some(dtoUpd)
+        EitherT.pure(())
+      override def create(project: CreateProjectPayload) = ???
+      override def delete(id: ProjectId) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
+      override def hasFreeSpots(roleId: ProjectRoleId) = ???
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+
+    val service = ProjectService.impl[IO](repoMock, ownerUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+
+    val updateReq = UpdateProjectRequest.Study(
+      title = Some(testTitle),
+      description = Some(testDescription),
+      prdMeta = Some(UpdateStudyPrdMeta(
+        prerequisites = testPrerequisites,
+        projectGoal = testProjectGoal,
+        keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
+      )),
+      roles = None,
+      roleIdsToDelete = Some(Set(oldRoleId)),
+      primaryTagId = None,
+      tagIds = None,
+      repository = None,
+      taskTracker = None,
+      otherPlatforms = None,
+      customCheckpoints = None
+    )
+
+    val result = service.updateProject(managerId, testProjectId, updateReq).value.unsafeRunSync()
+
+    assert(result.isRight)
+    val dto = capturedDto.get
+    assertEquals(dto.roleIdsToDelete, Some(Set(oldRoleId)))
+    assertEquals(dto.rolesToUpdate, None)
+    assertEquals(dto.rolesToInsert, None)
+
+  test("updateProject should fail with PLACES_OCCUPIED when reducing places below occupied count"):
+    val updateReq = UpdateProjectRequest.Study(
+      title = Some(testTitle),
+      description = Some(testDescription),
+      prdMeta = Some(UpdateStudyPrdMeta(
+        prerequisites = testPrerequisites,
+        projectGoal = testProjectGoal,
+        keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
+      )),
+      roles = Some(List(
+        RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 2, minPlacesCount = 1)
+      )),
+      primaryTagId = Some(keptTag.tagId),
+      tagIds = None,
+      repository = None,
+      taskTracker = None,
+      otherPlatforms = None,
+      customCheckpoints = Some(List.empty)
+    )
+
+    val repoMock = new ProjectRepository[IO]:
+      override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
+      override def findTeam(id: ProjectId) = ???
+      override def findMany(ids: List[ProjectId]) = ???
+      override def findAllIds() = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Set.empty[ProjectRoleId])
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map(keptRoleId -> 3))
+      override def updateProjectAggregated(projectId: ProjectId, dtoUpd: DtoProjectUpdate) =
+        fail("Не должен был дойти до сохранения!")
+      override def create(project: CreateProjectPayload) = ???
+      override def delete(id: ProjectId) = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
+      override def hasFreeSpots(roleId: ProjectRoleId) = ???
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+
+    val service = ProjectService.impl[IO](repoMock, ownerUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+
+    val result = service.updateProject(managerId, testProjectId, updateReq).value.unsafeRunSync()
+
+    assert(result.isLeft)
+    result match
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "PLACES_OCCUPIED")
+      case _ => fail("Expected PLACES_OCCUPIED")
 
   test("updateProjectStatus should succeed when user is admin, project is Pending and target status is Recruiting"):
     val adminId = UserId(99)
@@ -450,6 +652,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
@@ -517,6 +720,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
@@ -558,6 +762,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
@@ -586,6 +791,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
@@ -636,22 +842,22 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
     val updateReq = UpdateProjectRequest.Study(
-      title = testTitle,
-      description = testDescription,
-      prdMeta = UpdateStudyPrdMeta(
+      title = Some(testTitle),
+      description = Some(testDescription),
+      prdMeta = Some(UpdateStudyPrdMeta(
         prerequisites = testPrerequisites,
         projectGoal = testProjectGoal,
         keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
-      ),
-      roles = List(
+      )),
+      roles = Some(List(
         RoleUpdateDto(roleId = Some(keptRoleId), roleTypeId = ProjectRoleTypeId.random, placesCount = 10, minPlacesCount = 1)
-      ),
-      primaryTagId = keptTag.tagId,
-      tagIds = Set.empty,
-      repository = List.empty,
-      taskTracker = List.empty,
-      otherPlatforms = List.empty,
-      customCheckpoints = List.empty
+      )),
+      primaryTagId = Some(keptTag.tagId),
+      tagIds = Some(Set.empty),
+      repository = Some(List.empty),
+      taskTracker = Some(List.empty),
+      otherPlatforms = Some(List.empty),
+      customCheckpoints = Some(List.empty)
     )
 
     val service = ProjectService.impl[IO](new ProjectRepository[IO] {
@@ -663,6 +869,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
@@ -715,20 +922,20 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
     val updateReq = UpdateProjectRequest.Study(
-      title = testTitle,
-      description = testDescription,
-      prdMeta = UpdateStudyPrdMeta(
+      title = Some(testTitle),
+      description = Some(testDescription),
+      prdMeta = Some(UpdateStudyPrdMeta(
         prerequisites = testPrerequisites,
         projectGoal = testProjectGoal,
         keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
-      ),
-      roles = List.empty,
-      primaryTagId = keptTag.tagId,
-      tagIds = Set.empty,
-      repository = List.empty,
-      taskTracker = List.empty,
-      otherPlatforms = List.empty,
-      customCheckpoints = List(ProjectCheckpoint(SafeString.trust("НОВЫЙ КАСТОМНЫЙ ЧЕКПОИНТ МЕНТОРА"), now))
+      )),
+      roles = None,
+      primaryTagId = Some(keptTag.tagId),
+      tagIds = None,
+      repository = None,
+      taskTracker = None,
+      otherPlatforms = None,
+      customCheckpoints = Some(List(ProjectCheckpoint(SafeString.trust("НОВЫЙ КАСТОМНЫЙ ЧЕКПОИНТ МЕНТОРА"), now)))
     )
 
     var receivedCustomCheckpoints: List[ProjectCheckpoint] = Nil
@@ -736,7 +943,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val service = ProjectService.impl[IO](new ProjectRepository[IO] {
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) =
-        receivedCustomCheckpoints = updateDto.customCheckpoints
+        receivedCustomCheckpoints = updateDto.customCheckpoints.getOrElse(Nil)
         EitherT.pure(())
       override def create(p: CreateProjectPayload) = ???
       override def findTeam(id: ProjectId) = ???
@@ -744,6 +951,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findAllIds() = ???
       override def delete(id: ProjectId) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Set.empty)
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
@@ -759,7 +967,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val result = service.updateProject(mentorId, testProjectId, updateReq).value.unsafeRunSync()
 
     assert(result.isRight)
-    assertEquals(receivedCustomCheckpoints, updateReq.customCheckpoints)
+    assertEquals(receivedCustomCheckpoints, updateReq.customCheckpoints.getOrElse(Nil))
 
   test("updateProject should pass new custom checkpoints to repository when owner sends them"):
     val ownerId = managerId
@@ -797,20 +1005,20 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       ProjectCheckpoint(SafeString.trust("ОБНОВЛЁННЫЙ КАСТОМНЫЙ ЧЕКПОИНТ"), now)
     )
     val updateReq = UpdateProjectRequest.Study(
-      title = testTitle,
-      description = testDescription,
-      prdMeta = UpdateStudyPrdMeta(
+      title = Some(testTitle),
+      description = Some(testDescription),
+      prdMeta = Some(UpdateStudyPrdMeta(
         prerequisites = testPrerequisites,
         projectGoal = testProjectGoal,
         keyFunctionality = LimitedList.unsafe(List(testKeyFunc))
-      ),
-      roles = List.empty,
-      primaryTagId = keptTag.tagId,
-      tagIds = Set.empty,
-      repository = List.empty,
-      taskTracker = List.empty,
-      otherPlatforms = List.empty,
-      customCheckpoints = newCustomCheckpoints
+      )),
+      roles = Some(List.empty),
+      primaryTagId = Some(keptTag.tagId),
+      tagIds = Some(Set.empty),
+      repository = None,
+      taskTracker = None,
+      otherPlatforms = None,
+      customCheckpoints = Some(newCustomCheckpoints)
     )
 
     var receivedCustomCheckpoints: List[ProjectCheckpoint] = Nil
@@ -818,7 +1026,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val service = ProjectService.impl[IO](new ProjectRepository[IO] {
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) =
-        receivedCustomCheckpoints = updateDto.customCheckpoints
+        receivedCustomCheckpoints = updateDto.customCheckpoints.getOrElse(Nil)
         EitherT.pure(())
       override def create(p: CreateProjectPayload) = ???
       override def findTeam(id: ProjectId) = ???
@@ -826,6 +1034,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findAllIds() = ???
       override def delete(id: ProjectId) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Set.empty)
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
@@ -841,7 +1050,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val result = service.updateProject(ownerId, testProjectId, updateReq).value.unsafeRunSync()
 
     assert(result.isRight)
-    assertEquals(receivedCustomCheckpoints, newCustomCheckpoints)
+    assertEquals(receivedCustomCheckpoints, newCustomCheckpoints) // newCustomCheckpoints уже List[...]
 
   test("updateProjectStatus should require non-empty comment for NeedsRework or Rejected status"):
     val moderatorId = UserId(10)
@@ -889,6 +1098,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
@@ -962,6 +1172,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
