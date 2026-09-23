@@ -4141,6 +4141,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RoleUpdateDto'
+        roleIdsToDelete:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
         primaryTagId:
           type: string
         tagIds:
@@ -5080,6 +5085,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RoleUpdateDto'
+        roleIdsToDelete:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
         primaryTagId:
           type: string
         tagIds:
@@ -5491,6 +5501,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RoleUpdateDto'
+        roleIdsToDelete:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
         primaryTagId:
           type: string
         tagIds:
