@@ -61,18 +61,17 @@ case class RoleUpdateDto(
 
 ### Логика в [`ProjectService.updateProject`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/service/project/ProjectService.scala#L198-L288)
 
-```
 existingRoleIds  = существующие роли проекта в БД
 incomingRoleIds  = req.roles.flatMap(_.roleId)   // только те, где roleId задан
 
 roleIdsToDelete  = existingRoleIds -- incomingRoleIds  // удалить всё, что не прислано
 rolesToUpdate    = req.roles где roleId.isDefined       // обновить
 rolesToInsert    = req.roles где roleId.isEmpty         // создать новые
-```
 
 ### Фактическая семантика: **set-reconciliation** (согласование множеств)
 
 Клиент передаёт **полный желаемый список ролей**:
+
 - Роль с `roleId = Some(existingId)` → **UPDATE** записи
 - Роль с `roleId = None` → **INSERT** новой роли
 - Существующая роль, **не упомянутая** в запросе → **DELETE** (если не занята участником)
@@ -108,7 +107,7 @@ EitherT.cond[F](!attemptsToModifyRolesOrTags, (), AccessError.Forbidden(...))
 ## 4. Сравнительная таблица подходов
 
 | Аспект | `PATCH /users/me` | `PATCH /projects/{id}` |
-|---|---|---|
+| --- | --- | --- |
 | **Стиль** | Patch-merge (RFC 7396) | Replace-all (де-факто PUT) |
 | **Поля** | Все `Option`, по умолчанию `None` | Все обязательны |
 | **Отсутствие поля** | «Не трогать» | Ошибка десериализации |
@@ -147,7 +146,7 @@ case class UpdateProjectRequest(
 ### Затронутые файлы
 
 | Файл | Изменение |
-|---|---|
+| --- | --- |
 | [`UpdateProjectRequest.scala`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/service/project/UpdateProjectRequest.scala) | Все поля → `Option`, рефакторинг sealed trait |
 | [`ProjectService.scala`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/service/project/ProjectService.scala#L198) | Обработка `Option`-полей в `updateProject` |
 | [`DtoProjectUpdate.scala`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/domain/project/usecase/dto/DtoProjectUpdate.scala) | Поля также становятся `Option` |

@@ -7,6 +7,7 @@
 ## 1. Стек технологий и окружение разработки
 
 ### Стек
+
 - **Язык**: Scala 3.7.1 (активный синтаксис с отступами: `-rewrite`, `-indent`, `-Xmax-inlines 128`).
 - **Эффекты**: Cats Effect 3.5.x (`cats.effect.IO`).
 - **Слой HTTP / API**: Tapir 1.11.x (с Http4s-server на базе Ember / Blaze).
@@ -18,12 +19,15 @@
 - **Векторный поиск**: Интеграция с Infinity Sentence Transformer (`sentence-transformers/all-mpnet-base-v2`).
 
 ### ⚠️ Важные ограничения среды разработки для агента
+
 1. **Не запускать `sbt` напрямую в терминале хоста**: В среде выполнения на хост-машине `sbt` не установлен в `PATH` или не предназначен для прямого вызова из скриптов агента.
 2. **Docker-окружение**: Сборка, миграции и запуск локальных сервисов производятся через Docker Compose в каталоге `dev-local/`:
+
    ```bash
    # Сервисы: postgres (с pgvector), backend, infinity (эмбеддинги)
    docker compose -f dev-local/compose.yml up -d
    ```
+
 3. **Любые предположения проверять по исходному коду**: Если документация или старые заметки расходятся с кодом в каталоге `src/`, истиной является код в `src/` и миграции в `src/main/resources/db/migration/`.
 
 ---
@@ -32,7 +36,6 @@
 
 Кодовая база структурирована в пакете `ru.tpu.project`:
 
-```
 src/main/scala/ru/tpu/project/
 ├── core/
 │   ├── domain/        # Чистые модели данных (ADTs, Opaque/Value types, Enums)
@@ -53,9 +56,9 @@ src/main/scala/ru/tpu/project/
 │   ├── middleware/    # AuthMiddleware, логирование, CORS
 │   └── responses/     # Стандартизированные структуры ответов и ошибок
 └── Main.scala         # Точка входа, инициализация ресурсов (ResourceApp.Forever)
-```
 
 ### Принципы слоев
+
 1. **Core Domain**: Не зависит от фреймворков и БД (только Cats / Circe / Tapir аннотации, если необходимы для кодеков).
 2. **Core Service**: Реализует бизнес-сценарии, работает через абстрактные интерфейсы репозиториев (`ProjectRepository[F]`, `SprintRepository[F]`). Возвращает `EitherT[F, AppError, A]`.
 3. **Infra Repository**: Реализует интерфейсы через Doobie. Возвращает `EitherT[F, RepositoryError, A]`.
@@ -66,23 +69,30 @@ src/main/scala/ru/tpu/project/
 ## 3. Обработка ошибок и контракты
 
 ### Стек монад
+
 В проекте принят явный монадический стек на `EitherT`:
+
 - В репозиториях: `EitherT[F, RepositoryError, A]`.
 - В сервисах: `EitherT[F, AppError, A]`.
 - Репозиторные ошибки оборачиваются или транслируются в доменные `AppError`:
+
   ```scala
   repo.findById(id).leftMap(AppError.fromRepoError)
   ```
 
 ### Иерархия `RepositoryError` и `RunDoobie`
+
 Все операции с БД выполняются через хелпер `RunDoobie` (или напрямую в репозитории) с сопоставлением кодов PostgreSQL (`SQLState`):
+
 - `23505` (unique_violation) $\to$ `RepositoryError.Conflict(entity, field, value)`
 - `23503` (foreign_key_violation) $\to$ `RepositoryError.NotFound(entity, id)`
 - `23502` (not_null_violation) $\to$ `RepositoryError.NotFound(...)`
 - Прочие исключения $\to$ `RepositoryError.Internal(cause)`
 
 ### Иерархия `AppError` и сопоставление в Tapir (`OpenApiCommon.appErrorToTapir`)
+
 Все ошибки API сериализуются в формат:
+
 ```json
 {
   "code": "ENTITY_NOT_FOUND",
@@ -92,6 +102,7 @@ src/main/scala/ru/tpu/project/
 
 > ⚠️ **КРИТИЧЕСКИЙ НЮАНС HTTP СТАТУСОВ (Tapir)**:
 > В `OpenApiCommon.scala` принято следующее сопоставление статусов:
+>
 > - `AppError.NotFound` $\to$ **`422 Unprocessable Entity`** (НЕ 404! Не менять без согласования с фронтенд-командой).
 > - `AppError.Conflict` $\to$ **`409 Conflict`**.
 > - `AppError.Forbidden` $\to$ **`403 Forbidden`**.
@@ -105,6 +116,7 @@ src/main/scala/ru/tpu/project/
 
 1. **Синтаксис без фигурных скобок (Indentation-based)**:
    Используется отступ в 2 пробела вместо `{ ... }` для классов, методов, условий и паттерн-матчинга:
+
    ```scala
    final class ProjectService[F[_]: Async](
      repo: ProjectRepository[F],
@@ -115,6 +127,7 @@ src/main/scala/ru/tpu/project/
          case RepositoryError.NotFound(e, id) => AppError.NotFound(e, id)
          case err => AppError.Internal(err.toString)
    ```
+
 2. **Companion Objects**:
    Фабричные методы, экземпляры кодеков Circe (`deriveCodec`), схемы Tapir (`deriveSchema`) и типы Doobie (`Read`/`Write`) размещаются в companion object соответствующих классов.
 3. **Неизменяемость**:
@@ -126,8 +139,10 @@ src/main/scala/ru/tpu/project/
 
 ### 5.1. Пользователи, роли и безопасность
 
-#### Ролевая модель (8 ролей):
+#### Ролевая модель (8 ролей)
+
 В миграциях (`V1__users_and_projects.sql`) и домене (`Role.scala`):
+
 1. `Admin` — полный доступ к администрированию, разблокировке проектов, ручной корректировке балансов.
 2. `Curator` — куратор направления/витрины.
 3. `Default` — базовый зарегистрированный пользователь без спецправ.
@@ -137,10 +152,12 @@ src/main/scala/ru/tpu/project/
 7. `Student` — участник проекта, зарабатывает баллы в кошелек за закрытые спринты.
 8. `Teacher` — преподаватель.
 
-#### Авторизация:
+#### Авторизация
+
 - Маршруты защищены `AuthenticationMiddleware`.
 - Токен передается в `Cookie: accessToken=...` или в заголовке `Authorization: Bearer ...`.
 - На уровне роутов используются требования прав `UserCapability` или списки разрешенных ролей:
+
   ```scala
   securedEndpoint(Role.Admin, Role.Moderator)
   ```
@@ -149,7 +166,8 @@ src/main/scala/ru/tpu/project/
 
 ### 5.2. Проекты, партнеры, платформы и модерация
 
-#### Жизненный цикл проекта (`ProjectStatus`):
+#### Жизненный цикл проекта (`ProjectStatus`)
+
 - `Pending` — создан, ожидает первичной модерации.
 - `Approved` — одобрен модератором, доступен для выбора студентами/командами.
 - `Active` — идет работа над проектом (сформирована команда, запущены спринты).
@@ -158,21 +176,27 @@ src/main/scala/ru/tpu/project/
 - `NeedsRework` — возвращен автору на доработку с замечанием модератора (`moderator_comment`).
 - `Archived` — отправлен в архив.
 
-#### Партнеры проекта:
+#### Партнеры проекта
+
 Проект может иметь одного из двух видов партнеров (в БД поля `real_partner_id` и `user_partner_id`):
+
 1. `RealPartner` — официальная внешняя организация/компания из справочника (`partners`).
 2. `UserPartner` — внутренний заказчик/пользователь системы (`users`).
 
-#### Внешние платформы (`project_platforms`):
+#### Внешние платформы (`project_platforms`)
+
 Связанные ресурсы проекта с типом `PlatformType`:
+
 - `Repository` (GitHub, GitLab и др.)
 - `TaskTracker` (Jira, YouTrack, Kaiten)
 - `DesignEnvironment` (Figma и др.)
 
-#### Черновики (`project_drafts`):
+#### Черновики (`project_drafts`)
+
 Позволяют сохранять незавершенный проект в формате JSONB без строгой валидации обязательных полей до момента финальной отправки на модерацию.
 
-#### Режимы модерации:
+#### Режимы модерации
+
 Хранятся в таблице `system_settings` (`moderation_mode = 'KPP' | ...`). Позволяют гибко переключать пайплайны одобрения проектов. Система также фиксирует жалобы на проекты (`user_complaints`).
 
 ---
@@ -183,18 +207,22 @@ src/main/scala/ru/tpu/project/
 > Спринты **НЕ** предзаполняются в миграциях Flyway.
 > Спринты генерируются динамически по строгому алгоритму.
 
-#### Генерация спринтов:
+#### Генерация спринтов
+
 1. **Фоновый джоб `GenerateSprintsJob`**: Запускается при старте приложения и каждые 24 часа. Генерирует 2-недельные спринты на 3 месяца вперед в глобальную таблицу `sprints`.
 2. **On-demand в `SprintService.getSprintsByProject`**:
    При запросе спринтов проекта вызывается `ensureSprintsForDateRange(startDate, endDate)`. Если в требуемом диапазоне дат отсутствуют спринты, сервис вычисляет их границы и сохраняет через `sprintRepo.saveMany`.
 
-#### Вычисление дат проекта (Start / End Date):
+#### Вычисление дат проекта (Start / End Date)
+
 Даты жизненного цикла проекта привязаны к **контрольным точкам (Checkpoints)**:
+
 - У проекта гарантированно должно быть не менее 3 контрольных точек.
 - **Дата старта спринтов проекта** = дедлайн **второго** чекпоинта (`sortedCheckpoints(1).deadline`).
 - **Дата окончания проекта** = дедлайн **последнего** чекпоинта (`sortedCheckpoints.last.deadline`).
 
-#### Характеристики спринта:
+#### Характеристики спринта
+
 - В каждом календарном месяце ровно **2 глобальных спринта**:
   - Спринт 1: с 1 по 15 число месяца.
   - Спринт 2: с 16 по последнее число месяца (длительность варьируется от 13 до 16 дней в зависимости от месяца).
@@ -206,17 +234,21 @@ src/main/scala/ru/tpu/project/
 
 Подсистема оценивания фиксирует работу студентов по спринтам и неделям:
 
-#### Структура оценивания:
+#### Структура оценивания
+
 - Оценивание производит **ментор** (`Role.Mentor`) для каждого студента команды проекта.
 - Каждый 2-недельный спринт состоит из **Недели 1** (`first_week_hours`) и **Недели 2** (`second_week_hours`).
 - Часы/баллы вводятся в диапазоне **0..40** часов на каждую неделю.
 
-#### Временной триггер («Четверг экватора»):
+#### Временной триггер («Четверг экватора»)
+
 - Оценивание недели становится доступным в **четверг в 00:00** текущей недели (`midweek`).
 - До четверга ячейка находится в состоянии `LockedBeforeMidweek`.
 
-#### Конечный автомат состояний оценивания (`GradingState`):
+#### Конечный автомат состояний оценивания (`GradingState`)
+
 Вычисляется на бэкенде динамически для каждого студента/спринта:
+
 1. `LockedBeforeMidweek` — редактирование закрыто (до четверга 00:00).
 2. `Open` — открыто для выставления оценки ментором.
 3. `WarningNeedsGrading` — приближается дедлайн оценивания, требуется внимание ментора.
@@ -236,7 +268,8 @@ stateDiagram-v2
     BlockedOverdue --> Open: Разблокировка админом (Override 14 дней)
 ```
 
-#### Механизм блокировки проекта (Fail-Fast Overdue Lock):
+#### Механизм блокировки проекта (Fail-Fast Overdue Lock)
+
 - Если в прошлых спринтах проекта есть студенты без выставленных оценок в состоянии `BlockedOverdue`, **весь проект блокируется** от дальнейшего оценивания текущих спринтов.
 - **Разблокировка**: Администратор выполняет `POST /api/admin/projects/{projectId}/unblock`.
 - В таблицу `project_overrides` вносится запись с окном разблокировки:
@@ -247,14 +280,16 @@ stateDiagram-v2
 
 ### 5.5. Студенческий кошелек и баллы (Student Wallet & Scoring)
 
-#### Начисление баллов:
+#### Начисление баллов
+
 - За каждый закрытый спринт студенту начисляются баллы в таблицу баланса (`student_score_balances`).
 - **Номинал**: **`1 отработанный час = 1 балл`** (часы за неделю в диапазоне 0..40).
 - Тип транзакции: `TransactionType.EarnedFromSprint` в таблице `score_transactions`.
 - Ручные начисления/списания администратором: `TransactionType.AdminAdjustment`.
 - Приоритет: баллы сначала закрывают учебную дисциплину (`discipline_target`), а излишек конвертируется в валюту магазина (`store_currency`).
 
-#### Статус покупок в магазине (`StorePurchase`):
+#### Статус покупок в магазине (`StorePurchase`)
+
 - В таблице `score_transactions` в CHECK constraint предусмотрен тип `StorePurchase`.
 - В текущей реализации Scala 3 домена списания магазина заблокированы (`// todo в будущем трата баллов`). Не пытаться генерировать транзакции покупок без согласования отдельной задачи на магазин.
 
@@ -263,6 +298,7 @@ stateDiagram-v2
 ### 5.6. Векторный и семантический поиск проектов
 
 Проект использует семантический поиск похожих проектов:
+
 - Хранилище: PostgreSQL + расширение `pgvector` (`embedding vector(768)`).
 - Эмбеддинги: сервис `infinity` (локально в Docker на порту `7997`), модель `sentence-transformers/all-mpnet-base-v2`.
 - Поиск: `POST /api/projects/search/semantic`. Запрос пользователя векторизуется через `InfinityClient`, после чего Doobie выполняет поиск по косинусному расстоянию (`<=>`).
@@ -272,6 +308,7 @@ stateDiagram-v2
 ## 6. База данных и миграции Flyway
 
 Миграции расположены в `src/main/resources/db/migration/`:
+
 - `V1__users_and_projects.sql` — базовые таблицы: `users`, `partners`, `projects`, `checkpoints`, `tags`, `project_tags`.
 - `V2__project_platforms.sql` — ссылки на репозитории, таск-трекеры, дизайн-системы.
 - `V3__project_drafts.sql` — черновики проектов в JSONB.

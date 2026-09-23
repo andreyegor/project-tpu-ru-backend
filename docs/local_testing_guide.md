@@ -7,6 +7,7 @@
 ## 1. Архитектура локального окружения
 
 Локальный стек разворачивается через Docker Compose из каталога `dev-local/`:
+
 * **Backend (`http://localhost:8080`)**: Scala 3 + http4s + Tapir + Doobie. Запускается в Docker-контейнере `dev-local-backend-1` в режиме sbt watch (`~runMain ru.tpu.project.app.run.local.Main`).
 * **PostgreSQL (`localhost:5432`)**: Контейнер `dev-local-postgres-1`. Доступ извне: `localhost:5432`, внутри сети: `postgres:5432`.
 * **DbGate (`http://localhost:8081`)**: Веб-интерфейс для работы с БД.
@@ -17,6 +18,7 @@
 Параметры подключения к БД берутся из `dev-local/.env` (шаблон конфигурации: `dev-local/.env.example`).
 
 Подключение через CLI (PowerShell / Bash):
+
 ```bash
 docker exec -it dev-local-postgres-1 psql -U docker -d mydb
 ```
@@ -28,6 +30,7 @@ docker exec -it dev-local-postgres-1 psql -U docker -d mydb
 При первой инициализации базы таблица пользователей пуста. Чтобы аутентификация и проверки прав работали штатно, необходимо добавить пользователя в `users` и связать его с ролями в `user_roles`.
 
 ### Каталог ролей (`user_roles_catalog`)
+
 * `1` — **Admin** (`CanManageOwnProjects`, полный доступ ко всем полям, статус `isModeratorOrAdmin = true`)
 * `2` — **Curator**
 * `3` — **Default**
@@ -38,6 +41,7 @@ docker exec -it dev-local-postgres-1 psql -U docker -d mydb
 * `8` — **Teacher**
 
 ### SQL-скрипт создания тестового пользователя
+
 Рекомендуется создать пользователя с ID `1` и назначить ему роли `Admin` (1) и `Mentor` (4), чтобы иметь права и на создание проектов, и на их полный апдейт без ограничений:
 
 ```sql
@@ -53,6 +57,7 @@ ON CONFLICT (user_id, role_id) DO NOTHING;
 ```
 
 Команда запуска из терминала:
+
 ```bash
 docker exec dev-local-postgres-1 psql -U docker -d mydb -c "INSERT INTO users (user_id, email, first_name, last_name, bio) VALUES (1, 'admin@tpu.ru', 'Тест', 'Админ', 'Тестовый профиль') ON CONFLICT (user_id) DO NOTHING; INSERT INTO user_roles (user_id, role_id) VALUES (1, 1), (1, 4) ON CONFLICT (user_id, role_id) DO NOTHING;"
 ```
@@ -62,6 +67,7 @@ docker exec dev-local-postgres-1 psql -U docker -d mydb -c "INSERT INTO users (u
 ## 3. Генерация JWT-токена
 
 Бэкенд использует алгоритм **HS256** для подписи токенов доступа.
+
 * **Секретный ключ (`TOKENS_SECRET_KEY`):** берется из `dev-local/.env`.
 
 * **Payload токена:**
@@ -136,6 +142,7 @@ if __name__ == "__main__":
 ```
 
 Быстрая генерация однострочником (автоматически читает ключ из `dev-local/.env`):
+
 ```bash
 python -c "import hmac, hashlib, base64, json, time, re; secret=re.search(r'TOKENS_SECRET_KEY=[\"\\\']?(.*?)[\"\\\']?\s*$', open('dev-local/.env').read(), re.M).group(1); b64=lambda b: base64.urlsafe_b64encode(b).decode().rstrip('='); h=b64(json.dumps({'alg':'HS256','typ':'JWT'}, separators=(',',':')).encode()); now=int(time.time()); p=b64(json.dumps({'sub':'1','iat':now,'exp':now+86400}, separators=(',',':')).encode()); sig=b64(hmac.new(secret.encode(), f'{h}.{p}'.encode(), hashlib.sha256).digest()); print(f'{h}.{p}.{sig}')"
 ```
@@ -145,11 +152,13 @@ python -c "import hmac, hashlib, base64, json, time, re; secret=re.search(r'TOKE
 ## 4. Подготовка тестовых данных для работы с проектами
 
 Для проектов и связанных сущностей используются типизированные `NanoId` строгой длины:
+
 * `ProjectId` — 8 символов (например, `proj0001`)
 * `ProjectPartnerId` — 8 символов (например, `part0001`)
 * `ProjectTagId`, `TagGroupId`, `CheckpointsId` — 16 символов (например, `tag0123456789abc`, `grp0123456789abc`, `chk0123456789abc`)
 
 Инициализация базового учебного проекта в PostgreSQL:
+
 ```sql
 -- Группы тегов и теги
 INSERT INTO tag_groups (group_id, group_name) 
@@ -203,12 +212,15 @@ VALUES (
 ## 5. Примеры проверки эндпоинтов
 
 ### 5.1. Публичный эндпоинт (Public)
+
 Проверка доступности сервера и маршрутизации без авторизации:
 
 ```bash
 curl -i http://localhost:8080/api/sprints/current
 ```
+
 **Ожидаемый ответ:**
+
 ```http
 HTTP/1.1 200 OK
 Content-Type: application/json
@@ -225,6 +237,7 @@ curl -i -b "accessToken=<ВАШ_ТОКЕН>" http://localhost:8080/api/users/me
 ```
 
 **Ожидаемый ответ:**
+
 ```http
 HTTP/1.1 200 OK
 Content-Type: application/json
@@ -265,6 +278,7 @@ curl -i -X PATCH http://localhost:8080/api/projects/proj0001 \
 ## 6. Решение частых ошибок (Troubleshooting)
 
 ### Ошибка 1: `403 Forbidden` (`AUTHORIZATION_FAILED`)
+
 * **Причина:**
   1. Не передан Cookie `accessToken` (или в curl использован флаг `-H "Authorization: Bearer ..."` вместо `-b "accessToken=..."`).
   2. Токен подписан другим секретом (не совпадающим с `TOKENS_SECRET_KEY` из `dev-local/.env`).
@@ -274,14 +288,17 @@ curl -i -X PATCH http://localhost:8080/api/projects/proj0001 \
 ---
 
 ### Ошибка 2: `422 Unprocessable Content` (`USER_NOT_FOUND`)
+
 * **Причина:** Токен успешно расшифрован, но пользователя с данным ID (claim `sub`) нет в базе данных.
 * **Решение:** Добавьте пользователя в таблицу `users` (см. Раздел 2).
+
 > [!NOTE]
 > В архитектуре проекта согласно соглашениям Tapir ошибка `AppError.NotFound` транслируется в HTTP-статус **422 Unprocessable Entity**, а не 404.
 
 ---
 
 ### Ошибка 3: `500 Internal Server Error` (`requirement failed: Invalid NanoId: ...`)
+
 * **Причина:** В базу данных вручную вставлена запись, где ID не удовлетворяет ограничениям длины или алфавита `NanoId`.
 * **Требования к длинам:**
   * `ProjectId`: **8** символов.
@@ -294,8 +311,10 @@ curl -i -X PATCH http://localhost:8080/api/projects/proj0001 \
 ---
 
 ### Ошибка 4: `500 Internal Server Error` (`IllegalStateException: Project ... has no partner!`)
+
 * **Причина:** При загрузке проекта Doobie пытается разрешить партнера. Если в таблице `projects` указан `real_partner_id`, но соответствующей записи нет в `project_partners`, маппинг выбрасывает исключение.
 * **Решение:** Создайте партнера в таблице `project_partners` перед привязкой его к проекту:
+
   ```sql
   INSERT INTO project_partners (partner_id, name) VALUES ('part0001', 'Партнер ТПУ');
   ```
@@ -303,18 +322,22 @@ curl -i -X PATCH http://localhost:8080/api/projects/proj0001 \
 ---
 
 ### Ошибка 5: `400 Bad Request` (`expected " got '\'`) при вызове через PowerShell
+
 * **Причина:** PowerShell парсит экранированные кавычки `\"` внутри строки `-d "{...}"` нестандартным образом.
-* **Решение:** 
+* **Решение:**
   1. Либо использовать синтаксис остановки парсинга `--%`:
+
      ```powershell
      curl.exe --% -i -X PATCH -H "Content-Type: application/json" -b "accessToken=..." -d "{\"type\":\"Study\"}" http://localhost:8080/api/...
      ```
+
   2. Либо сохранять JSON во временный файл и передавать через `-d @payload.json`.
   3. Либо отправлять запросы через Python-скрипт (`urllib.request` / `requests`) или HTTP-клиенты (Postman / Bruno / VSCode REST Client).
 
 ---
 
 ### Ошибка 6: `400 Bad Request` (`String length ... is not in range [100, 500]`)
+
 * **Причина:** Валидаторы Tapir строго проверяют ограничения доменных типов `SafeString[Min, Max]`:
   * `title`: от 35 до 100 символов.
   * `description`: от 100 до 500 символов.
@@ -323,5 +346,6 @@ curl -i -X PATCH http://localhost:8080/api/projects/proj0001 \
 ---
 
 ### Ошибка 7: `403 Forbidden` (`FORBIDDEN_EDIT_FIELD: Mentors are not allowed to edit roles...`)
+
 * **Причина:** В домене действует бизнес-правило: если у пользователя есть роль `Mentor`, но **нет** роли `Admin` или `Moderator`, ему запрещено редактировать роли, чекпоинты и теги проекта.
 * **Решение:** Назначьте пользователю роль `Admin` (`role_id = 1`) в таблице `user_roles`.
