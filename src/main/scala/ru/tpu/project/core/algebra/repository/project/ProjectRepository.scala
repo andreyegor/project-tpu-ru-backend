@@ -37,6 +37,8 @@ trait ProjectRepository[F[_]]:
 
   def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]): EitherT[F, RepositoryError, Set[ProjectRoleId]]
 
+  def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]): EitherT[F, RepositoryError, Map[ProjectRoleId, Int]]
+
   def updateStatus(
     id: ProjectId,
     status: ProjectStatus,

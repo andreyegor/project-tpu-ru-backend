@@ -646,6 +646,18 @@ object ProjectDoobie:
 
         runDoobie(query)
 
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]): EitherT[F, RepositoryError, Map[ProjectRoleId, Int]] =
+        val idsAsStrings: NonEmptyList[String] = roleIds.map(_.value)
+
+        val query = (fr"SELECT role_id, COUNT(*) FROM project_role_places WHERE" ++
+          Fragments.in(fr"role_id", idsAsStrings) ++ fr"GROUP BY role_id")
+          .query[(String, Int)]
+          .map { case (roleId, count) => ProjectRoleId.unsafe(roleId) -> count }
+          .to[List]
+          .map(_.toMap)
+
+        runDoobie(query)
+
       override def updateStatus(
         id: ProjectId,
         status: ProjectStatus,

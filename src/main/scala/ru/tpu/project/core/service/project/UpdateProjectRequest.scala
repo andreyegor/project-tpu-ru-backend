@@ -32,6 +32,7 @@ sealed trait UpdateProjectRequest:
   def title: Option[SafeString[35, 100]]
   def description: Option[SafeString[100, 500]]
   def roles: Option[List[RoleUpdateDto]]
+  def roleIdsToDelete: Option[Set[ProjectRoleId]]
   def primaryTagId: Option[ProjectTagId]
   def tagIds: Option[Set[ProjectTagId]]
   def repository: Option[List[ProjectPlatformLink]]
@@ -49,6 +50,7 @@ object UpdateProjectRequest:
     title: Option[SafeString[35, 100]] = None,
     description: Option[SafeString[100, 500]] = None,
     roles: Option[List[RoleUpdateDto]] = None,
+    roleIdsToDelete: Option[Set[ProjectRoleId]] = None,
     primaryTagId: Option[ProjectTagId] = None,
     tagIds: Option[Set[ProjectTagId]] = None,
     repository: Option[List[ProjectPlatformLink]] = None,
@@ -65,6 +67,7 @@ object UpdateProjectRequest:
     title: Option[SafeString[35, 100]] = None,
     description: Option[SafeString[100, 500]] = None,
     roles: Option[List[RoleUpdateDto]] = None,
+    roleIdsToDelete: Option[Set[ProjectRoleId]] = None,
     primaryTagId: Option[ProjectTagId] = None,
     tagIds: Option[Set[ProjectTagId]] = None,
     repository: Option[List[ProjectPlatformLink]] = None,
@@ -81,6 +84,7 @@ object UpdateProjectRequest:
     title: Option[SafeString[35, 100]] = None,
     description: Option[SafeString[100, 500]] = None,
     roles: Option[List[RoleUpdateDto]] = None,
+    roleIdsToDelete: Option[Set[ProjectRoleId]] = None,
     primaryTagId: Option[ProjectTagId] = None,
     tagIds: Option[Set[ProjectTagId]] = None,
     repository: Option[List[ProjectPlatformLink]] = None,

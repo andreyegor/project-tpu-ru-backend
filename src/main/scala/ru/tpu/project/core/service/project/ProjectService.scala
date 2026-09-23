@@ -206,7 +206,7 @@ object ProjectService:
           isMentor = user.roles.exists(_.typeMeta == Mentor)
 
           _ <- if !isModeratorOrAdmin && isMentor then
-            val attemptsToModifyRolesOrTags = req.roles.isDefined || req.tagIds.isDefined
+            val attemptsToModifyRolesOrTags = req.roles.isDefined || req.tagIds.isDefined || req.roleIdsToDelete.isDefined
             EitherT.cond[F](
               !attemptsToModifyRolesOrTags,
               (),
@@ -233,17 +233,26 @@ object ProjectService:
             )
           else EitherT.pure[F, AppError](())
 
-          // Set-reconciliation ролей — только если roles пришли в запросе
+          // PATCH-семантика ролей: применяются только переданные операции,
+          // роли, не упомянутые в запросе, остаются без изменений
           existingRoleIds = existingProject.roles.map(_.roleId)
 
-          roleReconciliation <- req.roles match
-            case None =>
+          roleReconciliation <- (req.roles, req.roleIdsToDelete) match
+            case (None, None) =>
               EitherT.pure[F, AppError](
                 (None: Option[Set[ProjectRoleId]], None: Option[List[RoleUpdateData]], None: Option[List[(ProjectRoleId, RoleUpdateData)]])
               )
-            case Some(incomingRoles) =>
-              val incomingRoleIds = incomingRoles.flatMap(_.roleId).toSet
-              val unknownRoleIds = incomingRoleIds -- existingRoleIds
+            case (incomingRolesOpt, deleteIdsOpt) =>
+              val unknownRoleIds =
+                incomingRolesOpt.map(_.flatMap(_.roleId).toSet).getOrElse(Set.empty) ++
+                  deleteIdsOpt.getOrElse(Set.empty) --
+                  existingRoleIds
+              val toInsertOpt = incomingRolesOpt.map(_.filter(_.roleId.isEmpty).map(r =>
+                RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId)
+              ))
+              val toUpdateOpt = incomingRolesOpt.map(_.filter(_.roleId.isDefined).map(r =>
+                (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId))
+              ))
               for
                 _ <- EitherT.cond[F](
                   unknownRoleIds.isEmpty,
@@ -253,8 +262,7 @@ object ProjectService:
                     s"Роли не принадлежат этому проекту. ID ролей: ${unknownRoleIds.map(_.value).mkString(", ")}"
                   ): AppError
                 )
-                toDelete = existingRoleIds -- incomingRoleIds
-                occupied <- NonEmptyList.fromList(toDelete.toList) match
+                occupied <- NonEmptyList.fromList(deleteIdsOpt.fold(List.empty[ProjectRoleId])(_.toList)) match
                   case None => EitherT.pure[F, AppError](Set.empty[ProjectRoleId])
                   case Some(rolesList) => projectRepo.getOccupiedRoles(rolesList).leftWiden[AppError]
                 _ <- EitherT.cond[F](
@@ -265,13 +273,21 @@ object ProjectService:
                     s"Невозможно удалить роли, так как на них уже есть участники. ID занятых ролей: ${occupied.map(_.value).mkString(", ")}"
                   ): AppError
                 )
-                toInsert = incomingRoles.filter(_.roleId.isEmpty).map(r =>
-                  RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId)
+                // Нельзя уменьшить количество мест ниже числа занятых участников
+                occupiedCounts <- NonEmptyList.fromList(toUpdateOpt.fold(List.empty[ProjectRoleId])(_.map(_._1))) match
+                  case None => EitherT.pure[F, AppError](Map.empty[ProjectRoleId, Int])
+                  case Some(roleIds) => projectRepo.getOccupiedCounts(roleIds).leftWiden[AppError]
+                shrinked = toUpdateOpt.fold(List.empty[(ProjectRoleId, RoleUpdateData)])(identity)
+                  .filter { case (roleId, data) => occupiedCounts.getOrElse(roleId, 0) > data.placesCount }
+                _ <- EitherT.cond[F](
+                  shrinked.isEmpty,
+                  (),
+                  ValidationError.Invalid(
+                    "PLACES_OCCUPIED",
+                    s"Невозможно уменьшить количество мест ниже числа занятых. ID ролей: ${shrinked.map(_._1.value).mkString(", ")}"
+                  ): AppError
                 )
-                toUpdate = incomingRoles.filter(_.roleId.isDefined).map(r =>
-                  (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId))
-                )
-              yield (Some(toDelete), Some(toInsert), Some(toUpdate))
+              yield (deleteIdsOpt, toInsertOpt, toUpdateOpt)
 
           (roleIdsToDelete, rolesToInsert, rolesToUpdate) = roleReconciliation
 
