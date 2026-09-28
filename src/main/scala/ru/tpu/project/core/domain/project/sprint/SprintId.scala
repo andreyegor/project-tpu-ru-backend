@@ -4,36 +4,55 @@ import io.circe.Decoder
 import io.circe.Encoder
 import sttp.tapir.Codec
 import sttp.tapir.CodecFormat
+import sttp.tapir.DecodeResult
 import sttp.tapir.Schema
 
-import ru.tpu.project.core.domain.common.id.NanoId
+import ru.tpu.project.core.domain.error.ValidationError
 
-opaque type SprintId = NanoId[16]
+opaque type SprintId = String
 
 object SprintId:
 
+  // Формат дефолтных спринтов: YYYYMM_S1 / YYYYMM_S2 (9 символов, VARCHAR(16))
+  private val sprintIdPattern = """\d{6}_S[12]""".r
+
+  def isValid(s: String): Boolean =
+    sprintIdPattern.matches(s)
+
+  def from(s: String): Either[ValidationError, SprintId] =
+    if isValid(s) then Right(s)
+    else Left(ValidationError.Invalid("INVALID_SPRINT_ID", s"SprintId must match format YYYYMM_S1|YYYYMM_S2, got: $s"))
+
   def unsafe(s: String): SprintId =
-    NanoId.unsafe(s)
+    from(s) match
+      case Right(id) => id
+      case Left(err) => throw new IllegalArgumentException(err.toString)
 
   def fromString(s: String): Option[SprintId] =
-    NanoId.fromString(s)
+    Option.when(isValid(s))(s)
 
-  def random: SprintId =
-    NanoId.random
+  extension (id: SprintId) def value: String = id
 
-  extension (id: SprintId) def value: String = id.asInstanceOf[String]
-
-  given Decoder[SprintId] =
-    Decoder.decodeString.map(SprintId.unsafe)
   given Encoder[SprintId] =
     Encoder.encodeString.contramap(_.value)
 
+  given Decoder[SprintId] =
+    Decoder.decodeString.emap { s =>
+      from(s) match
+        case Right(id) => Right(id)
+        case Left(err) => Left(err.toString)
+    }
+
   given Schema[SprintId] = Schema.string
-    .description("Уникальный идентификатор спринта (NanoId, 16 символов, " +
-      "алфавит: \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-\")\")")
-    .format("nanoid")
+    .description("Уникальный идентификатор спринта (формат YYYYMM_S1|YYYYMM_S2, например \"202609_S1\")")
+    .format("sprint-id")
 
   given Codec[String, SprintId, CodecFormat.TextPlain] =
-    Codec.string.map(SprintId.unsafe)(_.value)
+    Codec.string.mapDecode { s =>
+      fromString(s) match
+        case Some(id) => DecodeResult.Value(id)
+        case None => DecodeResult.Error(s, new IllegalArgumentException(s"Invalid SprintId in: $s"))
+    }(_.value)
 
-  given doobie.Meta[SprintId] = doobie.Meta[String].imap(unsafe)(_.value)
+  given doobie.Meta[SprintId] =
+    doobie.Meta[String].imap(unsafe)(_.value)
