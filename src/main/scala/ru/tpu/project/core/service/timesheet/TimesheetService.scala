@@ -108,8 +108,8 @@ object TimesheetService:
           val w1Hours = hoursMap.get((user.userId, 1))
           val w2Hours = hoursMap.get((user.userId, 2))
 
-          val w1State = calculateStudentWeekState(1, w1Hours.isDefined, nowDate, w1Thursday, w1End, w2Thursday, sprintEnd)
-          val w2State = calculateStudentWeekState(2, w2Hours.isDefined, nowDate, w1Thursday, w1End, w2Thursday, sprintEnd)
+          val w1State = calculateStudentWeekState(1, w1Hours.isDefined, nowDate, w1Thursday, w1End, w2Thursday, sprintEnd, isOverrideActive)
+          val w2State = calculateStudentWeekState(2, w2Hours.isDefined, nowDate, w1Thursday, w1End, w2Thursday, sprintEnd, isOverrideActive)
 
           StudentGradingStatus(
             studentId = user.userId,
@@ -385,7 +385,8 @@ object TimesheetService:
       w1Thursday: LocalDate,
       w1End: LocalDate,
       w2Thursday: LocalDate,
-      sprintEnd: LocalDate
+      sprintEnd: LocalDate,
+      isOverrideActive: Boolean
     ): GradingState =
       if hasHours then GradingState.Closed
       else if weekNumber == 1 then
@@ -393,10 +394,12 @@ object TimesheetService:
         else if nowDate <= w1End then GradingState.Open
         else if nowDate < w2Thursday then GradingState.WarningNeedsGrading
         else if nowDate <= sprintEnd then GradingState.DangerNeedsGrading
+        else if isOverrideActive then GradingState.DangerNeedsGrading
         else GradingState.BlockedOverdue
       else
         if nowDate < w2Thursday then GradingState.LockedBeforeMidweek
         else if nowDate <= sprintEnd then GradingState.Open
+        else if isOverrideActive then GradingState.DangerNeedsGrading
         else GradingState.BlockedOverdue
 
     // Приоритет состояний для агрегации: общий статус спринта - "худший" из статусов ячеек
