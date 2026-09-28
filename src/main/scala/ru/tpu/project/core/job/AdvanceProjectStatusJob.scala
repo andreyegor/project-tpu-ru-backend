@@ -22,6 +22,7 @@ object AdvanceProjectStatusJob:
         ProjectStatus.RecruitmentCompleted,
         ProjectStatus.InProgress
       )).leftWiden[AppError]
+      _ <- EitherT.liftF(logger.info(s"AdvanceProjectStatusJob: checking ${snapshots.size} projects"))
       nowInstant <- EitherT.liftF(Clock[F].realTimeInstant)
       now = nowInstant.atZone(java.time.ZoneOffset.UTC).toLocalDate
       _ <- EitherT.liftF(snapshots.traverse_ { snapshot =>
