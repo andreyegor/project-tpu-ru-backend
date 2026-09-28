@@ -97,7 +97,7 @@ object ShowcasebackendServer:
       )(_ => Async[F].unit)
       _ <- Resource.make(
         Async[F].start(
-          (Stream.emit(()) ++ Stream.awakeEvery[F](24.hours))
+          (Stream.emit(()) ++ Stream.awakeDelay[F](delayUntilNextMidnight) ++ Stream.awakeEvery[F](24.hours))
             .evalMap { _ =>
               AdvanceProjectStatusJob.run(modules.projectRepo).recoverWith { case e =>
                 Logger[F].error(e)("Error running AdvanceProjectStatusJob")
@@ -115,6 +115,11 @@ object ShowcasebackendServer:
         .build
     } yield ()
   }.useForever
+
+  private def delayUntilNextMidnight: FiniteDuration =
+    val now = java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC)
+    val next = now.toLocalDate.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC)
+    Duration(java.time.Duration.between(now, next).toMillis, scala.concurrent.duration.MILLISECONDS)
 
   @unused
   private def envOrWarn[F[_]: Async](

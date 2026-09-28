@@ -15,6 +15,7 @@ import scala.annotation.unused
 import scala.concurrent.duration.*
 
 import ru.tpu.project.*
+import ru.tpu.project.core.job.AdvanceProjectStatusJob
 import ru.tpu.project.core.job.GenerateSprintsJob
 import ru.tpu.project.core.job.SyncProjectSearchJob
 import ru.tpu.project.core.job.UpdateUserDataJob
@@ -98,6 +99,18 @@ object ShowcasebackendServer:
             .drain
         )
       )(_ => Async[F].unit)
+      _ <- Resource.make(
+        Async[F].start(
+          (Stream.emit(()) ++ Stream.awakeDelay[F](delayUntilNextMidnight) ++ Stream.awakeEvery[F](24.hours))
+            .evalMap { _ =>
+              AdvanceProjectStatusJob.run(modules.projectRepo).recoverWith { case e =>
+                Logger[F].error(e)("Error running AdvanceProjectStatusJob")
+              }
+            }
+            .compile
+            .drain
+        )
+      )(_ => Async[F].unit)
       _ <- EmberServerBuilder
         .default[F]
         .withHost(ipv4"0.0.0.0")
@@ -106,6 +119,11 @@ object ShowcasebackendServer:
         .build
     } yield ()
   }.useForever
+
+  private def delayUntilNextMidnight: FiniteDuration =
+    val now = java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC)
+    val next = now.toLocalDate.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC)
+    Duration(java.time.Duration.between(now, next).toMillis, scala.concurrent.duration.MILLISECONDS)
 
   @unused
   private def envOrWarn[F[_]: Async](
