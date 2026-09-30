@@ -64,6 +64,7 @@ object ModulesBuilder:
       walletRepo = infra.repository.StudentWalletDoobie.impl(xa)
       overrideRepo = infra.repository.ProjectOverrideDoobie.impl(xa)
       draftRepo = infra.repository.ProjectDraftDoobie.impl(xa)
+      notificationRepo = infra.repository.NotificationDoobie.impl(xa)
 
       authServiseAlg = auth.AuthService.impl(
         tokensBuilder,
@@ -90,6 +91,8 @@ object ModulesBuilder:
       projectRoleTypeServiceAlg = service.projectRoleType.ProjectRoleTypeService.impl(roleTypeRepo, checkCapabilities)
       sprintServiceAlg = service.sprint.SprintService.impl(projectRepo, sprintRepo)
       timesheetServiceAlg = service.timesheet.TimesheetService.impl(projectRepo, sprintRepo, hoursRepo, overrideRepo, userRepo)
+      notificationServiceAlg = service.notification.NotificationService.impl(notificationRepo, checkCapabilities)
+      notificationCreator = service.notification.NotificationCreator.impl(notificationRepo)
 
       fileStorage = infra.storage.LocalFileStorage.impl[F](secrets.uploadDir)
 
@@ -109,6 +112,8 @@ object ModulesBuilder:
         projectRoleTypeServiceAlg,
         sprintServiceAlg,
         timesheetServiceAlg,
+        notificationServiceAlg,
+        notificationCreator,
         securityCookiesProvider,
         oauthSessionRepo,
         userRepo,

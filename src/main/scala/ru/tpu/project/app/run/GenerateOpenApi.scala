@@ -25,6 +25,7 @@ import ru.tpu.project.http.routes.sprint.SprintRoutes
 import ru.tpu.project.http.routes.tag.TagGroupRoutes
 import ru.tpu.project.http.routes.tag.TagRoutes
 import ru.tpu.project.http.routes.timesheet.TimesheetRoutes
+import ru.tpu.project.http.routes.notification.NotificationRoutes
 import ru.tpu.project.http.routes.upload.UploadRoutes
 import ru.tpu.project.http.routes.user.UserRoutes
 
@@ -34,7 +35,7 @@ object GenerateOpenApi extends IOApp.Simple:
 
   def run: IO[Unit] =
     val publicEndpoints = AuthRoutes.publicEndpoints ++ UserRoutes.publicEndpoints ++ PartnerRoutes.publicEndpoints ++ ProjectRoutes.publicEndpoints ++ SkillsRoutes.publicEndpoints ++ SprintRoutes.publicEndpoints ++ TagRoutes.publicEndpoints ++ TagGroupRoutes.publicEndpoints ++ PlatformRoutes.publicEndpoints ++ ProjectRoleTypeRoutes.publicEndpoints ++ CheckpointRoutes.publicEndpoints
-    val authedEndpoints = AuthRoutes.authedEndpoints ++ UserRoutes.authedEndpoints ++ PartnerRoutes.authedEndpoints ++ ProjectRoutes.authedEndpoints ++ SkillsRoutes.authedEndpoints ++ TagRoutes.authedEndpoints ++ TagGroupRoutes.authedEndpoints ++ PlatformRoutes.authedEndpoints ++ ProjectRoleTypeRoutes.authedEndpoints ++ CheckpointRoutes.authedEndpoints ++ ApplicationRoutes.authedEndpoints ++ UploadRoutes.authedEndpoints ++ TimesheetRoutes.authedEndpoints
+    val authedEndpoints = AuthRoutes.authedEndpoints ++ UserRoutes.authedEndpoints ++ PartnerRoutes.authedEndpoints ++ ProjectRoutes.authedEndpoints ++ SkillsRoutes.authedEndpoints ++ TagRoutes.authedEndpoints ++ TagGroupRoutes.authedEndpoints ++ PlatformRoutes.authedEndpoints ++ ProjectRoleTypeRoutes.authedEndpoints ++ CheckpointRoutes.authedEndpoints ++ ApplicationRoutes.authedEndpoints ++ UploadRoutes.authedEndpoints ++ TimesheetRoutes.authedEndpoints ++ NotificationRoutes.authedEndpoints
 
     val allEndpoints = publicEndpoints ++ authedEndpoints.map(_.in(accessCookieInput))
     val openApi = OpenApiHeader.ServerUrls.foldLeft(

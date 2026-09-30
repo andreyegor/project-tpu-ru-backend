@@ -9,6 +9,7 @@ import ru.tpu.project.http.routes.application.ApplicationRoutes
 import ru.tpu.project.http.routes.auth.AuthRoutes
 import ru.tpu.project.http.routes.checkpoint.CheckpointRoutes
 import ru.tpu.project.http.routes.partner.PartnerRoutes
+import ru.tpu.project.http.routes.notification.NotificationRoutes
 import ru.tpu.project.http.routes.platform.PlatformRoutes
 import ru.tpu.project.http.routes.project.ProjectRoutes
 import ru.tpu.project.http.routes.projectRoleType.ProjectRoleTypeRoutes
@@ -41,4 +42,5 @@ object Routes:
       UploadRoutes.routes(modules.fileStorage, modules.publicBaseUrl, modules.tokensBuilder) <+>
       FileRoutes.routes(modules.fileStorage) <+>
       SprintRoutes.routes(modules.sprintService) <+>
-      TimesheetRoutes.routes(modules.timesheetService, modules.tokensBuilder)
+      TimesheetRoutes.routes(modules.timesheetService, modules.tokensBuilder) <+>
+      NotificationRoutes.routes(modules.notificationService, modules.tokensBuilder)

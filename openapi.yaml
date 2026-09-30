@@ -42,14 +42,19 @@ paths:
                 code: INVALID_REQ
                 msg: Invalid request
         '502':
-          description: API ТПУ вернул ошибку или недействительный ответ.
+          description: API ТПУ вернул неполные данные пользователя (например, отсутствует
+            email или ФИО). Аккаунт не привязан к профилю ТПУ (такое оказывается бывает).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorPayload'
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
               example:
-                code: UPSTREAM_ERROR
-                msg: External auth provider error
+                code: UPSTREAM_INVALID_JSON
+                msg: API ТПУ вернул неполные данные пользователя (например, отсутствует
+                  email или ФИО). Аккаунт не привязан к профилю ТПУ (такое оказывается
+                  бывает).
         '504':
           description: Запрос к API ТПУ истек по времени. Вероятно он сейчас лежит)
           content:
@@ -3608,11 +3613,269 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /notifications:
+    get:
+      tags:
+      - notification
+      operationId: getNotifications
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+          minimum: 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 50
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Лента уведомлений (новые первыми)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationFindResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to do this.
+        '422':
+          description: Уведомление не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: NOTIFICATION_NOT_FOUND
+                msg: Notification not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - notification
+      operationId: postNotifications
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: 'Данные уведомления: получатели, текст, тихий режим'
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationCreateRequest'
+        required: true
+      responses:
+        '204':
+          description: Уведомления успешно созданы
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to do this.
+        '422':
+          description: Уведомление не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: NOTIFICATION_NOT_FOUND
+                msg: Notification not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /notifications/view:
+    post:
+      tags:
+      - notification
+      operationId: postNotificationsView
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: ID уведомлений для отметки просмотренными
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                description: 'Уникальный идентификатор уведомления (NanoId, 16 символов,
+                  алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+                type: string
+                format: nanoid
+        required: false
+      responses:
+        '204':
+          description: Уведомления отмечены просмотренными
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to do this.
+        '422':
+          description: Уведомление не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: NOTIFICATION_NOT_FOUND
+                msg: Notification not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /notifications/{notificationId}:
+    delete:
+      tags:
+      - notification
+      operationId: deleteNotificationsNotificationid
+      parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Уведомление удалено
+        '403':
+          description: Недостаточно прав.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to do this.
+        '422':
+          description: Уведомление не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: NOTIFICATION_NOT_FOUND
+                msg: Notification not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
 components:
   schemas:
     AdminUseCase:
       title: AdminUseCase
       type: object
+    ApplicationReceivedData:
+      title: ApplicationReceivedData
+      type: object
+      required:
+      - applicationId
+      - projectId
+      - projectTitle
+      properties:
+        applicationId:
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        projectId:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        projectTitle:
+          type: string
+    ApplicationStatusChangedData:
+      title: ApplicationStatusChangedData
+      type: object
+      required:
+      - applicationId
+      - projectId
+      - projectTitle
+      - status
+      properties:
+        applicationId:
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        projectId:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        projectTitle:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProjectRoleApplicationStatus'
     AudienceSegment:
       title: AudienceSegment
       type: object
@@ -4132,6 +4395,57 @@ components:
       - LockedBeforeMidweek
       - Open
       - WarningNeedsGrading
+    InfoData:
+      title: InfoData
+      type: object
+      required:
+      - message
+      properties:
+        message:
+          type: string
+    InvitationReceivedData:
+      title: InvitationReceivedData
+      type: object
+      required:
+      - applicationId
+      - projectId
+      - projectTitle
+      properties:
+        applicationId:
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        projectId:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        projectTitle:
+          type: string
+    InvitationStatusChangedData:
+      title: InvitationStatusChangedData
+      type: object
+      required:
+      - applicationId
+      - projectId
+      - projectTitle
+      - status
+      properties:
+        applicationId:
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        projectId:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        projectTitle:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProjectRoleApplicationStatus'
     ListApplicationsResponse:
       title: ListApplicationsResponse
       type: object
@@ -4164,6 +4478,97 @@ components:
     ModeratorUseCase:
       title: ModeratorUseCase
       type: object
+    NotificationCreateRequest:
+      title: NotificationCreateRequest
+      type: object
+      required:
+      - message
+      - isQuiet
+      properties:
+        recipientIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            format: int32
+        message:
+          type: string
+        isQuiet:
+          type: boolean
+    NotificationData:
+      title: NotificationData
+      description: Структура зависит от notificationType
+      oneOf:
+      - $ref: '#/components/schemas/ApplicationReceivedData'
+      - $ref: '#/components/schemas/ApplicationStatusChangedData'
+      - $ref: '#/components/schemas/InfoData'
+      - $ref: '#/components/schemas/InvitationReceivedData'
+      - $ref: '#/components/schemas/InvitationStatusChangedData'
+      - $ref: '#/components/schemas/ProjectCreatedData'
+      - $ref: '#/components/schemas/ProjectStatusChangedData'
+    NotificationFindResponse:
+      title: NotificationFindResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        hits:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationResponse'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+    NotificationResponse:
+      title: NotificationResponse
+      type: object
+      required:
+      - notificationId
+      - recipientId
+      - notificationType
+      - createdAt
+      - isQuiet
+      - data
+      properties:
+        notificationId:
+          description: 'Уникальный идентификатор уведомления (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        recipientId:
+          type: integer
+          format: int32
+        notificationType:
+          type: string
+          enum:
+          - INVITATION_RECEIVED
+          - APPLICATION_RECEIVED
+          - APPLICATION_STATUS_CHANGED
+          - INVITATION_STATUS_CHANGED
+          - PROJECT_CREATED
+          - PROJECT_STATUS_CHANGED
+          - INFO
+        createdAt:
+          type: string
+          format: date-time
+        viewedAt:
+          type: string
+          format: date-time
+        deletedAt:
+          type: string
+          format: date-time
+        isQuiet:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/NotificationData'
     PartnerListResponse:
       title: PartnerListResponse
       type: object
@@ -4265,6 +4670,20 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectCheckpoint'
+    ProjectCreatedData:
+      title: ProjectCreatedData
+      type: object
+      required:
+      - projectId
+      - projectTitle
+      properties:
+        projectId:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        projectTitle:
+          type: string
     ProjectDraftResponse:
       title: ProjectDraftResponse
       type: object
@@ -4452,6 +4871,23 @@ components:
       - Recruiting
       - RecruitmentCompleted
       - Rejected
+    ProjectStatusChangedData:
+      title: ProjectStatusChangedData
+      type: object
+      required:
+      - projectId
+      - projectTitle
+      - status
+      properties:
+        projectId:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        projectTitle:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
     ProjectTag:
       title: ProjectTag
       type: object
@@ -5282,6 +5718,8 @@ components:
         firstName:
           type: string
         lastName:
+          type: string
+        patronym:
           type: string
         bio:
           type: string
