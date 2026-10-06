@@ -3178,6 +3178,305 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorPayload'
+  /projects/proposals:
+    get:
+      tags:
+      - project
+      operationId: getProjectsProposals
+      parameters:
+      - name: offset
+        in: query
+        description: Смещение
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит (макс. 100)
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Список ожидающих заявок на обновление проектов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalListResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/proposal:
+    get:
+      tags:
+      - project
+      operationId: getProjectsProjectidProposal
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Ожидающая заявка на обновление проекта
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalResponse'
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - project
+      operationId: deleteProjectsProjectidProposal
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Заявка на обновление успешно отозвана
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/proposals/{proposalId}/review:
+    post:
+      tags:
+      - project
+      operationId: postProjectsProposalsProposalidReview
+      parameters:
+      - name: proposalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: 'Вердикт модератора: Approved или Rejected (с комментарием)'
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewProposalRequest'
+        required: true
+      responses:
+        '204':
+          description: Вердикт по заявке успешно вынесен
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/my-proposal:
+    get:
+      tags:
+      - project
+      operationId: getProjectsProjectidMy-proposal
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Ожидающая заявка автора на обновление проекта
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalResponse'
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - project
+      operationId: deleteProjectsProjectidMy-proposal
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Заявка автора на обновление успешно отозвана
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
   /role-types/{roleTypeId}:
     put:
       tags:
@@ -4219,6 +4518,8 @@ components:
           type: boolean
         isLikedByMe:
           type: boolean
+        hasPendingProposal:
+          type: boolean
     CheckpointListResponse:
       title: CheckpointListResponse
       type: object
@@ -4974,6 +5275,73 @@ components:
       properties:
         isPromoted:
           type: boolean
+    ProposalListResponse:
+      title: ProposalListResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposalResponse'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+    ProposalResponse:
+      title: ProposalResponse
+      type: object
+      required:
+      - id
+      - projectId
+      - authorId
+      - patch
+      - status
+      - createdAt
+      properties:
+        id:
+          description: Уникальный идентификатор заявки на изменение проекта (NanoId,
+            16 символов)
+          type: string
+          format: nanoid
+        projectId:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        authorId:
+          type: integer
+          format: int32
+        patch:
+          $ref: '#/components/schemas/UpdateProjectRequest'
+        status:
+          $ref: '#/components/schemas/ProposalStatus'
+        moderatorId:
+          type: integer
+          format: int32
+        moderatorComment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        reviewedAt:
+          type: string
+          format: date-time
+    ProposalStatus:
+      title: ProposalStatus
+      type: string
+      enum:
+      - Approved
+      - Pending
+      - Rejected
     Real:
       title: Real
       type: object
@@ -5175,6 +5543,8 @@ components:
           type: boolean
         isLikedByMe:
           type: boolean
+        hasPendingProposal:
+          type: boolean
     ResolveComplaintRequest:
       title: ResolveComplaintRequest
       type: object
@@ -5183,6 +5553,16 @@ components:
       properties:
         status:
           $ref: '#/components/schemas/ComplaintStatus'
+    ReviewProposalRequest:
+      title: ReviewProposalRequest
+      type: object
+      required:
+      - verdict
+      properties:
+        verdict:
+          $ref: '#/components/schemas/ProposalStatus'
+        comment:
+          type: string
     RoleResponseUpdate:
       title: RoleResponseUpdate
       oneOf:
@@ -5240,10 +5620,10 @@ components:
       - overallState
       properties:
         sprintId:
-          description: 'Уникальный идентификатор спринта (NanoId, 16 символов, алфавит:
-            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          description: Уникальный идентификатор спринта (формат YYYYMM_S1|YYYYMM_S2,
+            например "202609_S1")
           type: string
-          format: nanoid
+          format: sprint-id
         overallState:
           $ref: '#/components/schemas/GradingState'
         students:
@@ -5260,10 +5640,10 @@ components:
       - isCurrent
       properties:
         id:
-          description: 'Уникальный идентификатор спринта (NanoId, 16 символов, алфавит:
-            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          description: Уникальный идентификатор спринта (формат YYYYMM_S1|YYYYMM_S2,
+            например "202609_S1")
           type: string
-          format: nanoid
+          format: sprint-id
         startDate:
           type: string
           format: date
@@ -5334,10 +5714,10 @@ components:
       - totalHours
       properties:
         sprintId:
-          description: 'Уникальный идентификатор спринта (NanoId, 16 символов, алфавит:
-            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          description: Уникальный идентификатор спринта (формат YYYYMM_S1|YYYYMM_S2,
+            например "202609_S1")
           type: string
-          format: nanoid
+          format: sprint-id
         hoursByWeeks:
           type: array
           items:
@@ -5561,6 +5941,8 @@ components:
         isPromoted:
           type: boolean
         isLikedByMe:
+          type: boolean
+        hasPendingProposal:
           type: boolean
     SubmitSprintHoursPayload:
       title: SubmitSprintHoursPayload
