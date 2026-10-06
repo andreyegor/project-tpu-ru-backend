@@ -65,6 +65,7 @@ object ModulesBuilder:
       complaintRepo = infra.repository.ComplaintDoobie.impl(xa)
       overrideRepo = infra.repository.ProjectOverrideDoobie.impl(xa)
       draftRepo = infra.repository.ProjectDraftDoobie.impl(xa)
+      proposalRepo = infra.repository.ProjectProposalDoobie.impl(xa)
 
       authServiseAlg = auth.AuthService.impl(
         tokensBuilder,
@@ -79,7 +80,8 @@ object ModulesBuilder:
 
       userServiceAlg = service.user.UserService.impl(userRepo, checkCapabilities)
 
-      projectServiceAlg = service.project.ProjectService.impl(projectRepo, userRepo, checkCapabilities, searchClient, likeRepo, applicationRepo, skillsRepo, platformRepo)
+      proposalServiceAlg = service.project.ProposalService.impl(proposalRepo, projectRepo, platformRepo, checkCapabilities, searchClient)
+      projectServiceAlg = service.project.ProjectService.impl(projectRepo, userRepo, checkCapabilities, searchClient, likeRepo, applicationRepo, skillsRepo, platformRepo, proposalServiceAlg)
       projectDraftServiceAlg = service.project.ProjectDraftService.impl(draftRepo)
       applicationServiceAlg = service.application.ApplicationService.impl(applicationRepo, projectRepo, userRepo, checkCapabilities)
       partnerServiceAlg = service.partner.PartnerService.impl(partnerRepo, checkCapabilities)
@@ -101,6 +103,7 @@ object ModulesBuilder:
         authServiseAlg,
         userServiceAlg,
         projectServiceAlg,
+        proposalServiceAlg,
         projectDraftServiceAlg,
         applicationServiceAlg,
         partnerServiceAlg,

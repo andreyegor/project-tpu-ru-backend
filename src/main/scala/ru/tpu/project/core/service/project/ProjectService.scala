@@ -200,7 +200,7 @@ object ProjectService:
               } yield ProjectResponse.fromProject(existingProject, hasPendingProposal = Some(true))
 
             case other =>
-              EitherT.leftT[F, ProjectResponse](ValidationError.Invalid("INVALID_PROJECT_STATUS", s"Cannot update project in status $other"))
+              EitherT.leftT[F, ProjectResponse](ValidationError.Invalid("INVALID_PROJECT_STATUS", s"Cannot update project in status $other"): AppError)
         } yield res
 
       override def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =
