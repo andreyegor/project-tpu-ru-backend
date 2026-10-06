@@ -11,7 +11,6 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 import java.time.Instant
 import java.time.LocalDate.now
-
 import ru.tpu.project.core.algebra.client.search.IndexStats
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
@@ -44,6 +43,7 @@ import ru.tpu.project.core.domain.project.platform.Platform
 import ru.tpu.project.core.domain.project.platform.PlatformCategory
 import ru.tpu.project.core.domain.project.platform.PlatformId
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
+import ru.tpu.project.core.domain.project.proposal.ProposalId
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleType
@@ -116,6 +116,19 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def find(query: String, roleTypeId: Option[ProjectRoleTypeId], offset: Int, limit: Int) = EitherT.pure(List.empty)
     override def findById(skillId: SkillId) = EitherT.pure(None)
     override def findByIds(skillIds: List[SkillId]) = EitherT.pure(List.empty)
+
+  val proposalServiceMock: ProposalService[IO] = new ProposalService[IO]:
+    override def submitProposal(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[IO, AppError, Unit] = EitherT.pure(())
+
+    override def hasPendingProposal(projectId: ProjectId): EitherT[IO, AppError, Boolean] = EitherT.pure(false)
+
+    override def listPendingProposals(callerId: UserId, offset: Int, limit: Int): EitherT[IO, AppError, ProposalListResponse] = ???
+
+    override def getProjectProposal(callerId: UserId, projectId: ProjectId): EitherT[IO, AppError, ProposalResponse] = ???
+
+    override def cancelMyProposal(callerId: UserId, projectId: ProjectId): EitherT[IO, AppError, Unit] = EitherT.pure(())
+
+    override def reviewProposal(moderatorId: UserId, proposalId: ProposalId, req: ReviewProposalRequest): EitherT[IO, AppError, Unit] = EitherT.pure(())
 
   val repoPlatformId: PlatformId = PlatformId.random
   val taskTrackerPlatformId: PlatformId = PlatformId.random
@@ -309,7 +322,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](mockProjectRepo, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val service = ProjectService.impl[IO](mockProjectRepo, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
     val result = service.createProject(managerId, createReq).value.unsafeRunSync()
 
     result match
@@ -340,7 +353,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](mockProjectRepo, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val service = ProjectService.impl[IO](mockProjectRepo, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
     val result = service.getProject(None, testProjectId).value.unsafeRunSync()
 
     assert(result.isLeft)
@@ -422,7 +435,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](repoMock, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val service = ProjectService.impl[IO](repoMock, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
 
     val result = service.updateProject(managerId, testProjectId, updateReq).value.unsafeRunSync()
 
@@ -460,7 +473,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](repoMock, ownerUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val service = ProjectService.impl[IO](repoMock, ownerUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
 
     val newRoleTypeId = ProjectRoleTypeId.random
     val updateReq = UpdateProjectRequest.Study(
@@ -519,7 +532,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](repoMock, ownerUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val service = ProjectService.impl[IO](repoMock, ownerUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
 
     val updateReq = UpdateProjectRequest.Study(
       title = Some(testTitle),
@@ -589,7 +602,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](repoMock, ownerUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val service = ProjectService.impl[IO](repoMock, ownerUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
 
     val result = service.updateProject(managerId, testProjectId, updateReq).value.unsafeRunSync()
 
@@ -663,7 +676,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](repoMock, mockUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val service = ProjectService.impl[IO](repoMock, mockUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
     val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Recruiting, None).value.unsafeRunSync()
 
     assert(result.isRight)
@@ -731,7 +744,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](repoMock, mockUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val service = ProjectService.impl[IO](repoMock, mockUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
     val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Recruiting, None).value.unsafeRunSync()
 
     assert(result.isLeft)
@@ -772,7 +785,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](repoMock, noopUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val service = ProjectService.impl[IO](repoMock, noopUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
     val result = service.promoteProject(adminId, testProjectId, isPromoted = true).value.unsafeRunSync()
 
     assert(result.isRight)
@@ -801,7 +814,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](repoMock, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val service = ProjectService.impl[IO](repoMock, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
     val result = service.promoteProject(hackerId, testProjectId, isPromoted = true).value.unsafeRunSync()
 
     assert(result.isLeft)
@@ -880,7 +893,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
-    }, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    }, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
 
     val result = service.updateProject(mentorId, testProjectId, updateReq).value.unsafeRunSync()
 
@@ -962,7 +975,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
-    }, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    }, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
 
     val result = service.updateProject(mentorId, testProjectId, updateReq).value.unsafeRunSync()
 
@@ -1045,7 +1058,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
-    }, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    }, mockUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
 
     val result = service.updateProject(ownerId, testProjectId, updateReq).value.unsafeRunSync()
 
@@ -1109,7 +1122,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
-    }, mockUserRepo, moderatorCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    }, mockUserRepo, moderatorCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
 
     val result = service.updateProjectStatus(moderatorId, testProjectId, ProjectStatus.NeedsRework, None).value.unsafeRunSync()
 
@@ -1183,7 +1196,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](mockProjectRepo, mockUserRepo, moderatorCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo)
+    val service = ProjectService.impl[IO](mockProjectRepo, mockUserRepo, moderatorCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
 
     val result = service.updateProjectStatus(moderatorId, testProjectId, ProjectStatus.Recruiting, None).value.unsafeRunSync()
 
