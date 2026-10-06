@@ -11,6 +11,7 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 import java.time.Instant
 import java.time.LocalDate.now
+
 import ru.tpu.project.core.algebra.client.search.IndexStats
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery

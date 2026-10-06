@@ -1,12 +1,12 @@
 package ru.tpu.project.core.service.project
 
-import java.time.Instant
-
 import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
+
+import java.time.Instant
 
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.proposal.ProjectUpdateProposal
@@ -55,4 +55,3 @@ object ProposalListResponse:
   given Decoder[ProposalListResponse] = deriveDecoder
   given Encoder[ProposalListResponse] = deriveEncoder
   given Schema[ProposalListResponse] = Schema.derived
-

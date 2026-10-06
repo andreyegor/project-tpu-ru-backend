@@ -8,6 +8,7 @@ import io.circe.syntax.*
 import org.http4s.HttpRoutes
 import sttp.tapir.*
 import sttp.tapir.json.circe.*
+
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.SearchSort
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
@@ -19,7 +20,21 @@ import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
-import ru.tpu.project.core.service.project.{CreateProjectRequest, CreateProjectResponse, ModeratorCommentResponse, ProjectDraftResponse, ProjectDraftService, ProjectResponse, ProjectSearchResponse, ProjectService, PromoteProjectRequest, ProposalListResponse, ProposalResponse, ProposalService, ReviewProposalRequest, UpdateProjectRequest, UpdateProjectStatusRequest}
+import ru.tpu.project.core.service.project.CreateProjectRequest
+import ru.tpu.project.core.service.project.CreateProjectResponse
+import ru.tpu.project.core.service.project.ModeratorCommentResponse
+import ru.tpu.project.core.service.project.ProjectDraftResponse
+import ru.tpu.project.core.service.project.ProjectDraftService
+import ru.tpu.project.core.service.project.ProjectResponse
+import ru.tpu.project.core.service.project.ProjectSearchResponse
+import ru.tpu.project.core.service.project.ProjectService
+import ru.tpu.project.core.service.project.PromoteProjectRequest
+import ru.tpu.project.core.service.project.ProposalListResponse
+import ru.tpu.project.core.service.project.ProposalResponse
+import ru.tpu.project.core.service.project.ProposalService
+import ru.tpu.project.core.service.project.ReviewProposalRequest
+import ru.tpu.project.core.service.project.UpdateProjectRequest
+import ru.tpu.project.core.service.project.UpdateProjectStatusRequest
 import ru.tpu.project.core.service.user.UserCard
 import ru.tpu.project.http.common.TapirCommon.serverInterpreter
 import ru.tpu.project.http.middleware.AuthenticationMiddleware

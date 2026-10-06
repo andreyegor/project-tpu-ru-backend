@@ -9,6 +9,7 @@ import doobie.postgres.circe.jsonb.implicits.*
 import doobie.postgres.implicits.*
 import io.circe.Json
 import io.circe.syntax.*
+
 import java.time.Instant
 
 import ru.tpu.project.core.algebra.repository.project.ProjectProposalRepository
@@ -104,10 +105,11 @@ object ProjectProposalDoobie:
           WHERE status = 'Pending'
         """.query[Long].unique
 
-        val combined = for
-          proposals <- fetchRows
-          total <- countQuery
-        yield (proposals, total)
+        val combined =
+          for
+            proposals <- fetchRows
+            total <- countQuery
+          yield (proposals, total)
 
         runDoobie(combined)
 

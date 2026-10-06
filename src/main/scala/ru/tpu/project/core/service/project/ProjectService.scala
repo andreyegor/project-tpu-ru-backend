@@ -497,4 +497,3 @@ object ProjectService:
 
           _ <- EitherT.liftF(reindex(freshProject))
         } yield ()
-

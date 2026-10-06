@@ -38,7 +38,8 @@ object ProposalService:
     platformRepo: PlatformRepository[F],
     checkCapabilities: CheckCapabilities[F],
     searchClient: ProjectSearchClient[F]
-  )(using Logger[F]): ProposalService[F] =
+  )(using Logger[F]
+  ): ProposalService[F] =
     new ProposalService[F]:
 
       private def logIndex[E <: AppError](action: String, projectId: ProjectId)(eff: F[Either[E, Unit]]): F[Unit] =
@@ -80,12 +81,13 @@ object ProposalService:
         for {
           _ <- checkCapabilities.subsetOrError(callerId, Set(UserCapability.CanReviewProjects))
           (proposals, total) <- proposalRepo.listPending(offset, limit).leftWiden[AppError]
-        } yield ProposalListResponse(
-          items = proposals.map(ProposalResponse.fromDomain),
-          total = total,
-          offset = offset,
-          limit = limit
-        )
+        } yield
+          ProposalListResponse(
+            items = proposals.map(ProposalResponse.fromDomain),
+            total = total,
+            offset = offset,
+            limit = limit
+          )
 
       override def getProjectProposal(callerId: UserId, projectId: ProjectId): EitherT[F, AppError, ProposalResponse] =
         for {
