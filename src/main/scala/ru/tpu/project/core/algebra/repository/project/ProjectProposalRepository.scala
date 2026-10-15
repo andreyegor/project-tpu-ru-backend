@@ -1,9 +1,10 @@
 package ru.tpu.project.core.algebra.repository.project
 
 import cats.data.EitherT
-import ru.tpu.project.core.domain.common.strings.SafeString
 
 import java.time.Instant
+
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.proposal.ProjectUpdateProposal
