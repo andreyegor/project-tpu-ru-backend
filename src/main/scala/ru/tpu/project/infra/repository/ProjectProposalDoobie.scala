@@ -11,13 +11,14 @@ import io.circe.Json
 import io.circe.syntax.*
 
 import java.time.Instant
-
 import ru.tpu.project.core.algebra.repository.project.ProjectProposalRepository
+import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.proposal.ProjectUpdateProposal
 import ru.tpu.project.core.domain.project.proposal.ProposalId
 import ru.tpu.project.core.domain.project.proposal.ProposalStatus
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.project.UpdateProjectRequest
 
@@ -117,19 +118,48 @@ object ProjectProposalDoobie:
         id: ProposalId,
         status: ProposalStatus,
         moderatorId: UserId,
-        comment: Option[String],
+        comment: Option[SafeString[0, 1023]],
         reviewedAt: Instant
       ): EitherT[F, RepositoryError, Unit] =
-        val query = sql"""
-          UPDATE project_update_proposals
-          SET status = ${status.str},
-              moderator_id = ${moderatorId.value},
-              moderator_comment = $comment,
-              reviewed_at = $reviewedAt
-          WHERE proposal_id = ${id.value}
-        """.update.run.void
+        applyReview(id, status, moderatorId, comment, reviewedAt, None)
 
-        runDoobie(query)
+      override def applyReview(
+        proposalId: ProposalId,
+        status: ProposalStatus,
+        moderatorId: UserId,
+        comment: Option[SafeString[0, 1023]],
+        reviewedAt: Instant,
+        projectUpdate: Option[(ProjectId, DtoProjectUpdate)]
+      ): EitherT[F, RepositoryError, Unit] =
+        val tx: ConnectionIO[Either[RepositoryError, Unit]] =
+          for
+            statusOpt <- sql"""
+              SELECT status FROM project_update_proposals
+              WHERE proposal_id = ${proposalId.value}
+              FOR UPDATE
+            """.query[String].option
+            res <- statusOpt match
+              case None =>
+                (Left(RepositoryError.NotFound("PROPOSAL_NOT_FOUND", "Proposal not found")): Either[RepositoryError, Unit]).pure[ConnectionIO]
+              case Some(s) if s != "Pending" =>
+                (Left(RepositoryError.Conflict("INVALID_PROPOSAL_STATUS", s"Proposal is already in status $s")): Either[RepositoryError, Unit]).pure[ConnectionIO]
+              case Some(_) =>
+                for
+                  _ <- projectUpdate match
+                    case None => ().pure[ConnectionIO]
+                    case Some((pId, dto)) => ProjectDoobie.updateProjectAggregatedTx(pId, dto)
+                  _ <- sql"""
+                    UPDATE project_update_proposals
+                    SET status = ${status.str},
+                        moderator_id = ${moderatorId.value},
+                        moderator_comment = $comment,
+                        reviewed_at = $reviewedAt
+                    WHERE proposal_id = ${proposalId.value}
+                  """.update.run
+                yield Right(())
+          yield res
+
+        runDoobie(tx).subflatMap(identity)
 
       override def deletePending(projectId: ProjectId): EitherT[F, RepositoryError, Boolean] =
         val query = sql"""

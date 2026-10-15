@@ -147,7 +147,7 @@ object ProposalService:
             case ProposalStatus.Approved => EitherT.pure[F, AppError](())
             case ProposalStatus.Rejected =>
               EitherT.cond[F](
-                req.comment.exists(_.trim.nonEmpty),
+                req.comment.exists(_.value.trim.nonEmpty),
                 (),
                 ValidationError.Invalid("COMMENT_REQUIRED", "Comment is required when rejecting a proposal"): AppError
               )
@@ -176,25 +176,44 @@ object ProposalService:
 
           _ <- req.verdict match
             case ProposalStatus.Approved =>
-              for {
+              for
                 _ <- project.status match
                   case ProjectStatus.Completed | ProjectStatus.NotImplemented | ProjectStatus.Rejected =>
                     EitherT.leftT[F, Unit](ValidationError.Invalid("INVALID_PROJECT_STATUS", s"Cannot apply proposal to project in status ${project.status}"): AppError)
                   case _ => EitherT.pure[F, AppError](())
 
                 updateDto <- ProjectUpdateReconciler.buildUpdateDto(projectRepo, platformRepo, project, proposal.patch)
-                _ <- projectRepo.updateProjectAggregated(proposal.projectId, updateDto).leftWiden[AppError]
-                _ <- proposalRepo.updateStatus(proposalId, ProposalStatus.Approved, moderatorId, req.comment, now).leftWiden[AppError]
+                _ <- proposalRepo.applyReview(
+                  proposalId,
+                  ProposalStatus.Approved,
+                  moderatorId,
+                  req.comment,
+                  now,
+                  Some((proposal.projectId, updateDto))
+                ).leftMap:
+                  case RepositoryError.Conflict("INVALID_PROPOSAL_STATUS", msg) =>
+                    ValidationError.Invalid("INVALID_PROPOSAL_STATUS", msg): AppError
+                  case err => err: AppError
                 freshProjectOpt <- projectRepo.find(proposal.projectId).leftWiden[AppError]
                 freshProject <- EitherT.fromOption[F](
                   freshProjectOpt,
                   RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError
                 )
                 _ <- EitherT.liftF(reindex(freshProject))
-              } yield ()
+              yield ()
 
             case ProposalStatus.Rejected =>
-              proposalRepo.updateStatus(proposalId, ProposalStatus.Rejected, moderatorId, req.comment, now).leftWiden[AppError]
+              proposalRepo.applyReview(
+                proposalId,
+                ProposalStatus.Rejected,
+                moderatorId,
+                req.comment,
+                now,
+                None
+              ).leftMap:
+                case RepositoryError.Conflict("INVALID_PROPOSAL_STATUS", msg) =>
+                  ValidationError.Invalid("INVALID_PROPOSAL_STATUS", msg): AppError
+                case err => err: AppError
 
             case ProposalStatus.Pending =>
               EitherT.leftT[F, Unit](ValidationError.Invalid("INVALID_VERDICT", "Verdict must be Approved or Rejected"): AppError)

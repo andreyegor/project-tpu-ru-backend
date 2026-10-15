@@ -1,14 +1,15 @@
 package ru.tpu.project.core.algebra.repository.project
 
 import cats.data.EitherT
+import ru.tpu.project.core.domain.common.strings.SafeString
 
 import java.time.Instant
-
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.proposal.ProjectUpdateProposal
 import ru.tpu.project.core.domain.project.proposal.ProposalId
 import ru.tpu.project.core.domain.project.proposal.ProposalStatus
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.user.UserId
 
 trait ProjectProposalRepository[F[_]]:
@@ -20,7 +21,15 @@ trait ProjectProposalRepository[F[_]]:
     id: ProposalId,
     status: ProposalStatus,
     moderatorId: UserId,
-    comment: Option[String],
+    comment: Option[SafeString[0, 1023]],
     reviewedAt: Instant
+  ): EitherT[F, RepositoryError, Unit]
+  def applyReview(
+    proposalId: ProposalId,
+    status: ProposalStatus,
+    moderatorId: UserId,
+    comment: Option[SafeString[0, 1023]],
+    reviewedAt: Instant,
+    projectUpdate: Option[(ProjectId, DtoProjectUpdate)]
   ): EitherT[F, RepositoryError, Unit]
   def deletePending(projectId: ProjectId): EitherT[F, RepositoryError, Boolean]

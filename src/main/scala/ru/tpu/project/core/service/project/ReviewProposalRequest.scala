@@ -4,13 +4,13 @@ import io.circe.Decoder
 import io.circe.Encoder
 import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
+import ru.tpu.project.core.domain.common.strings.SafeString
 import sttp.tapir.Schema
-
 import ru.tpu.project.core.domain.project.proposal.ProposalStatus
 
 case class ReviewProposalRequest(
   verdict: ProposalStatus,
-  comment: Option[String] = None
+  comment: Option[SafeString[0,1023]] = None
 )
 
 object ReviewProposalRequest:
