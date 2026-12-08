@@ -41,6 +41,134 @@ import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.UserId
 
 object ProjectDoobie:
+  def updateAudiences(projectId: String, audiences: List[DtoAudienceSegmentUpdate]): ConnectionIO[Unit] =
+    for
+      _ <- sql"DELETE FROM project_audiences WHERE project_id = $projectId".update.run.void
+      _ <- audiences.zipWithIndex.traverse { case (seg, idx) =>
+        val segmentNumber = idx + 1
+        sql"""
+          INSERT INTO project_audiences (project_id, segment_number, title, min_age, max_age, description)
+          VALUES ($projectId, $segmentNumber, ${seg.title}, ${seg.minAge}, ${seg.maxAge}, ${seg.description})
+        """.update.run
+      }
+    yield ()
+
+  def updateProjectAggregatedTx(projectId: ProjectId, updateDto: DtoProjectUpdate): ConnectionIO[Unit] =
+    for
+      // projects: динамическая сборка сета
+      projectSetClauses <- List(
+        updateDto.title.map(t => fr"title = $t"),
+        updateDto.description.map(d => fr"description = $d"),
+        updateDto.primaryTagId.map(t => fr"primary_tag_id = ${t.value}"),
+        Some(fr"edited_at = NOW()"),
+        (updateDto.title orElse updateDto.description orElse updateDto.prdMeta.map(_ => ()) orElse updateDto.primaryTagId.map(_ => ()))
+          .map(_ => fr"vectors_outdated = TRUE")
+      ).flatten.pure[ConnectionIO]
+
+      _ <- NonEmptyList.fromList(projectSetClauses) match
+        case None => ().pure[ConnectionIO]
+        case Some(clauses) =>
+          val setFr = clauses.toList.reduce(_ ++ fr"," ++ _)
+          (fr"UPDATE projects SET" ++ setFr ++ fr"WHERE project_id = ${projectId.value}")
+            .update.run.void
+
+      // Если пришли details, обновление специфичных полей
+      _ <- updateDto.prdMeta match
+        case None => ().pure[ConnectionIO]
+        case Some(d) => d match
+            case s: DtoProjectDetailsUpdate.Study =>
+              val p = s.prdMeta
+              sql"UPDATE study_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, key_functionality=${p.keyFunctionality.value.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
+            case c: DtoProjectDetailsUpdate.Case =>
+              val p = c.prdMeta
+              for
+                _ <- sql"UPDATE case_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, functional=${p.functional.map(_.value)}, problem_statement=${p.problemStatement} WHERE project_id=${projectId.value}".update.run.void
+                _ <- updateAudiences(projectId.value, p.audience.value)
+              yield ()
+            case r: DtoProjectDetailsUpdate.Real =>
+              val p = r.prdMeta
+              for
+                _ <- sql"UPDATE real_project_details SET product_vision=${p.productVision}, project_goal=${p.projectGoal}, business_goal=${p.businessGoal}, functional=${p.functional.map(_.value)}, non_functional=${p.nonFunctional.map(_.value)}, business_metrics=${p.businessMetrics.map(_.value)}, project_plan=${p.projectPlan.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
+                _ <- updateAudiences(projectId.value, p.audience.value)
+              yield ()
+
+      // Если в запросе пришли роли
+      _ <- updateDto.roleIdsToDelete.fold(().pure[ConnectionIO]) { toDelete =>
+        toDelete.toList.traverse_ { id =>
+          sql"DELETE FROM project_roles WHERE role_id=${id.value} AND project_id=${projectId.value}".update.run
+        }
+      }
+
+      _ <- updateDto.rolesToUpdate.fold(().pure[ConnectionIO]) { toUpdate =>
+        toUpdate.traverse_ { case (roleId, data) =>
+          sql"""
+            UPDATE project_roles
+            SET places_count = ${data.placesCount},
+                min_places_count = ${data.minPlacesCount},
+                role_type_id = ${data.roleTypeId.value}
+            WHERE role_id = ${roleId.value} AND project_id = ${projectId.value}
+          """.update.run
+        }
+      }
+
+      _ <- updateDto.rolesToInsert.fold(().pure[ConnectionIO]) { toInsert =>
+        toInsert.traverse_ { data =>
+          val newRoleId: ProjectRoleId = ProjectRoleId.random
+          sql"""
+            INSERT INTO project_roles (
+              role_id, project_id, places_count, min_places_count, role_type_id
+            ) VALUES (
+              ${newRoleId.value},
+              ${projectId.value},
+              ${data.placesCount},
+              ${data.minPlacesCount},
+              ${data.roleTypeId.value}
+            )
+          """.update.run
+        }
+      }
+
+      // Если пришли теги в запросе
+      _ <- updateDto.tagsToDelete.fold(().pure[ConnectionIO]) { toDelete =>
+        toDelete.toList.traverse_ { tagId =>
+          sql"DELETE FROM project_tags WHERE project_id=${projectId.value} AND tag_id=${tagId.value}".update.run
+        }
+      }
+
+      _ <- updateDto.tagsToInsert.fold(().pure[ConnectionIO]) { toInsert =>
+        toInsert.toList.traverse_ { tagId =>
+          sql"INSERT INTO project_tags (project_id, tag_id) VALUES (${projectId.value}, ${tagId.value})".update.run
+        }
+      }
+
+      // Обновление платформ
+      _ <- (updateDto.repository, updateDto.taskTracker, updateDto.otherPlatforms) match
+        case (None, None, None) => ().pure[ConnectionIO]
+        case _ =>
+          val allLinks = updateDto.repository.getOrElse(Nil) ++
+            updateDto.taskTracker.getOrElse(Nil) ++
+            updateDto.otherPlatforms.getOrElse(Nil)
+          for
+            _ <- sql"DELETE FROM project_platform_links WHERE project_id=${projectId.value}".update.run.void
+            _ <- allLinks.traverse_ { link =>
+              sql"INSERT INTO project_platform_links (project_id, platform_id, url) VALUES (${projectId.value}, ${link.platformId.value}, ${link.url.value})".update.run
+            }
+          yield ()
+
+      // Кастомные чекпоинты, если пришли...
+      _ <- updateDto.customCheckpoints.fold(().pure[ConnectionIO]) { checkpoints =>
+        for
+          _ <- sql"DELETE FROM project_custom_checkpoints WHERE project_id = ${projectId.value}".update.run.void
+          _ <- checkpoints.traverse_ { checkpoint =>
+            sql"""
+              INSERT INTO project_custom_checkpoints (project_id, title, deadline)
+              VALUES (${projectId.value}, ${checkpoint.title.value}, ${checkpoint.deadline})
+            """.update.run
+          }
+        yield ()
+      }
+    yield ()
+
   def impl[F[_]: Async](xa: Transactor[F]): ProjectRepository[F] =
     val runDoobie = RunDoobie.impl[F](xa)
     new ProjectRepository[F]:
@@ -205,6 +333,122 @@ object ProjectDoobie:
 
       inline override def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]] =
         findMany(List(id)).map(_.headOption)
+
+      def updateProjectAggregatedTx(projectId: ProjectId, updateDto: DtoProjectUpdate): ConnectionIO[Unit] =
+        for
+          // projects: динамическая сборка сета
+          projectSetClauses <- List(
+            updateDto.title.map(t => fr"title = $t"),
+            updateDto.description.map(d => fr"description = $d"),
+            updateDto.primaryTagId.map(t => fr"primary_tag_id = ${t.value}"),
+            Some(fr"edited_at = NOW()"),
+            (updateDto.title orElse updateDto.description orElse updateDto.prdMeta.map(_ => ()) orElse updateDto.primaryTagId.map(_ => ()))
+              .map(_ => fr"vectors_outdated = TRUE")
+          ).flatten.pure[ConnectionIO]
+
+          _ <- NonEmptyList.fromList(projectSetClauses) match
+            case None => ().pure[ConnectionIO]
+            case Some(clauses) =>
+              val setFr = clauses.toList.reduce(_ ++ fr"," ++ _)
+              (fr"UPDATE projects SET" ++ setFr ++ fr"WHERE project_id = ${projectId.value}")
+                .update.run.void
+
+          // Если пришли details, обновление специфичных полей
+          _ <- updateDto.prdMeta match
+            case None => ().pure[ConnectionIO]
+            case Some(d) => d match
+                case s: DtoProjectDetailsUpdate.Study =>
+                  val p = s.prdMeta
+                  sql"UPDATE study_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, key_functionality=${p.keyFunctionality.value.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
+                case c: DtoProjectDetailsUpdate.Case =>
+                  val p = c.prdMeta
+                  for
+                    _ <- sql"UPDATE case_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, functional=${p.functional.map(_.value)}, problem_statement=${p.problemStatement} WHERE project_id=${projectId.value}".update.run.void
+                    _ <- updateAudiences(projectId.value, p.audience.value)
+                  yield ()
+                case r: DtoProjectDetailsUpdate.Real =>
+                  val p = r.prdMeta
+                  for
+                    _ <- sql"UPDATE real_project_details SET product_vision=${p.productVision}, project_goal=${p.projectGoal}, business_goal=${p.businessGoal}, functional=${p.functional.map(_.value)}, non_functional=${p.nonFunctional.map(_.value)}, business_metrics=${p.businessMetrics.map(_.value)}, project_plan=${p.projectPlan.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
+                    _ <- updateAudiences(projectId.value, p.audience.value)
+                  yield ()
+
+          // Если в запросе пришли роли
+          _ <- updateDto.roleIdsToDelete.fold(().pure[ConnectionIO]) { toDelete =>
+            toDelete.toList.traverse_ { id =>
+              sql"DELETE FROM project_roles WHERE role_id=${id.value} AND project_id=${projectId.value}".update.run
+            }
+          }
+
+          _ <- updateDto.rolesToUpdate.fold(().pure[ConnectionIO]) { toUpdate =>
+            toUpdate.traverse_ { case (roleId, data) =>
+              sql"""
+                UPDATE project_roles
+                SET places_count = ${data.placesCount},
+                    min_places_count = ${data.minPlacesCount},
+                    role_type_id = ${data.roleTypeId.value}
+                WHERE role_id = ${roleId.value} AND project_id = ${projectId.value}
+              """.update.run
+            }
+          }
+
+          _ <- updateDto.rolesToInsert.fold(().pure[ConnectionIO]) { toInsert =>
+            toInsert.traverse_ { data =>
+              val newRoleId: ProjectRoleId = ProjectRoleId.random
+              sql"""
+                INSERT INTO project_roles (
+                  role_id, project_id, places_count, min_places_count, role_type_id
+                ) VALUES (
+                  ${newRoleId.value},
+                  ${projectId.value},
+                  ${data.placesCount},
+                  ${data.minPlacesCount},
+                  ${data.roleTypeId.value}
+                )
+              """.update.run
+            }
+          }
+
+          // Если пришли теги в запросе
+          _ <- updateDto.tagsToDelete.fold(().pure[ConnectionIO]) { toDelete =>
+            toDelete.toList.traverse_ { tagId =>
+              sql"DELETE FROM project_tags WHERE project_id=${projectId.value} AND tag_id=${tagId.value}".update.run
+            }
+          }
+
+          _ <- updateDto.tagsToInsert.fold(().pure[ConnectionIO]) { toInsert =>
+            toInsert.toList.traverse_ { tagId =>
+              sql"INSERT INTO project_tags (project_id, tag_id) VALUES (${projectId.value}, ${tagId.value})".update.run
+            }
+          }
+
+          // Обновление платформ
+          _ <- (updateDto.repository, updateDto.taskTracker, updateDto.otherPlatforms) match
+            case (None, None, None) => ().pure[ConnectionIO]
+            case _ =>
+              val allLinks = updateDto.repository.getOrElse(Nil) ++
+                updateDto.taskTracker.getOrElse(Nil) ++
+                updateDto.otherPlatforms.getOrElse(Nil)
+              for
+                _ <- sql"DELETE FROM project_platform_links WHERE project_id=${projectId.value}".update.run.void
+                _ <- allLinks.traverse_ { link =>
+                  sql"INSERT INTO project_platform_links (project_id, platform_id, url) VALUES (${projectId.value}, ${link.platformId.value}, ${link.url.value})".update.run
+                }
+              yield ()
+
+          // Кастомные чекпоинты, если пришли...
+          _ <- updateDto.customCheckpoints.fold(().pure[ConnectionIO]) { checkpoints =>
+            for
+              _ <- sql"DELETE FROM project_custom_checkpoints WHERE project_id = ${projectId.value}".update.run.void
+              _ <- checkpoints.traverse_ { checkpoint =>
+                sql"""
+                  INSERT INTO project_custom_checkpoints (project_id, title, deadline)
+                  VALUES (${projectId.value}, ${checkpoint.title.value}, ${checkpoint.deadline})
+                """.update.run
+              }
+            yield ()
+          }
+        yield ()
 
       override def findTeam(id: ProjectId): EitherT[F, RepositoryError, List[UserId]] =
         runDoobie(
@@ -463,137 +707,8 @@ object ProjectDoobie:
 
         runDoobie(query)
 
-      private def updateAudiences(projectId: String, audiences: List[DtoAudienceSegmentUpdate]): ConnectionIO[Unit] =
-        for {
-          _ <- sql"DELETE FROM project_audiences WHERE project_id = $projectId".update.run.void
-          _ <- audiences.zipWithIndex.traverse { case (seg, idx) =>
-            val segmentNumber = idx + 1
-            sql"""
-              INSERT INTO project_audiences (project_id, segment_number, title, min_age, max_age, description)
-              VALUES ($projectId, $segmentNumber, ${seg.title}, ${seg.minAge}, ${seg.maxAge}, ${seg.description})
-            """.update.run
-          }
-        } yield ()
-
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] =
-        val transaction: ConnectionIO[Unit] = for {
-
-          // projects: динамическая сборка сета
-          projectSetClauses <- List(
-            updateDto.title.map(t => fr"title = $t"),
-            updateDto.description.map(d => fr"description = $d"),
-            updateDto.primaryTagId.map(t => fr"primary_tag_id = ${t.value}"),
-            Some(fr"edited_at = NOW()"),
-            (updateDto.title orElse updateDto.description orElse updateDto.prdMeta.map(_ => ()) orElse updateDto.primaryTagId.map(_ => ()))
-              .map(_ => fr"vectors_outdated = TRUE")
-          ).flatten.pure[ConnectionIO]
-
-          _ <- NonEmptyList.fromList(projectSetClauses) match
-            case None => ().pure[ConnectionIO]
-            case Some(clauses) =>
-              val setFr = clauses.toList.reduce(_ ++ fr"," ++ _)
-              (fr"UPDATE projects SET" ++ setFr ++ fr"WHERE project_id = ${projectId.value}")
-                .update.run.void
-
-          // Если пришли details, обновление специфичных полей
-          _ <- updateDto.prdMeta match
-            case None => ().pure[ConnectionIO]
-            case Some(d) => d match
-                case s: DtoProjectDetailsUpdate.Study =>
-                  val p = s.prdMeta
-                  sql"UPDATE study_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, key_functionality=${p.keyFunctionality.value.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
-                case c: DtoProjectDetailsUpdate.Case =>
-                  val p = c.prdMeta
-                  for {
-                    _ <- sql"UPDATE case_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, functional=${p.functional.map(_.value)}, problem_statement=${p.problemStatement} WHERE project_id=${projectId.value}".update.run.void
-                    _ <- updateAudiences(projectId.value, p.audience.value)
-                  } yield ()
-                case r: DtoProjectDetailsUpdate.Real =>
-                  val p = r.prdMeta
-                  for {
-                    _ <- sql"UPDATE real_project_details SET product_vision=${p.productVision}, project_goal=${p.projectGoal}, business_goal=${p.businessGoal}, functional=${p.functional.map(_.value)}, non_functional=${p.nonFunctional.map(_.value)}, business_metrics=${p.businessMetrics.map(_.value)}, project_plan=${p.projectPlan.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
-                    _ <- updateAudiences(projectId.value, p.audience.value)
-                  } yield ()
-
-          // Если в запросе пришли роли
-          _ <- updateDto.roleIdsToDelete.fold(().pure[ConnectionIO]) { toDelete =>
-            toDelete.toList.traverse_ { id =>
-              sql"DELETE FROM project_roles WHERE role_id=${id.value} AND project_id=${projectId.value}".update.run
-            }
-          }
-
-          _ <- updateDto.rolesToUpdate.fold(().pure[ConnectionIO]) { toUpdate =>
-            toUpdate.traverse_ { case (roleId, data) =>
-              sql"""
-                UPDATE project_roles
-                SET places_count = ${data.placesCount},
-                    min_places_count = ${data.minPlacesCount},
-                    role_type_id = ${data.roleTypeId.value}
-                WHERE role_id = ${roleId.value} AND project_id = ${projectId.value}
-              """.update.run
-            }
-          }
-
-          _ <- updateDto.rolesToInsert.fold(().pure[ConnectionIO]) { toInsert =>
-            toInsert.traverse_ { data =>
-              val newRoleId: ProjectRoleId = ProjectRoleId.random
-              sql"""
-                INSERT INTO project_roles (
-                  role_id, project_id, places_count, min_places_count, role_type_id
-                ) VALUES (
-                  ${newRoleId.value},
-                  ${projectId.value},
-                  ${data.placesCount},
-                  ${data.minPlacesCount},
-                  ${data.roleTypeId.value}
-                )
-              """.update.run
-            }
-          }
-
-          // Если пришли теги в запросе
-          _ <- updateDto.tagsToDelete.fold(().pure[ConnectionIO]) { toDelete =>
-            toDelete.toList.traverse_ { tagId =>
-              sql"DELETE FROM project_tags WHERE project_id=${projectId.value} AND tag_id=${tagId.value}".update.run
-            }
-          }
-
-          _ <- updateDto.tagsToInsert.fold(().pure[ConnectionIO]) { toInsert =>
-            toInsert.toList.traverse_ { tagId =>
-              sql"INSERT INTO project_tags (project_id, tag_id) VALUES (${projectId.value}, ${tagId.value})".update.run
-            }
-          }
-
-          // Обновление платформ
-          _ <- (updateDto.repository, updateDto.taskTracker, updateDto.otherPlatforms) match
-            case (None, None, None) => ().pure[ConnectionIO]
-            case _ =>
-              val allLinks = updateDto.repository.getOrElse(Nil) ++
-                updateDto.taskTracker.getOrElse(Nil) ++
-                updateDto.otherPlatforms.getOrElse(Nil)
-              for {
-                _ <- sql"DELETE FROM project_platform_links WHERE project_id=${projectId.value}".update.run.void
-                _ <- allLinks.traverse_ { link =>
-                  sql"INSERT INTO project_platform_links (project_id, platform_id, url) VALUES (${projectId.value}, ${link.platformId.value}, ${link.url.value})".update.run
-                }
-              } yield ()
-
-          // Кастомные чекпоинты, если пришли...
-          _ <- updateDto.customCheckpoints.fold(().pure[ConnectionIO]) { checkpoints =>
-            for {
-              _ <- sql"DELETE FROM project_custom_checkpoints WHERE project_id = ${projectId.value}".update.run.void
-              _ <- checkpoints.traverse_ { checkpoint =>
-                sql"""
-                  INSERT INTO project_custom_checkpoints (project_id, title, deadline)
-                  VALUES (${projectId.value}, ${checkpoint.title.value}, ${checkpoint.deadline})
-                """.update.run
-              }
-            } yield ()
-          }
-
-        } yield ()
-
-        runDoobie(transaction)
+        runDoobie(updateProjectAggregatedTx(projectId, updateDto))
 
       override def findAllIds(): EitherT[F, RepositoryError, List[ProjectId]] =
         val ids = sql"SELECT project_id FROM projects"

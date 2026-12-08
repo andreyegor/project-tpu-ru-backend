@@ -15,6 +15,7 @@ import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.ProjectType
+import ru.tpu.project.core.domain.project.proposal.ProposalId
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
 import ru.tpu.project.core.domain.project.tag.ProjectTagId
 import ru.tpu.project.core.domain.session.SessionAccessToken
@@ -28,6 +29,10 @@ import ru.tpu.project.core.service.project.ProjectResponse
 import ru.tpu.project.core.service.project.ProjectSearchResponse
 import ru.tpu.project.core.service.project.ProjectService
 import ru.tpu.project.core.service.project.PromoteProjectRequest
+import ru.tpu.project.core.service.project.ProposalListResponse
+import ru.tpu.project.core.service.project.ProposalResponse
+import ru.tpu.project.core.service.project.ProposalService
+import ru.tpu.project.core.service.project.ReviewProposalRequest
 import ru.tpu.project.core.service.project.UpdateProjectRequest
 import ru.tpu.project.core.service.project.UpdateProjectStatusRequest
 import ru.tpu.project.core.service.user.UserCard
@@ -197,6 +202,45 @@ object ProjectRoutes:
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Студент успешно исключен из команды проекта"))
     .errorOut(getProjectErrorOutput)
 
+  // GET /api/projects/proposals?offset=0&limit=20
+  private val listPendingProposalsEndpoint = endpoint.get
+    .in("projects" / "proposals")
+    .in(query[Int]("offset").description("Смещение").default(0))
+    .in(query[Int]("limit").description("Лимит (макс. 100)").default(20))
+    .out(jsonBody[ProposalListResponse].description("Список ожидающих заявок на обновление проектов"))
+    .errorOut(createProjectErrorOutput)
+
+  // GET /api/projects/{projectId}/proposal
+  private val getProjectProposalEndpoint = endpoint.get
+    .in("projects" / path[ProjectId]("projectId") / "proposal")
+    .out(jsonBody[ProposalResponse].description("Ожидающая заявка на обновление проекта"))
+    .errorOut(createProjectErrorOutput)
+
+  // DELETE /api/projects/{projectId}/proposal
+  private val cancelMyProposalEndpoint = endpoint.delete
+    .in("projects" / path[ProjectId]("projectId") / "proposal")
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Заявка на обновление успешно отозвана"))
+    .errorOut(createProjectErrorOutput)
+
+  // POST /api/projects/proposals/{proposalId}/review
+  private val reviewProposalEndpoint = endpoint.post
+    .in("projects" / "proposals" / path[ProposalId]("proposalId") / "review")
+    .in(jsonBody[ReviewProposalRequest].description("Вердикт модератора: Approved или Rejected (с комментарием)"))
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Вердикт по заявке успешно вынесен"))
+    .errorOut(createProjectErrorOutput)
+
+  // GET /api/projects/{projectId}/my-proposal
+  private val getMyProposalEndpoint = endpoint.get
+    .in("projects" / path[ProjectId]("projectId") / "my-proposal")
+    .out(jsonBody[ProposalResponse].description("Ожидающая заявка автора на обновление проекта"))
+    .errorOut(createProjectErrorOutput)
+
+  // DELETE /api/projects/{projectId}/my-proposal
+  private val cancelMyProposalAliasEndpoint = endpoint.delete
+    .in("projects" / path[ProjectId]("projectId") / "my-proposal")
+    .out(statusCode(sttp.model.StatusCode.NoContent).description("Заявка автора на обновление успешно отозвана"))
+    .errorOut(createProjectErrorOutput)
+
   def publicEndpoints: List[AnyEndpoint] =
     List(getProjectEndpoint, searchProjectsEndpoint, getProjectTeamEndpoint).map(_.tag("project"))
 
@@ -208,11 +252,18 @@ object ProjectRoutes:
       myLikedProjectsEndpoint, myManagedProjectsEndpoint,
       myParticipatingProjectsEndpoint, myAppliedProjectsEndpoint,
       getMyDraftEndpoint, saveMyDraftEndpoint, deleteMyDraftEndpoint,
-      removeProjectTeamMemberEndpoint
+      removeProjectTeamMemberEndpoint,
+      listPendingProposalsEndpoint,
+      getProjectProposalEndpoint,
+      cancelMyProposalEndpoint,
+      reviewProposalEndpoint,
+      getMyProposalEndpoint,
+      cancelMyProposalAliasEndpoint
     ).map(_.tag("project"))
 
   def routes[F[_]: Async](
     projectService: ProjectService[F],
+    proposalService: ProposalService[F],
     projectDraftService: ProjectDraftService[F],
     tokensBuilder: TokensBuilder[F]
   ): HttpRoutes[F] =
@@ -391,7 +442,56 @@ object ProjectRoutes:
           .map(_.leftMap(_.toTapir))
       }
 
+    val listPendingProposalsServer = listPendingProposalsEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (callerId: UserId) => (offset, limit) =>
+        val (o, l) = boundedPage(offset, limit)
+        proposalService.listPendingProposals(callerId, o, l).value.map(_.leftMap(appErrorToTapir))
+      }
+
+    val getProjectProposalServer = getProjectProposalEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (callerId: UserId) => projectId =>
+        proposalService.getProjectProposal(callerId, projectId).value.map(_.leftMap(appErrorToTapir))
+      }
+
+    val cancelMyProposalServer = cancelMyProposalEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (callerId: UserId) => projectId =>
+        proposalService.cancelMyProposal(callerId, projectId).value.map(_.leftMap(appErrorToTapir))
+      }
+
+    val reviewProposalServer = reviewProposalEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (moderatorId: UserId) => (proposalId, req) =>
+        proposalService.reviewProposal(moderatorId, proposalId, req).value.map(_.leftMap(appErrorToTapir))
+      }
+
+    val getMyProposalServer = getMyProposalEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (callerId: UserId) => projectId =>
+        proposalService.getProjectProposal(callerId, projectId).value.map(_.leftMap(appErrorToTapir))
+      }
+
+    val cancelMyProposalAliasServer = cancelMyProposalAliasEndpoint
+      .securityIn(accessCookieInput)
+      .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
+      .serverLogic { (callerId: UserId) => projectId =>
+        proposalService.cancelMyProposal(callerId, projectId).value.map(_.leftMap(appErrorToTapir))
+      }
+
     serverInterpreter[F].toRoutes(List(
+      listPendingProposalsServer,
+      reviewProposalServer,
+      getProjectProposalServer,
+      cancelMyProposalServer,
+      getMyProposalServer,
+      cancelMyProposalAliasServer,
       getProjectServer,
       searchProjectsServer,
       postProjectServer,

@@ -1,7 +1,6 @@
 package ru.tpu.project.core.service.project
 
 import cats.data.EitherT
-import cats.data.NonEmptyList
 import cats.effect.Async
 import cats.effect.Clock
 import cats.implicits.catsSyntaxApplicativeError
@@ -26,11 +25,8 @@ import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
-import ru.tpu.project.core.domain.project.platform.PlatformCategory
-import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
-import ru.tpu.project.core.domain.project.usecase.dto.*
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.UserRoleTypeSkills
 import ru.tpu.project.core.domain.user.roles.UserCapability
@@ -67,7 +63,8 @@ object ProjectService:
     likeRepo: LikeRepository[F],
     applicationRepo: ApplicationRepository[F],
     skillsRepo: SkillsRepository[F],
-    platformRepo: PlatformRepository[F]
+    platformRepo: PlatformRepository[F],
+    proposalService: ProposalService[F]
   )(using Logger[F]
   ): ProjectService[F] =
     new ProjectService[F]:
@@ -100,64 +97,13 @@ object ProjectService:
             )
           }
 
-      private def validatePlatformLinks(
-        repository: List[ProjectPlatformLink],
-        taskTracker: List[ProjectPlatformLink],
-        otherPlatforms: List[ProjectPlatformLink]
-      ): EitherT[F, AppError, Unit] =
-        val fields: List[(PlatformCategory, List[ProjectPlatformLink])] = List(
-          PlatformCategory.Repository -> repository,
-          PlatformCategory.TaskTracker -> taskTracker,
-          PlatformCategory.OtherPlatforms -> otherPlatforms
-        )
-
-        val emptyFields = List(
-          PlatformCategory.Repository -> repository,
-          PlatformCategory.TaskTracker -> taskTracker
-        ).collect { case (category, links) if links.isEmpty => category }
-        val duplicateFields = fields.collect:
-          case (category, links) if links.map(_.platformId.value).distinct.size != links.size => category
-
-        for {
-          _ <- EitherT.cond[F](
-            emptyFields.isEmpty,
-            (),
-            ValidationError.Invalid(
-              "PLATFORM_LINKS_REQUIRED",
-              s"В каждом из полей repository и taskTracker должна быть указана хотя бы одна платформа. Пустые поля: ${emptyFields.mkString(", ")}"
-            ): AppError
-          )
-          _ <- EitherT.cond[F](
-            duplicateFields.isEmpty,
-            (),
-            ValidationError.Invalid(
-              "DUPLICATE_PLATFORM",
-              s"В поле нельзя указывать одну и ту же платформу дважды. Поля с дубликатами: ${duplicateFields.mkString(", ")}"
-            ): AppError
-          )
-          platformIds = fields.flatMap(_._2.map(_.platformId))
-          platforms <- platformRepo.findByIds(platformIds).leftWiden[AppError]
-          categoryByPlatformId = platforms.map(p => p.platformId.value -> p.category).toMap
-          invalidLinks = fields.flatMap { case (category, links) =>
-            links.filterNot(link => categoryByPlatformId.get(link.platformId.value).contains(category))
-          }
-          _ <- EitherT.cond[F](
-            invalidLinks.isEmpty,
-            (),
-            ValidationError.Invalid(
-              "INVALID_PLATFORM",
-              s"Платформы не существуют или не относятся к нужной категории поля. ID платформ: ${invalidLinks.map(_.platformId.value).mkString(", ")}"
-            ): AppError
-          )
-        } yield ()
-
       override def createProject(userId: UserId, req: CreateProjectRequest): EitherT[F, AppError, CreateProjectResponse] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanCreateProjects))
 
           _ <- validateRoleSkills(req.roles)
 
-          _ <- validatePlatformLinks(req.repository, req.taskTracker, req.otherPlatforms)
+          _ <- ProjectUpdateReconciler.validatePlatformLinks(platformRepo, req.repository, req.taskTracker, req.otherPlatforms)
 
           now <- EitherT.liftF(Clock[F].realTimeInstant)
 
@@ -192,7 +138,15 @@ object ProjectService:
           appliedRoleIds <- callerId match
             case None => EitherT.pure[F, AppError](Set.empty[ProjectRoleId])
             case Some(uid) => applicationRepo.findAppliedRoleIds(uid, projectId).leftWiden[AppError]
-        } yield ProjectResponse.fromProject(project, isLikedByMe, applicationCountsByRole, appliedRoleIds, callerId.isDefined)
+          hasPendingProposal <- callerId match
+            case None => EitherT.pure[F, AppError](None: Option[Boolean])
+            case Some(uid) =>
+              checkCapabilities.find(uid).flatMap { caps =>
+                val canSee = project.ownerId == uid || caps.contains(UserCapability.CanReviewProjects)
+                if canSee then proposalService.hasPendingProposal(projectId).map(Some(_))
+                else EitherT.pure[F, AppError](None: Option[Boolean])
+              }
+        } yield ProjectResponse.fromProject(project, isLikedByMe, applicationCountsByRole, appliedRoleIds, callerId.isDefined, hasPendingProposal = hasPendingProposal)
 
       override def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse] =
         for {
@@ -223,109 +177,31 @@ object ProjectService:
             AccessError.Forbidden("ACCESS_DENIED", "You can only edit your own projects"): AppError
           )
 
-          // Валидация платформ — только если хотя бы одно поле пришло
-          _ <- if req.repository.isDefined || req.taskTracker.isDefined || req.otherPlatforms.isDefined then
-            validatePlatformLinks(
-              req.repository.getOrElse(existingProject.repository),
-              req.taskTracker.getOrElse(existingProject.taskTracker),
-              req.otherPlatforms.getOrElse(existingProject.otherPlatforms)
-            )
-          else EitherT.pure[F, AppError](())
+          _ <- existingProject.status match
+            case ProjectStatus.Completed | ProjectStatus.NotImplemented | ProjectStatus.Rejected =>
+              EitherT.leftT[F, Unit](ValidationError.Invalid("INVALID_PROJECT_STATUS", s"Cannot update project in status ${existingProject.status}"))
+            case _ => EitherT.pure[F, AppError](())
 
-          // PATCH-семантика ролей: применяются только переданные операции,
-          // роли, не упомянутые в запросе, остаются без изменений
-          existingRoleIds = existingProject.roles.map(_.roleId)
+          updateDto <- ProjectUpdateReconciler.buildUpdateDto(projectRepo, platformRepo, existingProject, req)
 
-          roleReconciliation <- (req.roles, req.roleIdsToDelete) match
-            case (None, None) =>
-              EitherT.pure[F, AppError](
-                (None: Option[Set[ProjectRoleId]], None: Option[List[RoleUpdateData]], None: Option[List[(ProjectRoleId, RoleUpdateData)]])
-              )
-            case (incomingRolesOpt, deleteIdsOpt) =>
-              val unknownRoleIds =
-                incomingRolesOpt.map(_.flatMap(_.roleId).toSet).getOrElse(Set.empty) ++
-                  deleteIdsOpt.getOrElse(Set.empty) --
-                  existingRoleIds
-              val toInsertOpt = incomingRolesOpt.map(_.filter(_.roleId.isEmpty).map(r =>
-                RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId)
-              ))
-              val toUpdateOpt = incomingRolesOpt.map(_.filter(_.roleId.isDefined).map(r =>
-                (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId))
-              ))
-              for
-                _ <- EitherT.cond[F](
-                  unknownRoleIds.isEmpty,
-                  (),
-                  ValidationError.Invalid(
-                    "UNKNOWN_ROLE_IDS",
-                    s"Роли не принадлежат этому проекту. ID ролей: ${unknownRoleIds.map(_.value).mkString(", ")}"
-                  ): AppError
-                )
-                occupied <- NonEmptyList.fromList(deleteIdsOpt.fold(List.empty[ProjectRoleId])(_.toList)) match
-                  case None => EitherT.pure[F, AppError](Set.empty[ProjectRoleId])
-                  case Some(rolesList) => projectRepo.getOccupiedRoles(rolesList).leftWiden[AppError]
-                _ <- EitherT.cond[F](
-                  occupied.isEmpty,
-                  (),
-                  ValidationError.Invalid(
-                    "ROLES_OCCUPIED",
-                    s"Невозможно удалить роли, так как на них уже есть участники. ID занятых ролей: ${occupied.map(_.value).mkString(", ")}"
-                  ): AppError
-                )
-                // Нельзя уменьшить количество мест ниже числа занятых участников
-                occupiedCounts <- NonEmptyList.fromList(toUpdateOpt.fold(List.empty[ProjectRoleId])(_.map(_._1))) match
-                  case None => EitherT.pure[F, AppError](Map.empty[ProjectRoleId, Int])
-                  case Some(roleIds) => projectRepo.getOccupiedCounts(roleIds).leftWiden[AppError]
-                shrinked = toUpdateOpt.fold(List.empty[(ProjectRoleId, RoleUpdateData)])(identity)
-                  .filter { case (roleId, data) => occupiedCounts.getOrElse(roleId, 0) > data.placesCount }
-                _ <- EitherT.cond[F](
-                  shrinked.isEmpty,
-                  (),
-                  ValidationError.Invalid(
-                    "PLACES_OCCUPIED",
-                    s"Невозможно уменьшить количество мест ниже числа занятых. ID ролей: ${shrinked.map(_._1.value).mkString(", ")}"
-                  ): AppError
-                )
-              yield (deleteIdsOpt, toInsertOpt, toUpdateOpt)
+          res <- existingProject.status match
+            case ProjectStatus.Pending | ProjectStatus.NeedsRework =>
+              for {
+                _ <- projectRepo.updateProjectAggregated(projectId, updateDto).leftWiden[AppError]
+                freshProject <- projectRepo.find(projectId)
+                  .leftWiden[AppError]
+                  .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
+                _ <- EitherT.liftF(reindex(freshProject))
+              } yield ProjectResponse.fromProject(freshProject, hasPendingProposal = Some(false))
 
-          (roleIdsToDelete, rolesToInsert, rolesToUpdate) = roleReconciliation
+            case ProjectStatus.Recruiting | ProjectStatus.RecruitmentCompleted | ProjectStatus.InProgress =>
+              for {
+                _ <- proposalService.submitProposal(userId, projectId, req)
+              } yield ProjectResponse.fromProject(existingProject, hasPendingProposal = Some(true))
 
-          // Set-reconciliation тегов — только если tagIds пришли
-          existingTagIds = existingProject.tags.map(_.tagId)
-          (tagsToInsert, tagsToDelete) = req.tagIds match
-            case None => (None, None)
-            case Some(incomingIds) => (Some(incomingIds -- existingTagIds), Some(existingTagIds -- incomingIds))
-
-          // Мерж платформ: если хоть одно поле пришло - беру остальные из existingProject
-          anyPlatformDefined = req.repository.isDefined || req.taskTracker.isDefined || req.otherPlatforms.isDefined
-          effectiveRepository = if anyPlatformDefined then Some(req.repository.getOrElse(existingProject.repository)) else None
-          effectiveTaskTracker = if anyPlatformDefined then Some(req.taskTracker.getOrElse(existingProject.taskTracker)) else None
-          effectiveOtherPlatforms = if anyPlatformDefined then Some(req.otherPlatforms.getOrElse(existingProject.otherPlatforms)) else None
-
-          updateDto = DtoProjectUpdate(
-            title = req.title,
-            description = req.description,
-            prdMeta = req.toDetailsUpdate,
-            roleIdsToDelete = roleIdsToDelete,
-            rolesToInsert = rolesToInsert,
-            rolesToUpdate = rolesToUpdate,
-            primaryTagId = req.primaryTagId,
-            tagsToInsert = tagsToInsert,
-            tagsToDelete = tagsToDelete,
-            repository = effectiveRepository,
-            taskTracker = effectiveTaskTracker,
-            otherPlatforms = effectiveOtherPlatforms,
-            customCheckpoints = req.customCheckpoints
-          )
-
-          _ <- projectRepo.updateProjectAggregated(projectId, updateDto).leftWiden[AppError]
-
-          freshProject <- projectRepo.find(projectId)
-            .leftWiden[AppError]
-            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
-
-          _ <- EitherT.liftF(reindex(freshProject))
-        } yield ProjectResponse.fromProject(freshProject)
+            case other =>
+              EitherT.leftT[F, ProjectResponse](ValidationError.Invalid("INVALID_PROJECT_STATUS", s"Cannot update project in status $other"): AppError)
+        } yield res
 
       override def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =
         for {

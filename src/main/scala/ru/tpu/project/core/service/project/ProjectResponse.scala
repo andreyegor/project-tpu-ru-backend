@@ -41,6 +41,7 @@ sealed trait ProjectResponse:
   def otherPlatforms: List[ProjectPlatformLink]
   def isPromoted: Boolean
   def isLikedByMe: Option[Boolean]
+  def hasPendingProposal: Option[Boolean]
 
 object ProjectResponse:
   case class StudyProjectResponse(
@@ -59,7 +60,8 @@ object ProjectResponse:
     taskTracker: List[ProjectPlatformLink],
     otherPlatforms: List[ProjectPlatformLink],
     isPromoted: Boolean,
-    isLikedByMe: Option[Boolean]
+    isLikedByMe: Option[Boolean],
+    hasPendingProposal: Option[Boolean] = None
   ) extends ProjectResponse
   case class CaseProjectResponse(
     id: ProjectId,
@@ -77,7 +79,8 @@ object ProjectResponse:
     taskTracker: List[ProjectPlatformLink],
     otherPlatforms: List[ProjectPlatformLink],
     isPromoted: Boolean,
-    isLikedByMe: Option[Boolean]
+    isLikedByMe: Option[Boolean],
+    hasPendingProposal: Option[Boolean] = None
   ) extends ProjectResponse
   case class RealProjectResponse(
     id: ProjectId,
@@ -95,7 +98,8 @@ object ProjectResponse:
     taskTracker: List[ProjectPlatformLink],
     otherPlatforms: List[ProjectPlatformLink],
     isPromoted: Boolean,
-    isLikedByMe: Option[Boolean]
+    isLikedByMe: Option[Boolean],
+    hasPendingProposal: Option[Boolean] = None
   ) extends ProjectResponse
   given Encoder[StudyProjectResponse] = deriveEncoder
   given Decoder[StudyProjectResponse] = deriveDecoder
@@ -122,7 +126,8 @@ object ProjectResponse:
     applicationCountsByRole: Map[ProjectRoleId, Int] = Map.empty,
     appliedRoleIds: Set[ProjectRoleId] = Set.empty,
     callerIsAuthenticated: Boolean = false,
-    roleRelevance: Map[ProjectRoleId, Double] = Map.empty
+    roleRelevance: Map[ProjectRoleId, Double] = Map.empty,
+    hasPendingProposal: Option[Boolean] = None
   ): ProjectResponse =
     def toView(role: ru.tpu.project.core.domain.project.role.ProjectRole) =
       ProjectRoleView.fromRole(
@@ -133,11 +138,11 @@ object ProjectResponse:
       )
     p match
       case s: StudyProject =>
-        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.customCheckpoints, s.roles.map(toView), s.primaryTag, s.tags, s.prdMeta, s.repository, s.taskTracker, s.otherPlatforms, s.isPromoted, isLikedByMe)
+        StudyProjectResponse(s.id, s.ownerId, p.partner, s.status, s.meta, s.checkpoints, s.customCheckpoints, s.roles.map(toView), s.primaryTag, s.tags, s.prdMeta, s.repository, s.taskTracker, s.otherPlatforms, s.isPromoted, isLikedByMe, hasPendingProposal)
       case c: CaseProject =>
-        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.customCheckpoints, c.roles.map(toView), c.primaryTag, c.tags, c.prdMeta, c.repository, c.taskTracker, c.otherPlatforms, c.isPromoted, isLikedByMe)
+        CaseProjectResponse(c.id, c.ownerId, p.partner, c.status, c.meta, c.checkpoints, c.customCheckpoints, c.roles.map(toView), c.primaryTag, c.tags, c.prdMeta, c.repository, c.taskTracker, c.otherPlatforms, c.isPromoted, isLikedByMe, hasPendingProposal)
       case r: RealProject =>
-        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.customCheckpoints, r.roles.map(toView), r.primaryTag, r.tags, r.prdMeta, r.repository, r.taskTracker, r.otherPlatforms, r.isPromoted, isLikedByMe)
+        RealProjectResponse(r.id, r.ownerId, p.partner, r.status, r.meta, r.checkpoints, r.customCheckpoints, r.roles.map(toView), r.primaryTag, r.tags, r.prdMeta, r.repository, r.taskTracker, r.otherPlatforms, r.isPromoted, isLikedByMe, hasPendingProposal)
 
   given Decoder[ProjectResponse] =
     summon[Decoder[StudyProjectResponse]].map(identity[ProjectResponse])
