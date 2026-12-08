@@ -1,0 +1,88 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "dev"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH'
+
+stages: [verify, publish, deploy]
+
+.scala:
+  stage: verify
+  image: sbtscala/scala-sbt:eclipse-temurin-25_1.x
+  interruptible: true
+
+branch-test:
+  extends: .scala
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+  script:
+    - sbt test
+
+merge-request:
+  extends: .scala
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - sbt 'scalafmtAll; scalafixAll; runMain ru.tpu.project.app.run.GenerateOpenApi; test'
+    - |
+      if ! git diff --quiet; then
+        git diff --stat
+        if [ "$CI_MERGE_REQUEST_SOURCE_PROJECT_ID" != "$CI_PROJECT_ID" ] || [ "$CI_MERGE_REQUEST_EVENT_TYPE" != detached ]; then
+          echo 'Run the sbt command above and commit the generated changes in the source branch.' >&2
+          exit 1
+        fi
+        git config user.name 'GitLab CI'
+        git config user.email 'ci@users.noreply.gitlab.com'
+        git commit -am 'ci: format sources and regenerate OpenAPI'
+        git push "$CI_REPOSITORY_URL" "HEAD:refs/heads/$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
+      fi
+
+.dev:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "dev"'
+
+publish-dev:
+  extends: .dev
+  stage: publish
+  needs: [branch-test]
+  image:
+    name: moby/buildkit:rootless
+    entrypoint: ['']
+  variables:
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+    IMAGE: docker.io/andreevegortpu/showcase-backend
+  script:
+    - |
+      umask 077
+      mkdir -p ~/.docker
+      auth=$(printf '%s:%s' "$DOCKER_USERNAME" "$DOCKER_PASSWORD" | base64 | tr -d '\n')
+      printf '{"auths":{"https://index.docker.io/v1/":{"auth":"%s"}}}\n' "$auth" > ~/.docker/config.json
+    - >-
+      buildctl-daemonless.sh build --frontend dockerfile.v0
+      --local context=. --local dockerfile=. --opt filename=Dockerfile.dev
+      --import-cache "type=registry,ref=$IMAGE:dev" --export-cache type=inline
+      --output "type=image,\"name=$IMAGE:$CI_COMMIT_SHA,$IMAGE:dev\",push=true"
+
+deploy-dev:
+  extends: .dev
+  stage: deploy
+  needs: [publish-dev]
+  resource_group: dev-server
+  environment: development
+  image: alpine:3.22
+  timeout: 5 minutes
+  before_script:
+    - apk add --no-cache openssh-client
+    - install -d -m 700 ~/.ssh
+    - install -m 600 "$DEV_SERVER_SSH_KEY" ~/.ssh/id_deploy
+    - install -m 600 "$DEV_SERVER_KNOWN_HOSTS" ~/.ssh/known_hosts
+  script:
+    - |
+      target="$DEV_SERVER_USER@$DEV_SERVER_HOST"
+      # Send only versioned files; leave the server's .env in place.
+      git_files='dev-server/compose.yml dev-server/db.dockerfile openapi.yaml'
+      tar -cf deploy.tar $git_files
+      ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/id_deploy -p "$DEV_SERVER_SSH_PORT" "$target" \
+        "mkdir -p ~/dev-backend && cd ~/dev-backend && tar xf - && cd dev-server && export BACKEND_TAG='$CI_COMMIT_SHA' && docker compose pull --ignore-buildable && docker compose up -d --build" < deploy.tar

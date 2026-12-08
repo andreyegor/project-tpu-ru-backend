@@ -32,7 +32,7 @@ services:
       - dbgate-data:/root/.dbgate
 
   backend:
-    image: andreevegortpu/showcase-backend:dev
+    image: andreevegortpu/showcase-backend:${BACKEND_TAG:-dev}
     depends_on:
       - postgres
     restart: always
